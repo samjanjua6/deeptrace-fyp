@@ -121,6 +121,22 @@ cd frontend && npm ci && npm run dev    # http://localhost:3000
 
 Demo login after seeding: `analyst@meezan.pk` / `Analyst@12345`.
 
+### Windows without Docker
+
+Only PostgreSQL is required (14 or newer). Redis, Celery and MinIO are optional: without
+them the pipeline runs inside the API process and files go to a local `storage/` folder.
+Run the steps in `scripts/setup_dev_db.sh` by hand in PowerShell, and set
+`$env:PYTHONUTF8='1'` before `prisma generate`, otherwise the generated client is written
+in the wrong encoding and the API cannot connect to the database.
+
+```powershell
+# window 1: API
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --port 8000
+# window 2: web app
+cd frontend; npm start
+```
+
 ## Tests
 
 ```bash
