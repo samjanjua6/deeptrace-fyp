@@ -28,12 +28,6 @@ export interface ForensicPrompt {
 
 export const FORENSIC_PROMPTS: ForensicPrompt[] = [
   {
-    id: "tax",
-    category: "TAX / FBR",
-    shortLabel: "Sec 149 Tax Discrepancy",
-    text: "Explain the Section 149 tax withholding discrepancy and Active Taxpayer status.",
-  },
-  {
     id: "ledger",
     category: "LEDGER",
     shortLabel: "Reconcile Math Balance",

@@ -320,100 +320,15 @@ export interface AskHistoryResponse {
   messages: AgentMessage[];
 }
 
-export interface ApiKeyItem {
-  id: string;
-  name: string;
-  key_prefix: string;
-  scopes: string[];
-  is_active: boolean;
-  created_at: string;
-  expires_at?: string | null;
-  last_used_at?: string | null;
-  is_expired: boolean;
-}
 
-export interface ApiKeyCreatedResponse extends ApiKeyItem {
-  plaintext_key: string;
-}
 
-export interface WebhookEndpointItem {
-  id: string;
-  url: string;
-  events: string[];
-  is_active: boolean;
-  description: string | null;
-  failure_count: number;
-  created_at: string;
-  secret?: string;
-}
 
-export interface WebhookEndpointCreated extends WebhookEndpointItem {
-  secret: string;
-}
 
-export interface WebhookDeliveryLog {
-  id: string;
-  event_type: string;
-  http_status_code: number | null;
-  attempt: number;
-  response_duration_ms: number | null;
-  response_body: string | null;
-  delivered_at: string | null;
-  failed_at: string | null;
-  error_message: string | null;
-  created_at: string;
-}
 
-export interface WebhookTestResult {
-  success: boolean;
-  http_status_code: number | null;
-  response_duration_ms: number;
-  signature_header: string;
-  payload_sent: Record<string, any>;
-  response_body: string | null;
-  error_message: string | null;
-}
 
-export interface OrganizationDetails {
-  id: string;
-  name: string;
-  slug: string;
-  subscription_tier: string;
-  monthly_doc_limit: number;
-  monthly_doc_used: number;
-  remaining_docs: number;
-  usage_percentage: number;
-  domain: string | null;
-  settings: Record<string, any> | null;
-  billing_cycle_start: string | null;
-  days_until_renewal: number;
-}
 
-export interface OrganizationUsageStats {
-  subscription_tier: string;
-  monthly_doc_limit: number;
-  monthly_doc_used: number;
-  remaining: number;
-  usage_percentage: number;
-  days_until_renewal: number;
-  billing_cycle_start: string | null;
-  document_type_breakdown: Record<string, number>;
-}
 
-export interface TierUpgradePayload {
-  target_tier: "FREE" | "FINTECH_GROWTH" | "BUSINESS_SCALE" | "ENTERPRISE";
-}
 
-export interface BillingStatement {
-  id: string;
-  period: string;
-  documents_processed: number;
-  allowance: number;
-  overage_units: number;
-  amount_pkr: number;
-  status: "SETTLED" | "PENDING" | "WAIVED";
-  issued_at: string;
-}
 
 export type OrgUserRole = "OWNER" | "ADMIN" | "ANALYST" | "VIEWER";
 

@@ -8,8 +8,6 @@ interface PipelineAuditChecklistProps {
   custodyEvents: CustodyEvent[];
   evidence: EvidenceItem[];
   isFinancial: boolean;
-  isIdentity: boolean;
-  isTaxOrSalary: boolean;
   riskScore: number;
 }
 
@@ -18,8 +16,6 @@ export function PipelineAuditChecklist({
   custodyEvents,
   evidence,
   isFinancial,
-  isIdentity,
-  isTaxOrSalary,
   riskScore,
 }: PipelineAuditChecklistProps) {
   return (
@@ -205,11 +201,11 @@ export function PipelineAuditChecklist({
           })()}
         </div>
 
-        {/* 6. Financial Math & Regulatory Alignment (SBP, NADRA & FBR) */}
+        {/* 6. Financial Math & Regulatory Alignment (SBP) */}
         <div className="flex justify-between items-center font-semibold">
-          <span>6. Financial Math & Regulatory Alignment (SBP, NADRA & FBR)</span>
+          <span>6. Financial Math & Regulatory Alignment (SBP)</span>
           {(() => {
-            if (!isFinancial && !isIdentity && !isTaxOrSalary)
+            if (!isFinancial)
               return (
                 <span className="text-ink-500 font-normal">
                   — NOT APPLICABLE
@@ -240,34 +236,6 @@ export function PipelineAuditChecklist({
                 </span>
               );
             }
-            const hasCnicTamper = evidence.some(
-              (e) =>
-                (e.ruleId || "").includes("RULE_CNIC_PROVINCE_CODE_INVALID") ||
-                (e.ruleId || "").includes("RULE_CNIC_GENDER_PARITY_MISMATCH") ||
-                (e.ruleId || "").includes("RULE_CNIC_MRZ_CHECKSUM_INVALID") ||
-                (e.ruleId || "").includes("RULE_CNIC_MRZ_FRONT_MISMATCH")
-            );
-            if (hasCnicTamper) {
-              return (
-                <span className="text-forensic-red font-bold">
-                  ✕ NADRA CNIC / MRZ FORGERY
-                </span>
-              );
-            }
-            const hasFbrTamper = evidence.some(
-              (e) =>
-                (e.ruleId || "").includes("RULE_FBR_NTN_INVALID") ||
-                (e.ruleId || "").includes("RULE_FBR_WHT_ZERO_ON_TAXABLE_SALARY") ||
-                (e.ruleId || "").includes("RULE_FBR_WHT_DISCREPANCY") ||
-                (e.ruleId || "").includes("RULE_FBR_CPR_")
-            );
-            if (hasFbrTamper) {
-              return (
-                <span className="text-forensic-red font-bold">
-                  ✕ FBR TAX RECORD DISCREPANCY
-                </span>
-              );
-            }
             const hasPep = evidence.some((e) =>
               (e.ruleId || "").includes("AML_PEP")
             );
@@ -292,26 +260,6 @@ export function PipelineAuditChecklist({
               return (
                 <span className="text-forensic-red font-bold">
                   ✕ RECONCILIATION MISMATCH
-                </span>
-              );
-            }
-            const hasCnicVerified = evidence.some((e) =>
-              (e.ruleId || "").includes("RULE_CNIC_VERIFIED")
-            );
-            if (hasCnicVerified && !isFinancial && !isTaxOrSalary) {
-              return (
-                <span className="text-forensic-green">
-                  ✓ NADRA & ICAO 9303 VERIFIED
-                </span>
-              );
-            }
-            const hasFbrVerified = evidence.some((e) =>
-              (e.ruleId || "").includes("RULE_FBR_WHT_VERIFIED")
-            );
-            if (hasFbrVerified && !isFinancial && !isIdentity) {
-              return (
-                <span className="text-forensic-green">
-                  ✓ FBR §149 & NTN COMPLIANT
                 </span>
               );
             }

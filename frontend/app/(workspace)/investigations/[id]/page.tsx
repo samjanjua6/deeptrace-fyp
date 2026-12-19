@@ -59,8 +59,6 @@ export default function InvestigationWorkspacePage() {
     caseNumber,
     caseTitle,
     isFinancial,
-    isIdentity,
-    isTaxOrSalary,
     financialData,
     stage0Classifier,
     getStageStatus,
@@ -344,10 +342,6 @@ export default function InvestigationWorkspacePage() {
               onSelectTab={setActiveTab}
               evidenceCount={adverseEvidenceCount}
               isFinancial={isFinancial}
-              isIdentity={isIdentity}
-              isTaxOrSalary={isTaxOrSalary}
-              hasCnic={Boolean(financialData?.cnic_verification)}
-              hasFbr={Boolean(financialData?.fbr_tax_verification)}
               isChatDrawerOpen={isChatDrawerOpen}
               onToggleChatDrawer={() => setIsChatDrawerOpen((prev) => !prev)}
               isSample={isSample}
@@ -435,8 +429,6 @@ export default function InvestigationWorkspacePage() {
               custodyEvents={custodyEvents}
               evidence={evidence}
               isFinancial={isFinancial}
-              isIdentity={isIdentity}
-              isTaxOrSalary={isTaxOrSalary}
               riskScore={risk.overallScore}
             />
           </div>
@@ -450,14 +442,6 @@ export default function InvestigationWorkspacePage() {
           <span className="font-semibold text-ink-800">
             {documentType === "BANK_STATEMENT"
               ? "SBP CLEARING STANDARD: ENFORCED • RUNNING BALANCE RECONCILIATION: ACTIVE"
-              : documentType === "UTILITY_BILL"
-              ? "UTILITY TARIFF AUDIT: ENFORCED • K-ELECTRIC / BILLING RECONCILIATION: ACTIVE"
-              : documentType === "SALARY_SLIP"
-              ? "EMPLOYMENT PAYROLL AUDIT: ENFORCED • DUAL-COLUMN EARNINGS/DEDUCTIONS: ACTIVE"
-              : documentType === "TAX_CERTIFICATE"
-              ? "FBR CPR PAYMENT RECEIPT: ENFORCED • NTN TAX REGISTER: ACTIVE"
-              : documentType === "IDENTITY_DOCUMENT"
-              ? "NADRA VERISYS / ICAO 9303: ENFORCED • SECURITY THREAD & MRZ AUDIT: ACTIVE"
               : "FORENSIC SPECIFICATION: ACTIVE"}
           </span>
         </div>

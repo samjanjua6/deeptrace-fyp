@@ -5,7 +5,10 @@
 BS Computer Science Final Year Project, Department of Computer Science, University of Gujrat.
 Supervisor: Dr. Muhammad Sami Ullah. Team: Muhammad Shaheer Ul Hassan, Samreen Aslam, Mahnoor Sajid.
 
-This repository is the 30% implementation milestone. The code is organised in one
+This repository is the 30% implementation milestone. **Scope: web only.** The
+proposal's Flutter mobile scanner is out of scope; documents are uploaded through the web studio.
+
+The code is organised in one
 folder per module, using the same module numbers as the proposal. You can show,
 test and assign each module on its own.
 
@@ -23,7 +26,7 @@ You can upload a Pakistani bank statement in the web studio and get back:
 
 | Proposal module | Status in this milestone | Code |
 |---|---|---|
-| **M1** Document intake & preprocessing | **Done** (web upload; Flutter scanner later) | `app/modules/intake/` |
+| **M1** Document intake & preprocessing | **Done** (web upload) | `app/modules/intake/` |
 | **M2** Computer vision & pixel forensics | **Done** | `app/modules/image_forensics/` |
 | **M3** Bank statement verification & regulatory engine | **Done** | `app/modules/bank_statements/` |
 | **M4** Digital certification oracle | Later (link checker seed only) | `app/modules/certificates/` |
@@ -31,7 +34,7 @@ You can upload a Pakistani bank statement in the web studio and get back:
 | **M6** Multi-agent reasoning swarm (LangGraph) | **Partly done** (Lead Investigator explainer works; 4-agent deliberation later) | `app/modules/agents/` |
 | **M7** Multi-tenant admin & governance | Partly done (login, users, roles, organizations) | `app/modules/auth/`, `users/`, `organizations/` |
 | **M8** Case management & triage hub | Partly done (case list, statuses, dashboard) | `app/modules/investigations/`, `case_management/` |
-| **M9** Review studio & mobile client | **Web studio done**; mobile later | `frontend/`, `mobile/` |
+| **M9** Review studio (web) | **Done** | `frontend/` |
 
 Supporting modules: `pipeline/` runs the 8 stages in order (it holds no checks of its own), and
 `evidence/`, `risk/` (evidence fusion and risk score) and `reports/` (PDF dossier) support the checks.
@@ -62,7 +65,6 @@ app/
     investigations/ case_management/                   M8
     pipeline/ evidence/ risk/ reports/                 orchestration and outputs
 frontend/                 M9  Next.js studio (login, dashboard, investigations, upload, review)
-mobile/                   M1/M9 Flutter app (later)
 tests/<module>/           tests grouped by module
 ```
 

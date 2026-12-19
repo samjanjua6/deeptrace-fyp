@@ -162,7 +162,6 @@ def _build_structured_credit_briefing_items(
         elif (
             anchor_type == "DOCUMENT_HEADER"
             or "IBAN" in r_id
-            or "CNIC" in r_id
             or ("AML" in r_id and r_id != "RULE_AML_HIGH_RISK_NARRATION")
         ):
             anchor_type = "DOCUMENT_HEADER"
@@ -246,13 +245,7 @@ def _build_structured_credit_briefing_items(
         is_aml_unsc = "AML_UNSC" in (it.get("ruleId") or "")
         is_aml_pep = "AML_PEP" in (it.get("ruleId") or "")
         is_aml_hawala = "HIGH_RISK_NARRATION" in (it.get("ruleId") or "")
-        is_cnic_tamper = "RULE_CNIC_PROVINCE_CODE_INVALID" in (it.get("ruleId") or "") or "RULE_CNIC_FORMAT_INVALID" in (it.get("ruleId") or "")
-        is_cnic_parity = "RULE_CNIC_GENDER_PARITY_MISMATCH" in (it.get("ruleId") or "")
-        is_cnic_mrz = "RULE_CNIC_MRZ_CHECKSUM_INVALID" in (it.get("ruleId") or "")
-        is_cnic_temporal = "RULE_CNIC_TEMPORAL_INCONSISTENCY" in (it.get("ruleId") or "")
-        is_cnic_verified = "RULE_CNIC_VERIFIED" in (it.get("ruleId") or "")
         is_bank_template_verified = "RULE_BANK_TEMPLATE_VERIFIED" in (it.get("ruleId") or "")
-        is_utility_verified = "RULE_PK_UTILITY_REGISTRY_VERIFIED" in (it.get("ruleId") or "")
 
         if anchor_type == "DOCUMENT_METADATA":
             p_label_ur = "دستاویز کا میٹا ڈیٹا"
@@ -267,20 +260,8 @@ def _build_structured_credit_briefing_items(
         else:
             p_label_ur = "دستاویز"
 
-        if is_cnic_tamper:
-            parts_ur = [f"{p_label_ur}: نادرا شناختی کارڈ کے نمبر میں صوبائی کوڈ یا ساخت کی سنگین خلاف ورزی پائی گئی ہے۔"]
-        elif is_cnic_parity:
-            parts_ur = [f"{p_label_ur}: کھاتہ دار کے ٹائٹل اور نادرا شناختی کارڈ کے آخری ہندسے (جنس کی شناخت) میں تضاد پایا گیا ہے۔"]
-        elif is_cnic_mrz:
-            parts_ur = [f"{p_label_ur}: نادرا سمارٹ کارڈ کے بیک سائیڈ پر موجود ICAO 9303 MRZ آپٹیکل چیک سم میں حسابی خرابی ہے۔"]
-        elif is_cnic_temporal:
-            parts_ur = [f"{p_label_ur}: نادرا شناختی کارڈ کے اجرا اور میعاد کی تاریخوں میں زمانی تضاد پایا گیا ہے۔"]
-        elif is_cnic_verified:
-            parts_ur = [f"{p_label_ur}: نادرا شناختی کارڈ کے صوبائی کوڈ، جنس کے ہندسے اور سمارٹ کارڈ MRZ چیک سم کی باضابطہ تصدیق مکمل ہو چکی ہے۔"]
-        elif is_bank_template_verified:
+        if is_bank_template_verified:
             parts_ur = [f"{p_label_ur}: آفیشل کور بینکنگ سسٹم (CBS) رپورٹنگ ٹیمپلیٹ کی تصدیق مکمل — صفر کالم ڈرفٹ (0 pt column drift) اور مستند لے آؤٹ۔"]
-        elif is_utility_verified:
-            parts_ur = [f"{p_label_ur}: سرکاری اتھارٹی یوٹیلیٹی رجسٹری (PITC) کے ساتھ بل کی 100% تصدیق مکمل۔"]
         elif is_aml_nacta:
             parts_ur = [f"{p_label_ur}: نیکٹا (NACTA) فورتھ شیڈول کے تحت کالعدم فرد/تنظیم سے مماثلت (انسدادِ دہشت گردی ایکٹ 1997 دفعہ 11EE کی سنگین خلاف ورزی)۔ فوری اکاؤنٹ منجمد اور FMU کو STR بھیجنا لازمی ہے۔"]
         elif is_aml_unsc:
@@ -737,51 +718,6 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                     "High-Risk PEP Exposure: Identified Politically Exposed Person (PEP) account displays abnormal transaction ledger manipulations requiring immediate senior management escalation."
                 )
 
-            # NADRA CNIC & Smart Card cross-correlations
-            has_cnic_tamper = any(
-                ("RULE_CNIC_PROVINCE_CODE_INVALID" in (it.get("ruleId") or "")
-                 or "RULE_CNIC_GENDER_PARITY_MISMATCH" in (it.get("ruleId") or "")
-                 or "RULE_CNIC_MRZ_CHECKSUM_INVALID" in (it.get("ruleId") or "")
-                 or "RULE_CNIC_MRZ_FRONT_MISMATCH" in (it.get("ruleId") or ""))
-                for it in ev_items
-            )
-            if has_cnic_tamper and has_financial:
-                correlations.append(
-                    "Identity-Financial Nexus (NADRA Ordinance 2000 §30): Identity credential tampering (CNIC province code, gender parity, or MRZ checksum failure) "
-                    "is coupled with financial ledger inconsistencies, indicating synthetic identity banking fraud."
-                )
-            elif has_cnic_tamper:
-                correlations.append(
-                    "National Identity Forgery (NADRA Ordinance 2000 §30): CNIC administrative encoding or reverse ICAO 9303 MRZ checksum failure "
-                    "establishes fraudulent credential manufacturing or Photoshop alteration."
-                )
-
-            # FBR Tax & Income Nexus cross-correlations
-            has_wht_zero = any("RULE_FBR_WHT_ZERO_ON_TAXABLE_SALARY" in (it.get("ruleId") or "") for it in ev_items)
-            has_ntn_invalid = any("RULE_FBR_NTN_INVALID" in (it.get("ruleId") or "") for it in ev_items)
-            has_fbr_other = any(
-                ("RULE_FBR_WHT_DISCREPANCY" in (it.get("ruleId") or "") or "RULE_FBR_CPR_" in (it.get("ruleId") or ""))
-                for it in ev_items
-            )
-            if has_wht_zero and has_financial:
-                correlations.append(
-                    "Tax-Income Nexus (Income Tax Ordinance 2001 §149): Salary slip declares taxable salary exceeding PKR 50,000/month "
-                    "with ZERO tax deduction, coupled with bank statement transactions, indicating phantom employment or fabricated payslips."
-                )
-            elif has_wht_zero:
-                correlations.append(
-                    "Statutory Tax Evasion (Income Tax Ordinance 2001 §149): Declared salary exceeds tax-exempt threshold of PKR 600,000/year "
-                    "with zero withholding tax, in direct violation of First Schedule statutory tax brackets."
-                )
-            if has_ntn_invalid:
-                correlations.append(
-                    "Taxpayer Identity Fraud (FBR ITO 2001 §181): Employer or corporate entity National Tax Number (NTN) "
-                    "violates Modulus 11 statutory check digit algorithm, proving fraudulent registration credentials."
-                )
-            elif has_fbr_other:
-                correlations.append(
-                    "FBR Regulatory Tax Discrepancy: Declared tax deduction contradicts statutory Finance Act tax slabs or CPR receipt contains invalid date/structure."
-                )
             pages_with_font = {
                 it.get("pageNumber") or it.get("page_number")
                 for it in ev_items
@@ -1070,44 +1006,6 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                     parts.append("**اسٹیٹ بینک CDD اور AML کلیئر**: کھاتہ دار نیکٹا (NACTA 4th Schedule)، اقوامِ متحدہ 1267 پابندیوں اور پی ای پی (PEP) رجسٹری سے مکمل پاک ہے اور کوئی مشتبہ حوالہ/ہنڈی ٹرانزیکشن نہیں پائی گئی۔")
                 else:
                     parts.append("**SBP CDD & AML/CFT Cleared**: The account holder cleared screening against NACTA 4th Schedule, UNSC Resolution 1267 Sanctions, and Politically Exposed Persons (PEPs) registry under SBP BPRD Circular No. 1 of 2021 with zero adverse matches.")
-
-        # 1c. Questions regarding NADRA CNIC, SNIC, MRZ, or Gender Parity
-        elif any(w in q_lower for w in ["cnic", "nadra", "snic", "mrz", "identity", "شناختی کارڈ", "نادرا", "سی این آئی سی"]):
-            cnic_findings = self.get_findings_by_rule_prefix("RULE_CNIC_")
-            adverse_cnic = [f for f in cnic_findings if f.get("ruleId") != "RULE_CNIC_VERIFIED"]
-            if adverse_cnic:
-                if is_urdu_query:
-                    parts.append("نادرا (NADRA) شناختی کارڈ جانچ پڑتال میں درج ذیل سنگین انتباہات پائے گئے:")
-                else:
-                    parts.append("NADRA CNIC & Smart Card forensic verification identified the following adverse findings:")
-                for f in adverse_cnic:
-                    if f.get("id"):
-                        cited_evidence_ids.append(f["id"])
-                    parts.append(f"- **{f.get('title')}** [{f.get('severity', 'CRITICAL')}]: {f.get('description')}")
-            else:
-                if is_urdu_query:
-                    parts.append("**نادرا شناختی کارڈ تصدیق شدہ**: شناختی کارڈ کا صوبائی کوڈ، جنس کا ہندسہ اور سمارٹ کارڈ MRZ چیک سم نادرا آرڈیننس 2000 کے عین مطابق درست پایا گیا۔")
-                else:
-                    parts.append("**NADRA CNIC Verified**: The 13-digit CNIC provincial administrative code, gender parity check digit, and Smart Card reverse ICAO 9303 MRZ checksum are fully conforming under the NADRA Ordinance 2000.")
-
-        # 1d. Questions regarding FBR Tax, NTN, Withholding Tax (WHT), Section 149, or CPR
-        elif any(w in q_lower for w in ["fbr", "ntn", "wht", "withholding", "salary slip", "tax", "cpr", "section 149", "ٹیکس", "تنخواہ", "سیلری سلپ"]):
-            fbr_findings = self.get_findings_by_rule_prefix("RULE_FBR_")
-            adverse_fbr = [f for f in fbr_findings if f.get("ruleId") != "RULE_FBR_WHT_VERIFIED"]
-            if adverse_fbr:
-                if is_urdu_query:
-                    parts.append("ایف بی آر (FBR) ٹیکس اور ودہولڈنگ جانچ پڑتال میں درج ذیل قانونی و حسابی خامیاں پائی گئیں:")
-                else:
-                    parts.append("Federal Board of Revenue (FBR) Tax & Section 149 Withholding audit identified the following statutory discrepancies:")
-                for f in adverse_fbr:
-                    if f.get("id"):
-                        cited_evidence_ids.append(f["id"])
-                    parts.append(f"- **{f.get('title')}** [{f.get('severity', 'CRITICAL')}]: {f.get('description')}")
-            else:
-                if is_urdu_query:
-                    parts.append("**ایف بی آر ٹیکس قوانین کی تعمیل**: این ٹی این (NTN) موڈیولس 11 چیک سم، انکم ٹیکس آرڈیننس 2001 کے سیکشن 149 کے تحت سیلری سلپ ٹیکس کٹوتی اور کمپیوٹرائزڈ پیمنٹ رسید (CPR) مکمل درست ہیں۔")
-                else:
-                    parts.append("**FBR Tax Compliance Verified**: National Tax Number (NTN) satisfies Modulus 11 check digit verification, salary withholding tax fully reconciles against statutory Finance Act Section 149 progressive tax slabs, and Computerized Payment Receipts (CPR) are authentic.")
 
         # 2. Questions regarding balance tampering or ledger calculations
         elif any(w in q_lower for w in ["balance", "ledger", "math", "opening", "closing", "tamper", "tampered", "discrepancy", "بیلنس", "حساب", "رقم"]):

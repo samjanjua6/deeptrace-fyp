@@ -27,46 +27,6 @@ function getRegulatoryStatus(type: string) {
           "SBP BPRD 03/2018 (Virtual Assets) & BPRD 05/2020 (AML/CFT): Aligned",
         ],
       };
-    case "UTILITY_BILL":
-      return {
-        chipLabel: "TARIFF AUDIT",
-        shortText: "Utility Tariff Audit: Enforced • K-Electric / Billing Reconciliation: Active",
-        items: [
-          "Utility Tariff Audit: Enforced",
-          "K-Electric / Billing Reconciliation: Active",
-          "PITC Utility Registry Verification Active",
-        ],
-      };
-    case "SALARY_SLIP":
-      return {
-        chipLabel: "PAYROLL AUDIT",
-        shortText: "Employment Payroll Audit: Enforced • Dual-Column Earnings/Deductions: Active",
-        items: [
-          "Employment Payroll Audit: Enforced",
-          "Dual-Column Earnings/Deductions: Active",
-          "Statutory Withholding Tax Bracket Check Active",
-        ],
-      };
-    case "TAX_CERTIFICATE":
-      return {
-        chipLabel: "FBR REGISTER",
-        shortText: "FBR CPR Payment Receipt: Enforced • NTN Tax Register: Active",
-        items: [
-          "FBR CPR Payment Receipt: Enforced",
-          "NTN Tax Register: Active",
-          "Modulus-11 Verification Active",
-        ],
-      };
-    case "IDENTITY_DOCUMENT":
-      return {
-        chipLabel: "NADRA VERISYS",
-        shortText: "NADRA Verisys / ICAO 9303: Enforced • Security Thread & MRZ Audit: Active",
-        items: [
-          "NADRA Verisys / ICAO 9303: Enforced",
-          "Security Thread & MRZ Audit: Active",
-          "Administrative Gender Parity Active",
-        ],
-      };
     default:
       return {
         chipLabel: "FORENSIC SPEC",

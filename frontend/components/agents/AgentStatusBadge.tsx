@@ -52,7 +52,7 @@ export function AgentStatusBadge({
       id: "A3",
       name: "Agent 3",
       role: "Pakistani Rules",
-      detail: "SBP, NADRA & FBR",
+      detail: "SBP IBAN, Ledger & AML",
       icon: Scale,
       status: "synced",
     },

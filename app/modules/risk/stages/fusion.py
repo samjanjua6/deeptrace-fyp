@@ -127,11 +127,7 @@ def is_transaction_risk_item(item: Any) -> bool:
     if cat in ("DATE_SEQUENCE_VIOLATION",) or r_id == "RULE_PK_FUTURE_DATE_TRANSACTION":
         return True
 
-    if (
-        r_id.startswith("RULE_PK_IBAN_")
-        or r_id.startswith("RULE_CNIC_")
-        or r_id.startswith("RULE_FBR_")
-    ) and not r_id.endswith("_VERIFIED"):
+    if r_id.startswith("RULE_PK_IBAN_") and not r_id.endswith("_VERIFIED"):
         return True
 
     return False
@@ -374,15 +370,9 @@ async def process_evidence_fusion(
                 action_directive = tier_directive
 
             # Generate accurate, non-contradictory narrative summary
-            has_registry_verified = any(e.ruleId == "RULE_PK_UTILITY_REGISTRY_VERIFIED" for e in evidence_items)
             has_bank_template_verified = any(e.ruleId == "RULE_BANK_TEMPLATE_VERIFIED" for e in evidence_items)
-            if total_count == 0 or (critical_count == 0 and high_count == 0 and medium_count == 0 and (has_registry_verified or has_bank_template_verified)):
-                if has_registry_verified:
-                    narrative = (
-                        "Document verified 100% authentic against the official government utility authority registry (PITC). "
-                        "Payable amounts, billing month, due date, and consumer credentials match live government records with zero tampering."
-                    )
-                elif has_bank_template_verified:
+            if total_count == 0 or (critical_count == 0 and high_count == 0 and medium_count == 0 and has_bank_template_verified):
+                if has_bank_template_verified:
                     narrative = (
                         "Document verified 100% authentic against official Core Banking System (CBS) reporting profiles. "
                         "Zero column drift, canonical font layout, and all SBP AML/CFT Customer Due Diligence checks passed."

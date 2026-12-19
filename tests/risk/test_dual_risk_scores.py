@@ -51,9 +51,9 @@ class TestDualRiskScores(unittest.TestCase):
         pep_item = MockEvidenceItem("7", "TRANSACTION_FORMAT_VIOLATION", "RULE_AML_PEP_IDENTIFIED", "HIGH", 35)
         crypto_item = MockEvidenceItem("8", "TRANSACTION_FORMAT_VIOLATION", "RULE_AML_HIGH_RISK_NARRATION", "HIGH", 25)
         date_item = MockEvidenceItem("9", "DATE_SEQUENCE_VIOLATION", "RULE_PK_FUTURE_DATE_TRANSACTION", "MEDIUM", 15)
-        cnic_item = MockEvidenceItem("10", "TRANSACTION_FORMAT_VIOLATION", "RULE_CNIC_PROVINCE_CODE_INVALID", "HIGH", 30)
+        iban_item = MockEvidenceItem("10", "TRANSACTION_FORMAT_VIOLATION", "RULE_PK_IBAN_CHECKSUM_INVALID", "HIGH", 30)
 
-        for item in [nacta_item, pep_item, crypto_item, date_item, cnic_item]:
+        for item in [nacta_item, pep_item, crypto_item, date_item, iban_item]:
             self.assertTrue(is_transaction_risk_item(item), f"Expected {item.ruleId} to be classified as transaction risk item")
 
 
@@ -235,7 +235,7 @@ class TestDualRiskScores(unittest.TestCase):
 
         self.assertNotIn("artificially inflated", en.lower())
         self.assertNotIn("ردوبدل کر کے بیلنس بڑھایا گیا", ur)
-        self.assertIn("Statutory AML/CFT Compliance Advisory", en)
+        self.assertIn("Enhanced Due Diligence / Compliance Review", en)
         self.assertIn("Document Authenticity: 100%", en)
         self.assertIn("Transaction Risk: 60/100", en)
 
@@ -258,8 +258,8 @@ class TestDualRiskScores(unittest.TestCase):
             transaction_risk_score=0,
             transaction_risk_tier="CLEAN",
         )
-        self.assertIn("Credit Risk Advisory", en_t)
-        self.assertIn("artificially inflated", en_t.lower())
+        self.assertIn("Reject / Escalate to Fraud Unit", en_t)
+        self.assertIn("altered closing balance", en_t.lower())
         self.assertIn("Document Authenticity: 15%", en_t)
 
     def test_risk_assessment_schema_validator(self):

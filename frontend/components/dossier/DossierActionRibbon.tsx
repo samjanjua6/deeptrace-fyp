@@ -10,10 +10,6 @@ interface DossierActionRibbonProps {
   onSelectTab: (tab: string) => void;
   evidenceCount: number;
   isFinancial: boolean;
-  isIdentity: boolean;
-  isTaxOrSalary: boolean;
-  hasCnic: boolean;
-  hasFbr: boolean;
   isChatDrawerOpen: boolean;
   onToggleChatDrawer: () => void;
   isSample: boolean;
@@ -26,10 +22,6 @@ export function DossierActionRibbon({
   onSelectTab,
   evidenceCount,
   isFinancial,
-  isIdentity,
-  isTaxOrSalary,
-  hasCnic,
-  hasFbr,
   isChatDrawerOpen,
   onToggleChatDrawer,
   isSample,

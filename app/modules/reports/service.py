@@ -265,52 +265,6 @@ async def generate_report(db: Prisma, investigation_id: str, options: dict | Non
     p1.insert_text((50, curr_y + 13), aml_status_str, fontsize=7.2, fontname="hebo", color=aml_col)
 
     curr_y += 26
-    has_cnic_fail = any(
-        ("RULE_CNIC_PROVINCE_CODE_INVALID" in (it.ruleId or "")
-         or "RULE_CNIC_GENDER_PARITY_MISMATCH" in (it.ruleId or "")
-         or "RULE_CNIC_MRZ_CHECKSUM_INVALID" in (it.ruleId or "")
-         or "RULE_CNIC_MRZ_FRONT_MISMATCH" in (it.ruleId or ""))
-        for it in evidence_items
-    )
-    has_cnic_verified = any("RULE_CNIC_VERIFIED" in (it.ruleId or "") for it in evidence_items)
-
-    if has_cnic_fail:
-        cnic_status_str = "NADRA IDENTITY AUDIT: FRAUD DETECTED (NADRA Ord 2000 §30 / ICAO 9303 MRZ Checksum Failure)"
-        cnic_col = (0.7, 0.1, 0.1)
-    elif has_cnic_verified:
-        cnic_status_str = "NADRA IDENTITY AUDIT: VERIFIED AUTHENTIC (Province Code, Gender Parity & ICAO 9303 MRZ Passed)"
-        cnic_col = (0.05, 0.45, 0.15)
-    else:
-        cnic_status_str = "NADRA IDENTITY AUDIT: 13-Digit Format & Administrative Rules Checked"
-        cnic_col = (0.3, 0.35, 0.45)
-
-    p1.draw_rect(pymupdf.Rect(40, curr_y, 555, curr_y + 20), color=cnic_col, fill=None, width=0.8)
-    p1.insert_text((50, curr_y + 13), cnic_status_str, fontsize=7.2, fontname="hebo", color=cnic_col)
-
-    curr_y += 24
-    has_fbr_fail = any(
-        ("RULE_FBR_NTN_INVALID" in (it.ruleId or "")
-         or "RULE_FBR_WHT_ZERO_ON_TAXABLE_SALARY" in (it.ruleId or "")
-         or "RULE_FBR_WHT_DISCREPANCY" in (it.ruleId or "")
-         or "RULE_FBR_CPR_" in (it.ruleId or ""))
-        for it in evidence_items
-    )
-    has_fbr_verified = any("RULE_FBR_WHT_VERIFIED" in (it.ruleId or "") for it in evidence_items)
-
-    if has_fbr_fail:
-        fbr_status_str = "FBR TAX & WITHHOLDING: STATUTORY VIOLATION (ITO 2001 §149 Slabs / NTN Mod-11 Check Failed)"
-        fbr_col = (0.7, 0.1, 0.1)
-    elif has_fbr_verified:
-        fbr_status_str = "FBR TAX & WITHHOLDING: STATUTORILY RECONCILED (ITO 2001 §149 Progressive Tax & NTN Verified)"
-        fbr_col = (0.05, 0.45, 0.15)
-    else:
-        fbr_status_str = "FBR TAX & WITHHOLDING: NTN Structure & First Schedule Tax Thresholds Audited"
-        fbr_col = (0.3, 0.35, 0.45)
-
-    p1.draw_rect(pymupdf.Rect(40, curr_y, 555, curr_y + 18), color=fbr_col, fill=None, width=0.8)
-    p1.insert_text((50, curr_y + 12), fbr_status_str, fontsize=7.0, fontname="hebo", color=fbr_col)
-
-    curr_y += 22
     has_bank_template_fail = any(
         ("RULE_BANK_TEMPLATE_COLUMN_MISALIGNMENT" in (it.ruleId or "")
          or "RULE_BANK_TEMPLATE_DISCLAIMER_MISSING" in (it.ruleId or "")
@@ -336,7 +290,7 @@ async def generate_report(db: Prisma, investigation_id: str, options: dict | Non
     # Regulatory statement snippet on Page 1
     p1.insert_text(
         (40, curr_y),
-        "STATUTORY RECOGNITION: ETO 2002 §3 & §4  |  PECA 2016 §33/§34  |  SBP BPRD 1/2021  |  NADRA Ord 2000 §30  |  ITO 2001 §149/§181",
+        "STATUTORY RECOGNITION: ETO 2002 §3 & §4  |  PECA 2016 §33/§34  |  SBP BPRD 05/2020  |  SBP PSD 02/2012",
         fontsize=6.8,
         fontname="helv",
     )
@@ -418,7 +372,7 @@ async def generate_report(db: Prisma, investigation_id: str, options: dict | Non
             elif anchor_type == "TABLE_ROW":
                 row_str = f" Row {t_details.get('row_number')}" if t_details.get('row_number') else ""
                 loc_str = f"Page {it.pageNumber or 1}{row_str} (Transaction Ledger)"
-            elif anchor_type == "DOCUMENT_HEADER" or "IBAN" in r_id or "CNIC" in r_id or ("AML" in r_id and r_id != "RULE_AML_HIGH_RISK_NARRATION"):
+            elif anchor_type == "DOCUMENT_HEADER" or "IBAN" in r_id or ("AML" in r_id and r_id != "RULE_AML_HIGH_RISK_NARRATION"):
                 loc_str = f"Page {it.pageNumber or 1} (Account Header)"
             elif it.pageNumber:
                 loc_str = f"Page {it.pageNumber}"
@@ -470,26 +424,7 @@ async def generate_report(db: Prisma, investigation_id: str, options: dict | Non
             ),
         ),
         (
-            "4. National Database & Registration Authority Ordinance 2000 (NADRA Ord §30) & ICAO 9303",
-            (
-                "Under Section 30 of the NADRA Ordinance 2000, possessing, forging, or uttering an unauthorized national "
-                "identity card or number constitutes a cognizable offense punishable by up to 14 years imprisonment. "
-                "DeepTrace validates the 13-digit administrative format, 1st-digit provincial encoding (1-8), 13th-digit gender "
-                "parity, and evaluates 3-line TD1 Machine Readable Zones (MRZ) against ICAO Doc 9303 7-3-1 modulus-10 checksum standards."
-            ),
-        ),
-        (
-            "5. Income Tax Ordinance 2001 (ITO 2001 §149 & §181) — Withholding Tax Slabs & NTN Validation",
-            (
-                "Under Section 149 of the Income Tax Ordinance 2001 read with Division I, Part I of the First Schedule, "
-                "every employer is legally mandated to deduct withholding tax from salaried employees exceeding PKR 600,000/year "
-                "(PKR 50,000/month) according to progressive statutory slabs. Under Section 181 and FBR regulations, corporate "
-                "NTNs must satisfy the Modulus 11 weighted check digit algorithm. DeepTrace audits salary slip deductions against "
-                "statutory brackets and verifies corporate/individual NTN credentials."
-            ),
-        ),
-        (
-            "6. NIST SP 800-86 Guide to Integrating Forensic Techniques into Incident Response",
+            "4. NIST SP 800-86 Guide to Integrating Forensic Techniques into Incident Response",
             (
                 "All evidentiary artifacts, sub-pixel baseline offsets, discrete cosine transform (DCT) residual heatmaps, "
                 "and multi-page balance reconciliation audits are compiled under deterministic, non-destructive methodologies "

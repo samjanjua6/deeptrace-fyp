@@ -490,33 +490,6 @@ export function useInvestigationDocket(investigationId: string) {
 
   const financialData = stage6?.outputPayload;
 
-  const isIdentity = useMemo(() => {
-    return (
-      documentType === "IDENTITY_DOCUMENT" ||
-      evidence.some(
-        (e) =>
-          (e.ruleId || "").includes("CNIC") ||
-          (e.technicalDetails as any)?.identity_category ===
-            "NADRA_CNIC_ANOMALY" ||
-          (e.technicalDetails as any)?.statutory_reference?.includes("NADRA")
-      ) ||
-      Boolean(financialData?.cnic_verification)
-    );
-  }, [documentType, evidence, financialData?.cnic_verification]);
-
-  const isTaxOrSalary = useMemo(() => {
-    return (
-      documentType === "SALARY_SLIP" ||
-      documentType === "TAX_RETURN" ||
-      evidence.some(
-        (e) =>
-          (e.ruleId || "").includes("RULE_FBR_") ||
-          Boolean((e.technicalDetails as any)?.fbr_audit)
-      ) ||
-      Boolean(financialData?.fbr_tax_verification)
-    );
-  }, [documentType, evidence, financialData?.fbr_tax_verification]);
-
   const stage0Classifier = useMemo(() => {
     return (pipelineRun?.parameters as any)?.stage_0_classification;
   }, [pipelineRun?.parameters]);
@@ -564,8 +537,6 @@ export function useInvestigationDocket(investigationId: string) {
     caseNumber,
     caseTitle,
     isFinancial,
-    isIdentity,
-    isTaxOrSalary,
     stage6,
     financialData,
     stage0Classifier,

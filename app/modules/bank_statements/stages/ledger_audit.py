@@ -135,20 +135,13 @@ async def process_financial(
                 )
                 return output_payload
 
-            # Check if any document is a financial statement / ledger / identity document / tax return / salary slip
+            # Only bank statements (and wallet ledgers) are reconciled by this module
             relevant_docs = [
                 d for d in pdf_docs
-                if d.documentType in (
-                    "BANK_STATEMENT",
-                    "DIGITAL_WALLET_LEDGER",
-                    "UTILITY_BILL",
-                    "IDENTITY_DOCUMENT",
-                    "SALARY_SLIP",
-                    "TAX_RETURN",
-                )
+                if d.documentType in ("BANK_STATEMENT", "DIGITAL_WALLET_LEDGER")
             ]
             if not relevant_docs:
-                # Document is not a bank statement/ledger/utility bill/identity document (e.g. Salary Slip, FBR Challan)
+                # Document is not a bank statement or ledger
                 duration_ms = int((time.perf_counter() - start_time) * 1000)
                 doc_type_label = pdf_docs[0].documentType if pdf_docs else "OTHER"
                 output_payload = {
@@ -166,7 +159,6 @@ async def process_financial(
                     "closing_discrepancy": None,
                     "iban": None,
                     "rows": [],
-                    "cnic_verification": None,
                 }
                 await tx.pipelinestage.update(
                     where={"id": pipeline_stage_id},
@@ -190,8 +182,6 @@ async def process_financial(
             ledger_sm: CrossPageLedgerStateMachine | None = None
             template_eval_summary: dict[str, Any] | None = None
             aml_cdd_summary: dict[str, Any] | None = None
-            cnic_verification_summary: dict[str, Any] | None = None
-            fbr_tax_summary: dict[str, Any] | None = None
 
             for doc in relevant_docs:
 
@@ -1457,8 +1447,6 @@ async def process_financial(
 
             duration_ms = int((time.perf_counter() - start_time) * 1000)
             has_bank_statement = any(d.documentType in ("BANK_STATEMENT", "DIGITAL_WALLET_LEDGER") for d in pdf_docs)
-            has_identity_doc = any(d.documentType == "IDENTITY_DOCUMENT" for d in pdf_docs)
-            has_fbr_doc = any(d.documentType in ("SALARY_SLIP", "TAX_RETURN") for d in pdf_docs)
             output_payload = {
                 "findings_count": len(stage_findings),
                 "findings": stage_findings,
@@ -1467,11 +1455,11 @@ async def process_financial(
                     "MISMATCH" in f.get("rule_id", "") or "RECONCILIATION_FAIL" in f.get("rule_id", "")
                     for f in stage_findings
                 ),
-                "skipped": not (has_bank_statement or has_identity_doc or has_fbr_doc),
+                "skipped": not has_bank_statement,
                 "bypass_reason": (
-                    f"Document classified as {pdf_docs[0].documentType if pdf_docs else 'UTILITY_BILL'}. "
+                    f"Document classified as {pdf_docs[0].documentType if pdf_docs else 'OTHER'}. "
                     "Non-financial documents bypass ledger reconciliation."
-                ) if not (has_bank_statement or has_identity_doc or has_fbr_doc) else None,
+                ) if not has_bank_statement else None,
                 "stated_opening": float(stated_opening) if stated_opening is not None else None,
                 "implied_opening": float(ledger_sm.implied_opening) if (ledger_sm is not None and ledger_sm.implied_opening is not None) else (float(stated_opening) if stated_opening is not None else None),
                 "opening_discrepancy": float(stated_opening - ledger_sm.implied_opening) if (ledger_sm is not None and stated_opening is not None and ledger_sm.implied_opening is not None) else None,
@@ -1482,8 +1470,6 @@ async def process_financial(
                 "rows": ledger_sm.get_ledger_rows() if ledger_sm is not None else [],
                 "bank_template_verification": template_eval_summary,
                 "aml_cdd_screening": aml_cdd_summary,
-                "cnic_verification": cnic_verification_summary,
-                "fbr_tax_verification": fbr_tax_summary,
             }
 
             await tx.pipelinestage.update(

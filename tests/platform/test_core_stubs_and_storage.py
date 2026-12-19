@@ -310,7 +310,7 @@ class TestCoreStubsAndStorage(unittest.IsolatedAsyncioTestCase):
                 page1_text = fitz_doc[0].get_text()
                 self.assertIn("DEEPTRACE DOCUMENT FORENSICS", page1_text)
                 self.assertIn("DIGITAL CHAIN OF CUSTODY", page1_text)
-                self.assertIn("CRITICAL RISK", page1_text)
+                self.assertIn("(CRITICAL)", page1_text)
                 fitz_doc.close()
 
             # Test get_report_download_url

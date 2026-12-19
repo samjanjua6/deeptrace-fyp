@@ -330,7 +330,10 @@ class TestCMFDEngine(unittest.TestCase):
         must be reliably detected with high confidence and matching background.
         """
         from app.modules.image_forensics.engines.copy_move import detect_copy_move
-        img = np.ones((500, 700), dtype=np.uint8) * 215
+        # Page-sized canvas: the engine ignores regions taller than 20% of the
+        # page (to avoid matching whole table blocks), so a 500 px canvas made
+        # the 106 px stamp look like a "runaway box".
+        img = np.ones((1100, 850), dtype=np.uint8) * 215
 
         # Draw a rich signature / stamp emblem in source location (x:80, y:80)
         cv2.circle(img, (140, 140), 45, 30, 2)

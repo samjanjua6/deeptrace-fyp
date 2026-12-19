@@ -52,6 +52,7 @@ class TestCeleryPipeline(unittest.IsolatedAsyncioTestCase):
     async def test_trigger_pipeline_stage_map_no_nameerror(self):
         """Test trigger_pipeline with mocked Redis available to ensure no NameError on stage_map."""
         with patch.object(service, "is_redis_available", return_value=True), \
+             patch.object(service.settings, "enable_celery_pipeline", True), \
              patch.object(celery_app, "send_task") as mock_send_task:
 
             run = await service.trigger_pipeline(
@@ -96,12 +97,16 @@ class TestCeleryPipeline(unittest.IsolatedAsyncioTestCase):
 
     async def test_lifecycle_finalize_and_failure(self):
         """Test lifecycle completion and failure update functions."""
-        # 1. Test finalize on a run
-        run_status = await service.trigger_pipeline(
-            org_id="cmtl7u5ku0000120pueg7by84",
-            investigation_id=self.inv.id,
-            triggered_by="system",
-        )
+        # 1. Test finalize on a run. Dispatch goes to a mocked Celery so the
+        # stages do not also run in-process and race with the handlers below.
+        with patch.object(service, "is_redis_available", return_value=True), \
+             patch.object(service.settings, "enable_celery_pipeline", True), \
+             patch.object(celery_app, "send_task"):
+            run_status = await service.trigger_pipeline(
+                org_id="cmtl7u5ku0000120pueg7by84",
+                investigation_id=self.inv.id,
+                triggered_by="system",
+            )
         res = await orchestrator._async_finalize(
             pipeline_run_id=run_status.id,
             org_id="cmtl7u5ku0000120pueg7by84",
