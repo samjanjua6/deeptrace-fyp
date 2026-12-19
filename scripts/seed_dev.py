@@ -150,9 +150,14 @@ async def seed():
         print(f"MFA Analyst updated: {mfa_analyst.email}")
 
     # 5. Sample Investigation for Meezan Bank
-    case_num = "DT-PK-2026-000001"
-    inv = await db.investigation.find_unique(where={"caseNumber": case_num})
+    # Take the case number from the database sequence, like the app does, so
+    # the next case created in the app does not reuse the same number.
+    inv = await db.investigation.find_first(
+        where={"organizationId": meezan_org.id, "title": "August 2026 Meezan Account Statement Audit"}
+    )
     if not inv:
+        rows = await db.query_raw("SELECT generate_case_number() AS case_number")
+        case_num = rows[0]["case_number"]
         inv = await db.investigation.create(
             data={
                 "organizationId": meezan_org.id,
