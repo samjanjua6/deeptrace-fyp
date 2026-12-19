@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper-0: #FBF9F5;
+  --color-paper-1: #F5F2EC;
+  --color-paper-2: #ECE8DF;
+  --color-rule: #DDD8CE;
+  --color-rule-dark: #B5AFA2;
+  
+  --color-ink-950: #0D0D0C;
+  --color-ink-900: #141413;
+  --color-ink-800: #1E1D1B;
+  --color-ink-700: #2B2A27;
+  --color-ink-600: #33302B;
+  --color-ink-500: #3F3C37;
+  --color-ink-400: #4E4A43;
+  --color-ink-300: #656056;
+  
+  --color-forensic-red: #BA2518;
+  --color-forensic-amber: #C27803;
+  --color-forensic-green: #1E5E3A;
+  --color-forensic-blue: #1D4ED8;
+
+  /* DeepTrace Dark Forensic Studio Palette (from Figma) */
+  --color-obsidian-950: #080C13;
+  --color-obsidian-900: #0B1019;
+  --color-obsidian-850: #0D131D;
+  --color-obsidian-800: #111925;
+  --color-obsidian-750: #141E2B;
+  --color-obsidian-700: #182333;
+  --color-obsidian-600: #1C2635;
+  --color-obsidian-500: #273449;
+  --color-obsidian-border: #273449;
+  --color-obsidian-border-subtle: #1D2939;
+  --color-obsidian-border-focus: #334563;
+
+  --color-cyan-glow: #06B6D4;
+  --color-cyan-primary: #0891B2;
+  --color-cyan-light: #22C5DF;
+  --color-cyan-bright: #2BBCD2;
+
+  --color-status-critical: #EF4444;
+  --color-status-warning: #F59E0B;
+  --color-status-verified: #10B981;
+
+  --font-serif: var(--font-newsreader), "Georgia", "Times New Roman", serif;
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  --background: #080C13;
+  --foreground: #F1F5F9;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Visually hidden but accessible to screen readers */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/* Tabular numbers for forensic coordinates, hashes, and financial tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Custom scrollbars matching tactile editorial paper */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F2EC;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #DDD8CE;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A39A;
+}
+
