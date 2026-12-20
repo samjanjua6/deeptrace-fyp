@@ -71,13 +71,13 @@ export function AgentStatusBadge({
     return (
       <div
         className={cn(
-          "border border-ink-900 bg-paper-1 px-3 py-1.5 font-mono text-xs",
+          "border border-rule-dark bg-paper-1 px-3 py-1.5 font-mono text-xs rounded-lg",
           className
         )}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-2 py-0.5 bg-ink-900 text-paper-0 font-bold uppercase tracking-wider text-[10px]">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 bg-accent-600 text-paper-0 font-bold uppercase tracking-wider text-[10px] rounded-lg">
               <Sparkles className="w-2.5 h-2.5 text-amber-400" />
               SWARM
             </div>
@@ -117,13 +117,13 @@ export function AgentStatusBadge({
                 </strong>
               </span>
             )}
-            <span className="bg-paper-2 border border-rule px-1.5 py-0.5 text-ink-700 font-medium hidden md:inline text-[9px]">
+            <span className="bg-paper-2 border border-rule px-1.5 py-0.5 text-ink-700 font-medium hidden md:inline text-[9px] rounded-md">
               {activeModel}
             </span>
             <button
               type="button"
               onClick={() => setIsCollapsed(false)}
-              className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer rounded-md"
               title="Expand full specialist telemetry grid"
             >
               <span>Details</span>
@@ -137,11 +137,11 @@ export function AgentStatusBadge({
 
   // Expanded state: full telemetry with minimize toggle
   return (
-    <div className={cn("border border-ink-900 bg-paper-1 p-3 font-mono text-xs", className)}>
+    <div className={cn("border border-rule-dark bg-paper-1 p-3 font-mono text-xs rounded-lg", className)}>
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2 mb-3">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-2 py-0.5 bg-ink-900 text-paper-0 font-bold uppercase tracking-wider text-[11px]">
+          <div className="flex items-center gap-1.5 px-2 py-0.5 bg-accent-600 text-paper-0 font-bold uppercase tracking-wider text-[11px] rounded-lg">
             <Sparkles className="w-3 h-3 text-amber-400" />
             SWARM TELEMETRY
           </div>
@@ -159,13 +159,13 @@ export function AgentStatusBadge({
               </strong>
             </span>
           )}
-          <span className="bg-paper-2 border border-rule px-2 py-0.5 text-ink-700 font-medium">
+          <span className="bg-paper-2 border border-rule px-2 py-0.5 text-ink-700 font-medium rounded-md">
             {activeModel}
           </span>
           <button
             type="button"
             onClick={() => setIsCollapsed(true)}
-            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer ml-1"
+            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer ml-1 rounded-md"
             title="Minimize telemetry to expand chat area"
           >
             <span>Minimize</span>
@@ -183,9 +183,9 @@ export function AgentStatusBadge({
               key={agent.id}
               className={`p-2 border transition-all ${
                 isActive
-                  ? "border-ink-900 bg-paper-0 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] ring-1 ring-ink-900"
+                  ? "border-accent-600 bg-paper-0 shadow-md ring-1 ring-accent-500"
                   : "border-rule bg-paper-0/60"
-              }`}
+              } rounded-lg`}
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="font-bold text-[10px] tracking-wider text-ink-900">

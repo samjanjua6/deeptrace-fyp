@@ -213,9 +213,9 @@ export function ThumbnailStrip({
               onClick={() => setFilterMode("ALL")}
               className={`py-1 px-1.5 text-center font-semibold uppercase border transition-colors cursor-pointer ${
                 filterMode === "ALL"
-                  ? "bg-ink-900 text-paper-0 border-ink-900"
+                  ? "bg-accent-600 text-paper-0 border-accent-600"
                   : "bg-paper-0 text-ink-600 border-rule hover:bg-paper-2"
-              }`}
+              } rounded-md`}
             >
               ALL ({pages.length})
             </button>
@@ -228,7 +228,7 @@ export function ThumbnailStrip({
                   : flaggedPageNumbers.length > 0
                   ? "bg-paper-0 text-rose-700 border-rose-300 hover:bg-rose-50"
                   : "bg-paper-0 text-ink-400 border-rule opacity-60 cursor-not-allowed"
-              }`}
+              } rounded-md`}
               disabled={flaggedPageNumbers.length === 0}
             >
               <span>FLAGGED</span>
@@ -275,7 +275,7 @@ export function ThumbnailStrip({
               runnerBg = "bg-blue-500";
             } else {
               runnerBg = "bg-emerald-500/30";
-              if (isSelected) severityBorder = "border-ink-900 ring-2 ring-ink-900/20";
+              if (isSelected) severityBorder = "border-accent-600 ring-2 ring-accent-500/20";
             }
 
             return (
@@ -293,7 +293,7 @@ export function ThumbnailStrip({
               >
                 {/* Thumbnail Card Sheet */}
                 <div
-                  className={`relative overflow-hidden bg-white border shadow-xs aspect-[1/1.414] ${severityBorder}`}
+                  className={`relative overflow-hidden bg-white border shadow-xs aspect-[1/1.414] ${severityBorder} rounded-lg`}
                 >
                   {/* Miniature Image View */}
                   {page.renderedImageUrl ? (
@@ -367,7 +367,7 @@ export function ThumbnailStrip({
                   {/* Active Page Indicator Reticle */}
                   {isSelected && (
                     <div className="absolute top-1 left-1 z-20">
-                      <span className="w-2 h-2 rounded-full bg-ink-900 block ring-2 ring-white animate-pulse" />
+                      <span className="w-2 h-2 rounded-full bg-accent-600 block ring-2 ring-white animate-pulse" />
                     </div>
                   )}
 
@@ -411,7 +411,7 @@ export function ThumbnailStrip({
                         {Array.from(telem.categories).map((cat) => (
                           <span
                             key={cat}
-                            className="px-1 py-0.2 bg-paper-2 border border-rule text-[8px] font-semibold text-ink-700 uppercase"
+                            className="px-1 py-0.2 bg-paper-2 border border-rule text-[8px] font-semibold text-ink-700 uppercase rounded-md"
                           >
                             {cat}
                           </span>
@@ -430,7 +430,7 @@ export function ThumbnailStrip({
 
                 {/* Quick-Peek Popover on Hover (Institutional Tooltip) */}
                 {hoveredPage === page.pageNumber && telem && telem.items.length > 0 && (
-                  <div className="absolute left-full top-0 ml-2.5 w-60 bg-paper-0 border-2 border-ink-900 shadow-xl p-2.5 font-mono text-xs z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100">
+                  <div className="absolute left-full top-0 ml-2.5 w-60 bg-paper-0 border border-rule-dark shadow-xl p-2.5 font-mono text-xs z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100 rounded-lg">
                     <div className="flex items-center justify-between border-b border-rule pb-1.5 mb-1.5">
                       <span className="font-bold text-ink-900 uppercase">
                         PAGE {page.pageNumber} AUDIT

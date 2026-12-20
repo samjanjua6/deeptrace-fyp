@@ -303,7 +303,7 @@ export function ForensicCanvas({
         {/* Floating Baseline Laser HUD (Institutional Theme) */}
         {showRuler && mousePos && (
           <div className="absolute top-4 left-4 bg-paper-0/95 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-900 flex items-center gap-2 shadow-sm select-none z-30">
-            <span className="w-1.5 h-1.5 bg-ink-900" />
+            <span className="w-1.5 h-1.5 bg-accent-600" />
             <span className="font-semibold uppercase tracking-wider text-ink-900">BASELINE GUIDE:</span>
             <span className="tabular-nums font-semibold">
               Y = {(mousePos.y * (72 / 150)).toFixed(1)} PT ({Math.round(mousePos.y)} PX)
@@ -312,7 +312,7 @@ export function ForensicCanvas({
             <button
               type="button"
               onClick={pinCurrentBaseline}
-              className="px-2 py-0.5 bg-ink-900 text-paper-0 text-[10px] uppercase font-bold hover:bg-ink-700 transition-colors cursor-pointer"
+              className="px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] uppercase font-bold hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
             >
               Pin Baseline
             </button>

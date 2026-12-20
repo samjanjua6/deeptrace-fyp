@@ -250,11 +250,11 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
     : "LANGGRAPH + GROQ GPT-OSS-120B";
 
   return (
-    <div className="border border-ink-900 bg-paper-0 shadow-sm mb-8">
+    <div className="border border-rule-dark bg-paper-0 shadow-sm mb-8 rounded-lg">
       {/* Header Bar */}
-      <div className="bg-ink-900 text-paper-0 px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-ink-900">
+      <div className="bg-gradient-to-r from-accent-700 to-accent-500 text-paper-0 px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-accent-600">
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 bg-paper-0/10 border border-paper-0/20">
+          <div className="p-1.5 bg-paper-0/10 border border-paper-0/20 rounded-lg">
             <Scale className="w-4 h-4 text-forensic-amber" />
           </div>
           <div>
@@ -262,7 +262,7 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
               <span className="font-serif text-sm font-bold tracking-tight uppercase">
                 Lead Investigator Agent — Credit Officer Briefing
               </span>
-              <span className="text-[11px] bg-paper-0/20 text-paper-0 px-2 py-0.5 border border-paper-0/30 font-mono font-bold">
+              <span className="text-[11px] bg-paper-0/20 text-paper-0 px-2 py-0.5 border border-paper-0/30 font-mono font-bold rounded-md">
                 {providerLabel}
               </span>
             </div>
@@ -274,7 +274,7 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
 
         {/* Controls: Language switcher & Copy button */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex border border-paper-0/30 p-0.5 bg-paper-0/10 font-sans text-xs">
+          <div className="inline-flex border border-paper-0/30 p-0.5 bg-paper-0/10 font-sans text-xs rounded-lg">
             <button
               onClick={() => setActiveLang("en")}
               className={`px-2.5 py-1 transition-colors font-medium ${
@@ -299,7 +299,7 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-paper-0 text-ink-900 hover:bg-paper-1 transition-colors border border-paper-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold bg-paper-0 text-ink-900 hover:bg-paper-1 transition-colors border border-paper-0 rounded-lg"
             title="Copy executive summary directly to credit memo clipboard"
           >
             {copied ? (
@@ -345,10 +345,10 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
           </div>
 
           <div className="flex items-center gap-2 text-[11px]">
-            <span className="px-2.5 py-0.5 border border-current font-bold">
+            <span className="px-2.5 py-0.5 border border-current font-bold rounded-md">
               AUTH: {effectiveAuthScore}% ({effectiveAuthTier.replace(/_/g, " ")})
             </span>
-            <span className="px-2.5 py-0.5 border border-current font-bold">
+            <span className="px-2.5 py-0.5 border border-current font-bold rounded-md">
               AML RISK: {effectiveTxnScore}/100 ({effectiveTxnTier.replace(/_/g, " ")})
             </span>
           </div>
@@ -405,7 +405,7 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
             activeLang === "ur"
               ? "font-serif text-right text-base leading-loose text-ink-900"
               : "text-ink-800"
-          }`}
+          } rounded-lg`}
         >
           {currentSummary}
         </div>
@@ -426,7 +426,7 @@ Advisory Notice: DeepTrace outputs constitute explainable technical and forensic
               {correlations.map((corr, idx) => (
                 <div
                   key={idx}
-                  className="p-3 bg-paper-1/80 border border-rule text-xs font-sans text-ink-800 flex items-start gap-2"
+                  className="p-3 bg-paper-1/80 border border-rule text-xs font-sans text-ink-800 flex items-start gap-2 rounded-lg"
                 >
                   <Sparkles className="w-4 h-4 text-forensic-amber shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{corr}</span>

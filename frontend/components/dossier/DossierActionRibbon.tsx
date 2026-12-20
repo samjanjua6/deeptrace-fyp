@@ -37,12 +37,12 @@ export function DossierActionRibbon({
             § 03 / Forensic Dossier
           </span>
           {evidenceCount > 0 ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-rose-100 text-rose-950 border border-rose-700/80 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-rose-100 text-rose-950 border border-rose-700/80 whitespace-nowrap rounded-md">
               <span className="w-1.5 h-1.5 rounded-full bg-rose-700 animate-pulse shrink-0" />
               {evidenceCount} {evidenceCount === 1 ? "Anomaly" : "Anomalies"}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-950 border border-emerald-700/80 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-950 border border-emerald-700/80 whitespace-nowrap rounded-md">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 shrink-0" />
               Clean Record
             </span>
@@ -55,9 +55,9 @@ export function DossierActionRibbon({
             type="button"
             onClick={onToggleChatDrawer}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 border cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-ink-900",
+              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 border cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
               isChatDrawerOpen
-                ? "bg-ink-900 text-paper-0 border-ink-900 shadow-sm ring-1 ring-ink-900"
+                ? "bg-accent-600 text-paper-0 border-accent-600 shadow-sm ring-1 ring-accent-500"
                 : "bg-amber-500/10 hover:bg-amber-500/20 text-ink-900 border-amber-600/30 hover:border-amber-600/50 shadow-xs"
             )}
             title="Toggle interactive Lead Investigator Q&A drawer"
@@ -105,9 +105,9 @@ export function DossierActionRibbon({
           aria-selected={activeTab === "findings"}
           onClick={() => onSelectTab("findings")}
           className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-ink-900",
+            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
             activeTab === "findings"
-              ? "bg-ink-900 text-paper-0 border-ink-900 font-bold shadow-xs"
+              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
               : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
           )}
         >
@@ -119,7 +119,7 @@ export function DossierActionRibbon({
                 ? "bg-paper-0 text-ink-900"
                 : evidenceCount > 0
                 ? "bg-forensic-red text-white"
-                : "bg-paper-2 text-ink-600 border border-rule"
+                : "bg-paper-2 text-ink-600 border border-rule rounded-lg"
             )}
           >
             {evidenceCount}
@@ -134,9 +134,9 @@ export function DossierActionRibbon({
               aria-selected={activeTab === "ledger"}
               onClick={() => onSelectTab("ledger")}
               className={cn(
-                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-ink-900",
+                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
                 activeTab === "ledger"
-                  ? "bg-ink-900 text-paper-0 border-ink-900 font-bold shadow-xs"
+                  ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
                   : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
               )}
             >
@@ -148,9 +148,9 @@ export function DossierActionRibbon({
               aria-selected={activeTab === "iban"}
               onClick={() => onSelectTab("iban")}
               className={cn(
-                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-ink-900",
+                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
                 activeTab === "iban"
-                  ? "bg-ink-900 text-paper-0 border-ink-900 font-bold shadow-xs"
+                  ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
                   : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
               )}
             >
@@ -167,9 +167,9 @@ export function DossierActionRibbon({
           aria-selected={activeTab === "custody"}
           onClick={() => onSelectTab("custody")}
           className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-ink-900",
+            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
             activeTab === "custody"
-              ? "bg-ink-900 text-paper-0 border-ink-900 font-bold shadow-xs"
+              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
               : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
           )}
         >
@@ -182,9 +182,9 @@ export function DossierActionRibbon({
           aria-selected={activeTab === "swarm"}
           onClick={() => onSelectTab("swarm")}
           className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-ink-900",
+            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
             activeTab === "swarm"
-              ? "bg-ink-900 text-paper-0 border-ink-900 font-bold shadow-xs"
+              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
               : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
           )}
         >

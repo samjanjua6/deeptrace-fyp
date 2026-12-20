@@ -15,12 +15,12 @@ export function ClassificationProfileCard({
   const primaryDoc = classifier.documents?.[0];
 
   return (
-    <div className="bg-paper-1 border border-rule p-3 font-mono text-xs space-y-1.5 shadow-sm">
+    <div className="bg-paper-1 border border-rule p-3 font-mono text-xs space-y-1.5 shadow-sm rounded-lg">
       <div className="flex items-center justify-between">
         <span className="text-[10px] text-ink-500 uppercase tracking-widest font-semibold">
           STAGE 0 MULTI-MODAL CLASSIFIER
         </span>
-        <span className="bg-ink-900 text-paper-0 text-[10px] px-2 py-0.5 font-bold">
+        <span className="bg-accent-600 text-paper-0 text-[10px] px-2 py-0.5 font-bold rounded-lg">
           {Math.round((primaryDoc?.confidence ?? 0.95) * 100)}% CONFIDENCE
         </span>
       </div>

@@ -35,8 +35,8 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-paper-0 flex flex-col items-center justify-center p-6 font-mono text-ink-900 select-none">
-          <div className="max-w-lg w-full border-2 border-ink-900 p-8 shadow-2xl space-y-4">
+        <div className="min-h-screen app-canvas flex flex-col items-center justify-center p-6 font-mono text-ink-900 select-none">
+          <div className="max-w-lg w-full border border-rule-dark p-8 shadow-2xl space-y-4 rounded-lg">
             <div className="flex items-center gap-3 border-b border-rule pb-3">
               <AlertTriangle className="w-6 h-6 text-forensic-red shrink-0" />
               <div>
@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
 
             {process.env.NODE_ENV === "development" && this.state.error && (
-              <pre className="p-3 bg-paper-1 border border-rule text-[11px] text-forensic-red overflow-auto max-h-48 whitespace-pre-wrap font-mono">
+              <pre className="p-3 bg-paper-1 border border-rule text-[11px] text-forensic-red overflow-auto max-h-48 whitespace-pre-wrap font-mono rounded-lg">
                 {this.state.error.message}
                 {"\n\n"}
                 {this.state.error.stack}
@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
             <button
               onClick={() => window.location.reload()}
-              className="w-full px-5 py-2.5 bg-ink-900 hover:bg-black text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors flex items-center justify-center gap-2"
+              className="w-full px-5 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors flex items-center justify-center gap-2 rounded-lg"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Application

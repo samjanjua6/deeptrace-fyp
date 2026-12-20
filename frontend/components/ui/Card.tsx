@@ -12,9 +12,9 @@ export function Card({
   ...props
 }: CardProps) {
   const variantStyles = {
-    default: "bg-paper-0 border border-rule",
-    subtle: "bg-paper-1 border border-rule",
-    elevated: "bg-paper-0 border-2 border-ink-900 shadow-md",
+    default: "bg-paper-0 border border-rule rounded-lg",
+    subtle: "bg-paper-1 border border-rule rounded-lg",
+    elevated: "bg-paper-0 border border-rule-dark shadow-md rounded-lg",
   };
 
   return (

@@ -61,9 +61,9 @@ export function CanvasToolbar({
             onClick={() => onToggleThumbnails(!showThumbnails)}
             className={`px-2 py-1 border text-[11px] uppercase font-mono flex items-center gap-1.5 transition-colors cursor-pointer ${
               showThumbnails
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-bold"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
-            }`}
+            } rounded-lg`}
             title={showThumbnails ? "Collapse Page Overview Filmstrip" : "Open Page Overview Filmstrip"}
           >
             <PanelLeft className="w-3.5 h-3.5" />
@@ -78,17 +78,17 @@ export function CanvasToolbar({
           <button
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={currentPage <= 1}
-            className="px-2 py-1 bg-paper-0 border border-rule hover:bg-paper-2 disabled:opacity-40 disabled:hover:bg-paper-0 transition-colors cursor-pointer"
+            className="px-2 py-1 bg-paper-0 border border-rule hover:bg-paper-2 disabled:opacity-40 disabled:hover:bg-paper-0 transition-colors cursor-pointer rounded-lg"
           >
             ‹
           </button>
-          <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums font-semibold">
+          <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums font-semibold rounded-lg">
             {currentPage} / {Math.max(1, totalPages)}
           </span>
           <button
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage >= totalPages}
-            className="px-2 py-1 bg-paper-0 border border-rule hover:bg-paper-2 disabled:opacity-40 disabled:hover:bg-paper-0 transition-colors cursor-pointer"
+            className="px-2 py-1 bg-paper-0 border border-rule hover:bg-paper-2 disabled:opacity-40 disabled:hover:bg-paper-0 transition-colors cursor-pointer rounded-lg"
           >
             ›
           </button>
@@ -99,24 +99,24 @@ export function CanvasToolbar({
       <div className="flex items-center gap-1.5 border-l border-r border-rule px-3">
         <button
           onClick={() => onZoomChange(Math.max(0.25, zoom - 0.15))}
-          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors"
+          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors rounded-lg"
           title="Zoom Out"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
-        <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums min-w-[54px] text-center font-semibold">
+        <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums min-w-[54px] text-center font-semibold rounded-lg">
           {Math.round(zoom * 100)}%
         </span>
         <button
           onClick={() => onZoomChange(Math.min(4.0, zoom + 0.15))}
-          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors"
+          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors rounded-lg"
           title="Zoom In"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => onZoomChange(1.0)}
-          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors ml-1"
+          className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors ml-1 rounded-lg"
           title="Reset Zoom (100%)"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -133,9 +133,9 @@ export function CanvasToolbar({
             onClick={() => onCategoryChange("ALL")}
             className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
               selectedCategory === "ALL"
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-bold"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
-            }`}
+            } rounded-lg`}
           >
             ALL ({categoryCounts.all})
           </button>
@@ -143,9 +143,9 @@ export function CanvasToolbar({
             onClick={() => onCategoryChange("FINANCIAL")}
             className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
               selectedCategory === "FINANCIAL"
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-bold"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
-            }`}
+            } rounded-lg`}
             title="Show only financial balance and ledger tampering"
           >
             FINANCIAL ({categoryCounts.financial})
@@ -154,9 +154,9 @@ export function CanvasToolbar({
             onClick={() => onCategoryChange("VISUAL")}
             className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
               selectedCategory === "VISUAL"
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-bold"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
-            }`}
+            } rounded-lg`}
             title="Show image ELA and copy-move forgery"
           >
             VISUAL ({categoryCounts.visual})
@@ -165,9 +165,9 @@ export function CanvasToolbar({
             onClick={() => onCategoryChange("DATES")}
             className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
               selectedCategory === "DATES"
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-bold"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
-            }`}
+            } rounded-lg`}
             title="Show bank holiday and weekend transaction dates"
           >
             DATES ({categoryCounts.dates})
@@ -183,9 +183,9 @@ export function CanvasToolbar({
             onClick={() => onToggleRuler(!showRuler)}
             className={`px-2.5 py-1 border transition-colors flex items-center gap-1.5 font-mono text-[11px] font-bold ${
               showRuler
-                ? "bg-ink-900 text-paper-0 border-ink-900 shadow-sm"
+                ? "bg-accent-600 text-paper-0 border-accent-600 shadow-sm"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2"
-            }`}
+            } rounded-lg`}
             title="Toggle interactive baseline ruler (click on document to pin lines)"
           >
             <span>BASELINE GUIDE</span>
@@ -193,7 +193,7 @@ export function CanvasToolbar({
           {pinnedBaselinesCount > 0 && onClearPinnedBaselines && (
             <button
               onClick={onClearPinnedBaselines}
-              className="px-2.5 py-1 bg-paper-0 text-ink-900 border border-rule hover:bg-paper-2 transition-colors text-[11px] uppercase font-mono font-bold"
+              className="px-2.5 py-1 bg-paper-0 text-ink-900 border border-rule hover:bg-paper-2 transition-colors text-[11px] uppercase font-mono font-bold rounded-lg"
               title="Clear all pinned baseline guides"
             >
               CLEAR ({pinnedBaselinesCount})
@@ -209,13 +209,13 @@ export function CanvasToolbar({
               showELA
                 ? "bg-forensic-red text-white border-forensic-red"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2"
-            }`}
+            } rounded-lg`}
           >
             <Layers className="w-3.5 h-3.5" />
             <span>ELA (Q=95)</span>
           </button>
           {showELA && (
-            <div className="flex items-center gap-1.5 bg-paper-0 border border-rule px-2 py-0.5">
+            <div className="flex items-center gap-1.5 bg-paper-0 border border-rule px-2 py-0.5 rounded-md">
               <span className="text-[11px] text-ink-700 font-bold">ALPHA:</span>
               <input
                 type="range"

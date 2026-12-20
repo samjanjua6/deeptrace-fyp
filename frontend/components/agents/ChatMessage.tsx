@@ -110,7 +110,7 @@ export function ChatMessage({
       if (part.startsWith("`") && part.endsWith("`")) {
         const inner = part.slice(1, -1);
         return (
-          <code key={i} className="bg-paper-2 text-ink-900 px-1 py-0.5 font-mono text-[11px] border border-rule">
+          <code key={i} className="bg-paper-2 text-ink-900 px-1 py-0.5 font-mono text-[11px] border border-rule rounded-md">
             {inner}
           </code>
         );
@@ -124,7 +124,7 @@ export function ChatMessage({
           <button
             key={i}
             onClick={() => onCitationClick?.(citationId)}
-            className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[10px] font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.2 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[10px] font-bold transition-colors cursor-pointer rounded-md"
             title={`Jump to verified exhibit: ${citationId}`}
           >
             <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
@@ -141,7 +141,7 @@ export function ChatMessage({
   if (isUser) {
     return (
       <div className="flex justify-end mb-4">
-        <div className="max-w-[85%] md:max-w-[75%] border border-ink-900 bg-paper-0 p-3 shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+        <div className="max-w-[85%] md:max-w-[75%] border border-rule-dark bg-paper-0 p-3 shadow-md rounded-lg">
           <div className="flex items-center justify-between gap-3 border-b border-rule pb-1.5 mb-2 font-mono text-[10px] uppercase text-ink-600">
             <div className="flex items-center gap-1.5 font-bold text-ink-900">
               <User className="w-3 h-3 text-ink-700" />
@@ -159,11 +159,11 @@ export function ChatMessage({
 
   // Assistant Lead Investigator Message
   return (
-    <div className="mb-5 border border-ink-900 bg-paper-1 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] border-l-4 border-l-ink-900">
+    <div className="mb-5 border border-rule-dark bg-paper-1 shadow-md border-l-4 border-l-ink-900 rounded-lg">
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3 py-2 bg-paper-2 font-mono text-[11px]">
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 bg-ink-900 text-paper-0 px-2 py-0.5 font-bold uppercase tracking-wider text-[10px]">
+          <span className="flex items-center gap-1.5 bg-accent-600 text-paper-0 px-2 py-0.5 font-bold uppercase tracking-wider text-[10px] rounded-lg">
             <Sparkles className="w-3 h-3 text-amber-400" />
             AGENT 4: LEAD INVESTIGATOR
           </span>
@@ -181,7 +181,7 @@ export function ChatMessage({
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border border-rule bg-paper-0 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono border border-rule bg-paper-0 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-md"
             title="Copy response markdown"
           >
             {copied ? (
@@ -211,7 +211,7 @@ export function ChatMessage({
         {renderFormattedContent(content)}
 
         {isStreaming && (
-          <span className="inline-block w-2 h-4 ml-1 bg-ink-900 animate-pulse align-middle" />
+          <span className="inline-block w-2 h-4 ml-1 bg-accent-600 animate-pulse align-middle" />
         )}
       </div>
 
@@ -225,7 +225,7 @@ export function ChatMessage({
             <button
               key={refId}
               onClick={() => onCitationClick?.(refId)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] transition-colors cursor-pointer rounded-md"
             >
               <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
               <span>{refId}</span>

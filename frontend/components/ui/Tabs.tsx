@@ -30,9 +30,9 @@ export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              "px-3 py-1 border transition-colors uppercase flex items-center gap-1.5 select-none focus:outline-none focus:ring-1 focus:ring-ink-900",
+              "px-3 py-1 border transition-colors uppercase flex items-center gap-1.5 select-none focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
               isActive
-                ? "bg-ink-900 text-paper-0 border-ink-900 font-semibold shadow-sm"
+                ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold shadow-sm"
                 : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
             )}
           >
@@ -44,7 +44,7 @@ export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
                   "ml-1.5 px-2 py-0.5 text-[11px] font-bold tabular-nums",
                   isActive
                     ? "bg-paper-0 text-ink-900"
-                    : "bg-paper-2 text-ink-800 border border-rule"
+                    : "bg-paper-2 text-ink-800 border border-rule rounded-lg"
                 )}
               >
                 {tab.count}

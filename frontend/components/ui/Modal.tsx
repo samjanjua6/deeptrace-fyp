@@ -56,13 +56,13 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
       onClick={onClose}
     >
       {/* Inner panel — stop clicks propagating to backdrop */}
       <div
         className={cn(
-          "bg-paper-0 border-2 border-ink-900 shadow-2xl w-full p-6 relative",
+          "bg-paper-0 border border-rule-dark shadow-2xl w-full p-6 relative rounded-lg",
           maxWidthStyles[maxWidth],
           className
         )}

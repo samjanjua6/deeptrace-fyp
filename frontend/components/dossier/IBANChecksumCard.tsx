@@ -49,7 +49,7 @@ export function IBANChecksumCard({
 
   if (!effectiveIban) {
     return (
-      <div className="bg-paper-0 border border-rule p-6 font-mono text-center text-xs space-y-2">
+      <div className="bg-paper-0 border border-rule p-6 font-mono text-center text-xs space-y-2 rounded-lg shadow-sm">
         <div className="flex items-center justify-center gap-2 text-ink-700 font-bold uppercase tracking-wider text-[11px]">
           <ShieldCheck className="w-4 h-4 text-ink-500" />
           <span>§ 03 / SBP IBAN ISO 7064 MOD-97 AUDIT</span>
@@ -72,7 +72,7 @@ export function IBANChecksumCard({
   return (
     <div className={`bg-paper-0 border p-4 font-mono select-none space-y-3 ${
       effectiveIsValid ? "border-rule" : "border-forensic-red/60 shadow-sm"
-    }`}>
+    } rounded-lg`}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-rule pb-2 text-xs">
         <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ export function IBANChecksumCard({
             effectiveIsValid
               ? "bg-emerald-100 text-emerald-950 border-emerald-700/80"
               : "bg-rose-100 text-rose-950 border-rose-700/80"
-          }`}
+          } rounded-lg`}
         >
           {effectiveIsValid ? (
             <>
@@ -107,7 +107,7 @@ export function IBANChecksumCard({
       </div>
 
       {/* Extracted IBAN Display */}
-      <div className="bg-paper-1 border border-rule p-3">
+      <div className="bg-paper-1 border border-rule p-3 rounded-lg">
         <span className="text-[11px] text-ink-700 block mb-1 uppercase tracking-wider font-bold">
           Extracted International Bank Account Number:
         </span>
@@ -118,19 +118,19 @@ export function IBANChecksumCard({
 
       {/* SBP Structural Breakdown Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]">
-        <div className="bg-paper-1 p-2 border border-rule">
+        <div className="bg-paper-1 p-2 border border-rule rounded-lg">
           <span className="text-ink-700 block uppercase font-bold text-[11px]">Country</span>
           <span className="font-bold text-ink-900 text-xs">{country}</span>
         </div>
-        <div className="bg-paper-1 p-2 border border-rule">
+        <div className="bg-paper-1 p-2 border border-rule rounded-lg">
           <span className="text-ink-700 block uppercase font-bold text-[11px]">Check Digits</span>
           <span className="font-bold text-ink-900 text-xs">{derivedCheckDigits}</span>
         </div>
-        <div className="bg-paper-1 p-2 border border-rule">
+        <div className="bg-paper-1 p-2 border border-rule rounded-lg">
           <span className="text-ink-700 block uppercase font-bold text-[11px]">Bank Code</span>
           <span className="font-bold text-ink-900 text-xs">{derivedBankCode}</span>
         </div>
-        <div className="bg-paper-1 p-2 border border-rule">
+        <div className="bg-paper-1 p-2 border border-rule rounded-lg">
           <span className="text-ink-700 block uppercase font-bold text-[11px]">SBP Clearing</span>
           <span className={`text-xs font-bold ${
             effectiveIsValid ? "text-emerald-700" : "text-forensic-red"
@@ -141,7 +141,7 @@ export function IBANChecksumCard({
       </div>
 
       {/* Details Row */}
-      <div className="bg-paper-1 p-2.5 border border-rule text-[11px] space-y-1.5">
+      <div className="bg-paper-1 p-2.5 border border-rule text-[11px] space-y-1.5 rounded-lg">
         <div className="flex justify-between items-center">
           <span className="text-ink-700 font-medium">Institution:</span>
           <span className="font-semibold text-ink-900">{effectiveBankName}</span>
@@ -167,7 +167,7 @@ export function IBANChecksumCard({
 
       {/* Failure Callout if invalid */}
       {!effectiveIsValid && (
-        <div className="bg-forensic-red/10 border border-forensic-red/30 p-3 text-xs font-mono space-y-1">
+        <div className="bg-forensic-red/10 border border-forensic-red/30 p-3 text-xs font-mono space-y-1 rounded-lg">
           <div className="flex items-center gap-1.5 text-forensic-red font-bold uppercase text-[11px]">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
             <span>CRITICAL FRAUD SIGNAL: FABRICATED IBAN</span>

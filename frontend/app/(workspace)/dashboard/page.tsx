@@ -1,730 +1,561 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { DarkSidebar } from "@/components/navigation/DarkSidebar";
+import { Masthead } from "@/components/editorial/Masthead";
 import { useAuth } from "@/context/AuthContext";
 import { getDashboardMetrics, getInvestigations } from "@/lib/api/client";
-import { DashboardMetrics } from "@/lib/types/forensics";
+import { DashboardMetrics, Investigation } from "@/lib/types/forensics";
 import {
-  RotateCcw,
-  UploadCloud,
-  FileText,
-  ShieldAlert,
-  Clock,
-  Globe,
-  CheckCircle2,
-  AlertTriangle,
   ArrowRight,
-  SlidersHorizontal,
-  Layers,
-  Cpu,
-  FileCheck,
-  Building2,
-  GraduationCap,
   Award,
+  Building2,
   ChevronRight,
-  Shield,
+  Clock,
+  Cpu,
+  FileText,
+  Fingerprint,
+  GraduationCap,
+  Inbox,
+  Plus,
+  RotateCcw,
+  ScanEye,
   Search,
+  ShieldAlert,
+  ShieldCheck,
+  UploadCloud,
+  Wallet,
+  type LucideIcon,
 } from "lucide-react";
 
-interface CaseRowItem {
+type Vertical = "banking" | "credential" | "academic";
+type CaseStatus = "Critical" | "Review" | "Verified" | "Pending";
+
+interface CaseRow {
   id: string;
   caseId: string;
-  documentName: string;
-  sha256: string;
-  category: "Bank statement" | "Digital credential" | "Academic result";
-  ingestedTime: string;
-  latency: string;
-  tamperScore: number;
-  status: "Critical" | "Verified" | "Review";
+  title: string;
+  fileName: string;
+  category: string;
+  created: string;
+  score: number | null;
+  status: CaseStatus;
 }
 
-const FALLBACK_CASES: CaseRowItem[] = [
+const VERTICALS: {
+  id: Vertical;
+  name: string;
+  desc: string;
+  icon: LucideIcon;
+  live: boolean;
+  dropText: string;
+}[] = [
   {
-    id: "case-089",
-    caseId: "DT-2026-089",
-    documentName: "MCB_Bank_Statement_Aug2026.pdf",
-    sha256: "e3b0c442...089",
-    category: "Bank statement",
-    ingestedTime: "24 Aug, 14:32",
-    latency: "2.41s",
-    tamperScore: 88,
-    status: "Critical",
+    id: "banking",
+    name: "Bank Statements",
+    desc: "Ledger maths, IBAN and AML checks",
+    icon: Building2,
+    live: true,
+    dropText: "Drop a bank statement to start a forensic case",
   },
   {
-    id: "case-088",
-    caseId: "DT-2026-088",
-    documentName: "HEC_Degree_Ali_Raza.pdf",
-    sha256: "e3b0c442...088",
-    category: "Digital credential",
-    ingestedTime: "24 Aug, 13:58",
-    latency: "1.87s",
-    tamperScore: 14,
-    status: "Verified",
+    id: "credential",
+    name: "Digital Credentials",
+    desc: "Issuer URL and QR verification",
+    icon: Award,
+    live: false,
+    dropText: "Drop a certificate (Coursera, edX, Credly) for verification",
   },
   {
-    id: "case-087",
-    caseId: "DT-2026-087",
-    documentName: "BISE_Lahore_Result_2025.png",
-    sha256: "e3b0c442...087",
-    category: "Academic result",
-    ingestedTime: "24 Aug, 12:16",
-    latency: "3.09s",
-    tamperScore: 64,
-    status: "Review",
-  },
-  {
-    id: "case-086",
-    caseId: "DT-2026-086",
-    documentName: "Meezan_Statement_July.pdf",
-    sha256: "e3b0c442...086",
-    category: "Bank statement",
-    ingestedTime: "24 Aug, 11:42",
-    latency: "2.73s",
-    tamperScore: 7,
-    status: "Verified",
-  },
-  {
-    id: "case-085",
-    caseId: "DT-2026-085",
-    documentName: "Coursera_ML_Certificate.pdf",
-    sha256: "e3b0c442...085",
-    category: "Digital credential",
-    ingestedTime: "24 Aug, 10:04",
-    latency: "1.52s",
-    tamperScore: 42,
-    status: "Review",
+    id: "academic",
+    name: "BISE Academic Results",
+    desc: "Gazette record validation",
+    icon: GraduationCap,
+    live: false,
+    dropText: "Drop a BISE Matric or Intermediate result card",
   },
 ];
 
-export default function ForensicIntelligenceDashboard() {
-  const router = useRouter();
-  const { user, activeOrg } = useAuth();
+const PIPELINE = [
+  { name: "Custody hash", desc: "SHA-256 + RFC 3161 timestamp", icon: Fingerprint },
+  { name: "OCR extraction", desc: "Text with page coordinates", icon: FileText },
+  { name: "Visual forensics", desc: "ELA, fonts, copy-move", icon: ScanEye },
+  { name: "Agent explanation", desc: "Evidence-cited summary", icon: Cpu },
+];
 
-  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [cases, setCases] = useState<CaseRowItem[]>(FALLBACK_CASES);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [timeStr, setTimeStr] = useState<string>("");
+const STATUS_STYLES: Record<CaseStatus, { chip: string; dot: string; bar: string; text: string }> = {
+  Critical: {
+    chip: "bg-red-50 text-red-700 ring-red-200",
+    dot: "bg-red-500",
+    bar: "bg-red-500",
+    text: "text-red-600",
+  },
+  Review: {
+    chip: "bg-amber-50 text-amber-700 ring-amber-200",
+    dot: "bg-amber-500",
+    bar: "bg-amber-500",
+    text: "text-amber-600",
+  },
+  Verified: {
+    chip: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    dot: "bg-emerald-500",
+    bar: "bg-emerald-500",
+    text: "text-emerald-600",
+  },
+  Pending: {
+    chip: "bg-paper-1 text-ink-500 ring-rule",
+    dot: "bg-ink-300",
+    bar: "bg-ink-300",
+    text: "text-ink-400",
+  },
+};
 
-  // Target vertical selection for Intake Area
-  const [activeVertical, setActiveVertical] = useState<"banking" | "credential" | "academic">("banking");
-  const [queueFilter, setQueueFilter] = useState<"ALL" | "Critical" | "Verified" | "Review">("ALL");
-  const [filterMenuOpen, setFilterMenuOpen] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+function toRow(inv: Investigation): CaseRow {
+  const ra = inv.riskAssessment;
+  const score = ra ? ra.overriddenScore ?? ra.overallScore ?? null : null;
+  let status: CaseStatus = "Pending";
+  if (score !== null) status = score > 70 ? "Critical" : score < 25 ? "Verified" : "Review";
 
-  // Live PKT clock
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeStr(
-        new Intl.DateTimeFormat("en-PK", {
-          timeZone: "Asia/Karachi",
+  const lower = (inv.title || "").toLowerCase();
+  let category = "Bank statement";
+  if (/cert|coursera|degree|credly|edx/.test(lower)) category = "Digital credential";
+  else if (/bise|matric|inter/.test(lower)) category = "Academic result";
+
+  const docs = (inv as unknown as { documents?: { originalFilename?: string; original_filename?: string }[] }).documents;
+  const fileName = docs?.[0]?.originalFilename || docs?.[0]?.original_filename || "";
+
+  return {
+    id: inv.id,
+    caseId: inv.caseNumber || inv.id.slice(0, 8),
+    title: inv.title || "Untitled case",
+    fileName,
+    category,
+    created: inv.createdAt
+      ? new Date(inv.createdAt).toLocaleString("en-GB", {
+          day: "numeric",
+          month: "short",
           hour: "2-digit",
           minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(now) + " PKT"
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
+        })
+      : "—",
+    score,
+    status,
+  };
+}
 
-  // Fetch telemetry & investigations with graceful fallback
-  const fetchTelemetry = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [metricsData, investigationsData] = await Promise.allSettled([
-        getDashboardMetrics(),
-        getInvestigations(),
-      ]);
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: LucideIcon;
+  tone: "accent" | "red" | "sky" | "emerald";
+}) {
+  const tones = {
+    accent: "bg-accent-50 text-accent-600 ring-accent-100",
+    red: "bg-red-50 text-red-600 ring-red-100",
+    sky: "bg-sky-50 text-sky-600 ring-sky-100",
+    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+  };
+  return (
+    <div className="group bg-paper-0 border border-rule rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
+      <div className="flex items-start justify-between">
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-500 font-semibold">
+          {label}
+        </span>
+        <span className={`w-9 h-9 rounded-xl ring-1 flex items-center justify-center ${tones[tone]}`}>
+          <Icon className="w-[18px] h-[18px]" />
+        </span>
+      </div>
+      <div className="mt-2 font-serif text-4xl tracking-tight text-ink-900 tabular-nums">{value}</div>
+      <div className="mt-1.5 text-xs text-ink-500">{hint}</div>
+    </div>
+  );
+}
 
-      if (metricsData.status === "fulfilled" && metricsData.value) {
-        setMetrics(metricsData.value);
-      }
+export default function DashboardPage() {
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
 
-      if (
-        investigationsData.status === "fulfilled" &&
-        Array.isArray(investigationsData.value) &&
-        investigationsData.value.length > 0
-      ) {
-        const liveItems: CaseRowItem[] = investigationsData.value.map((inv: any, idx: number) => {
-          const score =
-            inv.riskAssessment?.overriddenScore ??
-            inv.riskAssessment?.overallScore ??
-            Math.floor(Math.random() * 85);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
+  const [cases, setCases] = useState<CaseRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [vertical, setVertical] = useState<Vertical>("banking");
+  const [filter, setFilter] = useState<"All" | CaseStatus>("All");
+  const [search, setSearch] = useState("");
+  const [dragging, setDragging] = useState(false);
 
-          let status: "Critical" | "Verified" | "Review" = "Review";
-          if (score > 70) status = "Critical";
-          else if (score < 25) status = "Verified";
-
-          let category: "Bank statement" | "Digital credential" | "Academic result" = "Bank statement";
-          const lowerTitle = (inv.title || "").toLowerCase();
-          if (lowerTitle.includes("cert") || lowerTitle.includes("coursera") || lowerTitle.includes("degree")) {
-            category = "Digital credential";
-          } else if (lowerTitle.includes("bise") || lowerTitle.includes("matric") || lowerTitle.includes("inter")) {
-            category = "Academic result";
-          }
-
-          return {
-            id: inv.id,
-            caseId: inv.caseNumber || `DT-2026-${String(100 - idx).padStart(3, "0")}`,
-            documentName: inv.title || inv.documents?.[0]?.originalFilename || "Document_Scan.pdf",
-            sha256: inv.documents?.[0]?.sha256Hash
-              ? `SHA ${inv.documents[0].sha256Hash.substring(0, 8)}...`
-              : "SHA e3b0c442...",
-            category,
-            ingestedTime: new Date(inv.createdAt || Date.now()).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            latency: `${(1.2 + Math.random() * 2).toFixed(2)}s`,
-            tamperScore: score,
-            status,
-          };
-        });
-        setCases(liveItems);
-      } else {
-        setCases(FALLBACK_CASES);
-      }
-    } catch {
-      // Gracefully maintain offline Figma demo view
-      setCases(FALLBACK_CASES);
-    } finally {
+  const fetchData = () =>
+    Promise.allSettled([getDashboardMetrics(), getInvestigations()]).then(([m, inv]) => {
+      if (m.status === "fulfilled") setMetrics(m.value);
+      if (inv.status === "fulfilled" && Array.isArray(inv.value)) setCases(inv.value.map(toRow));
       setLoading(false);
-    }
+    });
+
+  const load = () => {
+    setLoading(true);
+    fetchData();
   };
 
   useEffect(() => {
-    fetchTelemetry();
+    fetchData();
   }, []);
 
-  const filteredCases = useMemo(() => {
-    return cases.filter((c) => {
-      const matchesFilter = queueFilter === "ALL" || c.status === queueFilter;
-      const matchesSearch =
-        searchQuery === "" ||
-        c.caseId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.documentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.category.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesFilter && matchesSearch;
-    });
-  }, [cases, queueFilter, searchQuery]);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return cases.filter(
+      (c) =>
+        (filter === "All" || c.status === filter) &&
+        (!q || [c.caseId, c.title, c.fileName, c.category].some((v) => v.toLowerCase().includes(q)))
+    );
+  }, [cases, filter, search]);
 
-  const handleDropzoneClick = () => {
-    router.push(`/investigations/new?type=${activeVertical}`);
-  };
+  const highRisk = metrics
+    ? metrics.tampering_detection.critical_count + metrics.tampering_detection.high_count
+    : cases.filter((c) => c.status === "Critical").length;
+  const totalDocs = metrics ? metrics.total_scanned.total_lifetime : cases.length;
+  const activeVertical = VERTICALS.find((v) => v.id === vertical)!;
+
+  const startIntake = () => router.push(`/investigations/new?type=${vertical}`);
+
+  const firstName = user?.first_name || (user?.email ? user.email.split("@")[0] : "");
+  const greeting = (() => {
+    const h = Number(
+      new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Karachi" }).format(new Date())
+    );
+    return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  })();
 
   return (
-    <div className="min-h-screen bg-[#080C13] text-[#F1F5F9] font-sans relative selection:bg-[#06B6D4] selection:text-[#080C13]">
-      {/* Figma Dark Sidebar Rail */}
-      <DarkSidebar currentRoute="/dashboard" />
+    <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
+      <Masthead />
 
-      {/* Main Workspace Canvas with Radial Glow from Figma */}
-      <div
-        className="md:pl-[76px] min-h-screen flex flex-col"
-        style={{
-          background: "radial-gradient(circle at 60% -20%, rgba(18, 34, 55, 1) 0%, rgba(18, 34, 55, 0) 34%), #080C13",
-        }}
-      >
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-5 sm:px-8 lg:px-10 py-7 md:py-9 space-y-8">
-          {/* ── TOP HEADER SECTION ────────────────────────────────────────────── */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 border-b border-[#1C2635] pb-6">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 md:py-10 space-y-8">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div>
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-600 font-semibold">
+              Overview
+            </div>
+            <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900 mt-1">
+              {isAuthenticated && firstName ? `${greeting}, ${firstName}` : "Case Intelligence"}
+            </h1>
+            <p className="text-sm text-ink-500 mt-2 max-w-2xl leading-relaxed">
+              Check document integrity, triage risky cases and start a new forensic review.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={load}
+              disabled={loading}
+              title="Refresh"
+              className="h-10 w-10 rounded-xl bg-paper-0 border border-rule text-ink-600 hover:text-accent-600 hover:border-accent-300 shadow-sm flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <Link
+              href="/investigations/new"
+              className="h-10 px-4 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-2 shadow-sm shadow-accent-600/30 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              New investigation
+            </Link>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label="Documents audited"
+            value={loading && !metrics ? "…" : totalDocs.toLocaleString()}
+            hint={metrics ? `${metrics.total_scanned.month_to_date} this month` : "All cases in your organisation"}
+            icon={FileText}
+            tone="accent"
+          />
+          <StatCard
+            label="High-risk tampering"
+            value={loading && !metrics ? "…" : String(highRisk)}
+            hint={
+              metrics
+                ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}% detection rate`
+                : "Cases scored above 70"
+            }
+            icon={ShieldAlert}
+            tone="red"
+          />
+          <StatCard
+            label="Verification time"
+            value={metrics?.verification_latency.p50_formatted || "—"}
+            hint="Median time per document"
+            icon={Clock}
+            tone="sky"
+          />
+          <StatCard
+            label="Fraud prevented"
+            value={metrics?.financial_exposure.total_prevented_short || "—"}
+            hint={
+              metrics
+                ? `${metrics.financial_exposure.flagged_cases_count} flagged cases`
+                : "Inflated balances caught"
+            }
+            icon={Wallet}
+            tone="emerald"
+          />
+        </section>
+
+        {/* Intake */}
+        <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm p-6 md:p-7 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="font-mono text-[10px] font-semibold text-[#64748B] tracking-[0.14em] uppercase">
-                  FORENSIC OPERATIONS / OVERVIEW
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold">
+                Step 1 · Intake
+              </span>
+              <h2 className="font-serif text-2xl text-ink-900 tracking-tight">Submit evidence for analysis</h2>
+            </div>
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 px-3 py-1 rounded-full">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              SHA-256 chain of custody
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {VERTICALS.map((v) => {
+              const Icon = v.icon;
+              const active = vertical === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setVertical(v.id)}
+                  className={`relative text-left p-4 rounded-xl border transition-all cursor-pointer ${
+                    active
+                      ? "border-accent-500 bg-accent-50/60 ring-4 ring-accent-100"
+                      : "border-rule bg-paper-0 hover:border-accent-300 hover:bg-paper-1"
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                        active ? "bg-accent-600 text-white" : "bg-paper-2 text-ink-500"
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-ink-900">{v.name}</span>
+                        {!v.live && (
+                          <span className="font-mono text-[9px] uppercase tracking-wider text-ink-500 bg-paper-2 px-1.5 py-0.5 rounded">
+                            Soon
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink-500 mt-0.5">{v.desc}</p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={startIntake}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && startIntake()}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              startIntake();
+            }}
+            className={`group rounded-2xl border-2 border-dashed p-10 text-center cursor-pointer transition-all ${
+              dragging
+                ? "border-accent-500 bg-accent-50"
+                : "border-rule-dark bg-paper-1/60 hover:border-accent-400 hover:bg-accent-50/40"
+            }`}
+          >
+            <div className="w-14 h-14 rounded-2xl bg-paper-0 border border-rule shadow-sm flex items-center justify-center mx-auto mb-4 text-accent-600 group-hover:scale-105 group-hover:shadow-md transition-all">
+              <UploadCloud className="w-7 h-7" />
+            </div>
+            <div className="text-base font-semibold text-ink-900">{activeVertical.dropText}</div>
+            <p className="text-sm text-ink-500 mt-1">
+              or <span className="text-accent-600 font-medium underline-offset-2 group-hover:underline">browse your files</span>
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-5 font-mono text-[10px] text-ink-500">
+              {["PDF", "PNG", "JPEG"].map((t) => (
+                <span key={t} className="bg-paper-0 border border-rule px-2 py-0.5 rounded-md">
+                  {t}
                 </span>
-                <span className="text-[#273449]">•</span>
-                <span className="font-mono text-[10px] text-[#06B6D4] bg-[#06B6D4]/10 border border-[#06B6D4]/30 px-2 py-0.5 rounded">
-                  v2.0 ACTIVE
+              ))}
+              <span className="text-ink-300">·</span>
+              <span>Max 50 MB</span>
+            </div>
+          </div>
+
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold mb-3">
+              Analysis pipeline
+            </div>
+            <ol className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {PIPELINE.map((p, i) => {
+                const Icon = p.icon;
+                return (
+                  <li key={p.name} className="flex items-center gap-3 rounded-xl border border-rule bg-paper-0 p-3">
+                    <span className="relative w-9 h-9 rounded-lg bg-accent-50 text-accent-600 flex items-center justify-center shrink-0">
+                      <Icon className="w-[18px] h-[18px]" />
+                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-accent-600 text-white text-[9px] font-mono font-bold flex items-center justify-center">
+                        {i + 1}
+                      </span>
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-ink-900 truncate">{p.name}</div>
+                      <div className="text-[11px] text-ink-500 truncate">{p.desc}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        {/* Case queue */}
+        <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm overflow-hidden">
+          <div className="p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-rule">
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold">
+                Step 2 · Triage
+              </span>
+              <h2 className="font-serif text-2xl text-ink-900 tracking-tight flex items-center gap-2">
+                Recent investigations
+                <span className="font-mono text-xs text-ink-500 bg-paper-1 border border-rule px-2 py-0.5 rounded-full">
+                  {visible.length}
                 </span>
-              </div>
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#F4F7FB]">
-                Case Intelligence
-              </h1>
-              <p className="text-xs sm:text-sm text-[#778499] mt-1 max-w-2xl leading-relaxed">
-                Monitor document integrity, triage risk, and initiate forensic review under SBP BPRD Circular No. 05 of 2020.
-              </p>
+              </h2>
             </div>
 
-            {/* Actions & Live Telemetry Controls */}
-            <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs shrink-0">
-              {/* PKT SBP Clock */}
-              <div className="bg-[#111925] border border-[#273449] px-3 py-2 text-[#708095] rounded-md hidden sm:flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[#CBD5E1] font-semibold tabular-nums">
-                  {timeStr || "14:32:00 PKT"}
-                </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex items-center bg-paper-1 border border-rule rounded-lg p-0.5 font-mono text-[11px]">
+                {(["All", "Critical", "Review", "Verified"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setFilter(f)}
+                    className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      filter === f ? "bg-paper-0 text-ink-900 font-semibold shadow-sm" : "text-ink-500 hover:text-ink-900"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
               </div>
-
-              {/* Refresh Button */}
-              <button
-                type="button"
-                onClick={fetchTelemetry}
-                disabled={loading}
-                title="Refresh Telemetry"
-                className="w-9 h-9 bg-[#111925] border border-[#273449] hover:border-[#06B6D4] text-[#CBD5E1] rounded-md flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin text-[#06B6D4]" : ""}`} />
-              </button>
-
-              {/* Filter Queue Button */}
               <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setFilterMenuOpen(!filterMenuOpen)}
-                  className="h-9 px-3.5 bg-[#111925] border border-[#273449] hover:border-[#06B6D4] text-[#CBD5E1] text-[11px] font-semibold rounded-md flex items-center gap-2 transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#708095]" />
-                  <span>Filter queue</span>
-                  {queueFilter !== "ALL" && (
-                    <span className="w-2 h-2 rounded-full bg-[#06B6D4]" />
-                  )}
-                </button>
-
-                {filterMenuOpen && (
-                  <div className="absolute right-0 mt-1 w-44 bg-[#0B1019] border border-[#273449] rounded-md shadow-2xl py-1 z-30 font-mono text-xs">
-                    {(["ALL", "Critical", "Review", "Verified"] as const).map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => {
-                          setQueueFilter(opt);
-                          setFilterMenuOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-1.5 hover:bg-[#141E2B] transition-colors flex items-center justify-between ${
-                          queueFilter === opt ? "text-[#06B6D4] font-bold" : "text-[#AAB5C4]"
-                        }`}
-                      >
-                        <span>{opt === "ALL" ? "All Cases" : opt}</span>
-                        {queueFilter === opt && <span className="text-xs">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search cases..."
+                  className="w-52 h-9 pl-8 pr-3 bg-paper-0 border border-rule focus:border-accent-500 focus:ring-4 focus:ring-accent-100 text-sm text-ink-900 placeholder-ink-400 rounded-lg outline-none transition-all"
+                />
               </div>
-
-              {/* Primary Action Button (+ New investigation) */}
               <Link
-                href="/investigations/new"
-                className="h-9 px-4 bg-[#0891B2] hover:bg-[#06B6D4] text-white text-[11px] font-semibold tracking-wide rounded-md flex items-center gap-2 border border-[#22C5DF] shadow-[inset_0px_1px_0px_0px_rgba(70,213,236,1)] transition-all cursor-pointer"
+                href="/investigations"
+                className="font-mono text-xs text-accent-600 hover:text-accent-800 font-semibold flex items-center gap-1 px-2"
               >
-                <span className="text-base leading-none font-bold">+</span>
-                <span>New investigation</span>
+                View all <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
 
-          {/* ── TOP 4 STAT CARDS ────────────────────────────────────────────── */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {/* Card 1: Total Documents Audited */}
-            <div className="bg-[#111925] border border-[#273449] rounded-lg p-4 font-mono flex flex-col justify-between shadow-sm relative group hover:border-[#334563] transition-colors">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-[#708095] uppercase tracking-[0.08em] font-semibold">
-                    TOTAL DOCUMENTS AUDITED
-                  </span>
-                  <FileText className="w-3.5 h-3.5 text-[#64748B]" />
-                </div>
-                <div className="text-2xl font-bold tracking-tight text-[#F1F5F9]">
-                  {metrics ? metrics.total_scanned.month_to_date.toLocaleString() : "1,420"}
-                </div>
+          {visible.length === 0 ? (
+            <div className="py-16 flex flex-col items-center text-center px-6">
+              <div className="w-12 h-12 rounded-2xl bg-paper-1 border border-rule flex items-center justify-center text-ink-400 mb-3">
+                <Inbox className="w-6 h-6" />
               </div>
-
-              <div className="pt-3 mt-3 border-t border-[#1C2635] flex items-center justify-between text-[10px]">
-                <span className="text-[#10B981] font-semibold flex items-center gap-1">
-                  <span>+12.4%</span>
-                  <span className="text-[#59667A]">vs last month</span>
-                </span>
-                <span className="text-[#708095]">
-                  Cap: {metrics?.total_scanned.monthly_limit || 2500}
-                </span>
+              <div className="font-medium text-ink-900">
+                {loading ? "Loading cases..." : cases.length ? "No cases match this filter" : "No investigations yet"}
               </div>
-            </div>
-
-            {/* Card 2: High-Risk Tampering */}
-            <div className="bg-[#111925] border border-[#273449] rounded-lg p-4 font-mono flex flex-col justify-between shadow-sm relative group hover:border-[#334563] transition-colors">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-[#708095] uppercase tracking-[0.08em] font-semibold">
-                    HIGH-RISK TAMPERING
-                  </span>
-                  <ShieldAlert className="w-3.5 h-3.5 text-[#EF4444]" />
-                </div>
-                <div className="text-2xl font-bold tracking-tight text-[#EF4444]">
-                  {metrics
-                    ? (metrics.tampering_detection.critical_count + metrics.tampering_detection.high_count)
-                    : "84"}
-                </div>
-              </div>
-
-              <div className="pt-3 mt-3 border-t border-[#1C2635] flex items-center justify-between text-[10px]">
-                <span className="text-[#EF4444] font-semibold">
-                  {metrics ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}%` : "5.9%"} detection rate
-                </span>
-                <span className="text-[#708095]">
-                  {metrics?.tampering_detection.critical_count || 52} Critical
-                </span>
-              </div>
-            </div>
-
-            {/* Card 3: Avg. Verification Time */}
-            <div className="bg-[#111925] border border-[#273449] rounded-lg p-4 font-mono flex flex-col justify-between shadow-sm relative group hover:border-[#334563] transition-colors">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-[#708095] uppercase tracking-[0.08em] font-semibold">
-                    AVG. VERIFICATION TIME
-                  </span>
-                  <Clock className="w-3.5 h-3.5 text-[#06B6D4]" />
-                </div>
-                <div className="text-2xl font-bold tracking-tight text-[#F1F5F9]">
-                  {metrics?.verification_latency.p95_formatted || "2.8s"}
-                </div>
-              </div>
-
-              <div className="pt-3 mt-3 border-t border-[#1C2635] flex items-center justify-between text-[10px]">
-                <span className="text-[#06B6D4] font-semibold flex items-center gap-1">
-                  <span>↓ 0.4s</span>
-                  <span className="text-[#59667A]">optimization</span>
-                </span>
-                <span className="text-[#708095]">p50: 580ms</span>
-              </div>
-            </div>
-
-            {/* Card 4: Active Issuer Oracles */}
-            <div className="bg-[#111925] border border-[#273449] rounded-lg p-4 font-mono flex flex-col justify-between shadow-sm relative group hover:border-[#334563] transition-colors">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] text-[#708095] uppercase tracking-[0.08em] font-semibold">
-                    ACTIVE ISSUER ORACLES
-                  </span>
-                  <Globe className="w-3.5 h-3.5 text-[#10B981]" />
-                </div>
-                <div className="text-2xl font-bold tracking-tight text-[#10B981]">
-                  12 / 12
-                </div>
-              </div>
-
-              <div className="pt-3 mt-3 border-t border-[#1C2635] flex items-center justify-between text-[10px]">
-                <span className="text-[#10B981] font-semibold flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>All systems operational</span>
-                </span>
-                <span className="text-[#708095]">SBP • BISE</span>
-              </div>
-            </div>
-          </section>
-
-          {/* ── 01 / INTAKE AREA ─────────────────────────────────────────────── */}
-          <section className="bg-[#0B1019] border border-[#1C2635] rounded-xl p-6 md:p-7 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1C2635] pb-4">
-              <div>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748B] font-bold block">
-                  01 / INTAKE
-                </span>
-                <h2 className="text-lg font-bold text-[#F4F7FB] mt-0.5">
-                  Submit evidence for analysis
-                </h2>
-              </div>
-              <span className="font-mono text-[10px] text-[#708095] bg-[#111925] border border-[#1D2939] px-3 py-1 rounded">
-                SHA-256 chained evidence handling
-              </span>
-            </div>
-
-            {/* 3 Target Document Verticals Tabs */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {/* Vertical 1: Bank Statements */}
-              <button
-                type="button"
-                onClick={() => setActiveVertical("banking")}
-                className={`p-4 rounded-lg text-left transition-all border cursor-pointer ${
-                  activeVertical === "banking"
-                    ? "bg-[#111925] border-[#06B6D4] shadow-[0_0_15px_rgba(6,182,212,0.12)]"
-                    : "bg-[#0D131D] border-[#1C2635] hover:border-[#273449]"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-[#06B6D4]">01</span>
-                  <Building2 className={`w-4 h-4 ${activeVertical === "banking" ? "text-[#06B6D4]" : "text-[#64748B]"}`} />
-                </div>
-                <div className="text-sm font-semibold text-[#F1F5F9]">Bank Statements</div>
-                <p className="text-[11px] text-[#708095] mt-1 font-mono">
-                  SBP auditing & ledger analysis
+              {!loading && !cases.length && (
+                <p className="text-sm text-ink-500 mt-1">
+                  {isAuthenticated ? "Upload a document above to open your first case." : "Sign in to see your organisation's cases."}
                 </p>
-              </button>
-
-              {/* Vertical 2: Digital Credentials */}
-              <button
-                type="button"
-                onClick={() => setActiveVertical("credential")}
-                className={`p-4 rounded-lg text-left transition-all border cursor-pointer ${
-                  activeVertical === "credential"
-                    ? "bg-[#111925] border-[#06B6D4] shadow-[0_0_15px_rgba(6,182,212,0.12)]"
-                    : "bg-[#0D131D] border-[#1C2635] hover:border-[#273449]"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-[#06B6D4]">02</span>
-                  <Award className={`w-4 h-4 ${activeVertical === "credential" ? "text-[#06B6D4]" : "text-[#64748B]"}`} />
-                </div>
-                <div className="text-sm font-semibold text-[#F1F5F9]">Digital Credentials</div>
-                <p className="text-[11px] text-[#708095] mt-1 font-mono">
-                  URL / QR issuer whitelist
-                </p>
-              </button>
-
-              {/* Vertical 3: BISE Academic Results */}
-              <button
-                type="button"
-                onClick={() => setActiveVertical("academic")}
-                className={`p-4 rounded-lg text-left transition-all border cursor-pointer ${
-                  activeVertical === "academic"
-                    ? "bg-[#111925] border-[#06B6D4] shadow-[0_0_15px_rgba(6,182,212,0.12)]"
-                    : "bg-[#0D131D] border-[#1C2635] hover:border-[#273449]"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-xs font-bold text-[#06B6D4]">03</span>
-                  <GraduationCap className={`w-4 h-4 ${activeVertical === "academic" ? "text-[#06B6D4]" : "text-[#64748B]"}`} />
-                </div>
-                <div className="text-sm font-semibold text-[#F1F5F9]">BISE Academic Results</div>
-                <p className="text-[11px] text-[#708095] mt-1 font-mono">
-                  Gazette oracle validation
-                </p>
-              </button>
+              )}
             </div>
-
-            {/* Interactive Upload Dropzone */}
-            <div
-              onClick={handleDropzoneClick}
-              className="bg-[#080C13]/70 border-2 border-dashed border-[#273449] hover:border-[#06B6D4] rounded-xl p-8 sm:p-10 text-center transition-all cursor-pointer group hover:bg-[#111925]/40"
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="hidden"
-                accept=".pdf,.png,.jpg,.jpeg"
-              />
-              <div className="w-12 h-12 rounded-xl bg-[#111925] border border-[#273449] group-hover:border-[#06B6D4] flex items-center justify-center mx-auto mb-4 text-[#06B6D4] group-hover:scale-105 transition-all shadow-inner">
-                <UploadCloud className="w-6 h-6" />
-              </div>
-              <div className="text-base font-semibold text-[#F1F5F9]">
-                {activeVertical === "banking" && "Drop bank statements for forensic intake"}
-                {activeVertical === "credential" && "Drop professional certificates (Coursera, edX, Google) for verification"}
-                {activeVertical === "academic" && "Drop BISE Matric / Intermediate result cards for gazette audit"}
-              </div>
-              <p className="text-xs text-[#708095] mt-1">
-                or click to browse encrypted local storage
-              </p>
-
-              <div className="flex items-center justify-center gap-2 mt-5 font-mono text-[10px] text-[#64748B]">
-                <span className="bg-[#111925] border border-[#1D2939] px-2 py-0.5 rounded">PDF</span>
-                <span className="bg-[#111925] border border-[#1D2939] px-2 py-0.5 rounded">PNG</span>
-                <span className="bg-[#111925] border border-[#1D2939] px-2 py-0.5 rounded">JPEG</span>
-                <span className="text-[#334563]">•</span>
-                <span className="text-[#708095]">MAX 50 MB</span>
-              </div>
-            </div>
-
-            {/* 4-Stage Analysis Pipeline Tracker */}
-            <div className="pt-2">
-              <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748B] font-semibold mb-3">
-                ANALYSIS PIPELINE
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                {[
-                  { step: "01", name: "Immutable hash", desc: "SHA-256 genesis anchor" },
-                  { step: "02", name: "OCR extraction", desc: "Spatial token coordinates" },
-                  { step: "03", name: "Visual forensics", desc: "ELA Q=95 & kerning map" },
-                  { step: "04", name: "Agent consensus", desc: "LangGraph zero-hallucination" },
-                ].map((item) => (
-                  <div
-                    key={item.step}
-                    className="bg-[#080C13] border border-[#1C2635] rounded-md p-3 font-mono text-left"
-                  >
-                    <span className="text-[10px] font-bold text-[#06B6D4] block mb-1">
-                      {item.step}
-                    </span>
-                    <div className="text-xs font-semibold text-[#CBD5E1] truncate">
-                      {item.name}
-                    </div>
-                    <div className="text-[10px] text-[#59667A] truncate mt-0.5">
-                      {item.desc}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ── 02 / CASE QUEUE TABLE ────────────────────────────────────────── */}
-          <section className="bg-[#0B1019] border border-[#1C2635] rounded-xl overflow-hidden space-y-0">
-            {/* Table Header Controls */}
-            <div className="p-6 md:p-7 border-b border-[#1C2635] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#64748B] font-bold block">
-                  02 / CASE QUEUE
-                </span>
-                <h2 className="text-lg font-bold text-[#F4F7FB] mt-0.5 flex items-center gap-2">
-                  <span>Recent investigations</span>
-                  <span className="text-xs font-mono font-semibold text-[#708095] bg-[#111925] border border-[#1D2939] px-2 py-0.5 rounded">
-                    {filteredCases.length}
-                  </span>
-                </h2>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {/* Search Bar */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#59667A]" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search by case, doc..."
-                    className="w-48 sm:w-60 h-8 pl-8 pr-3 bg-[#080C13] border border-[#273449] focus:border-[#06B6D4] text-xs text-[#CBD5E1] placeholder-[#59667A] rounded-md outline-none font-mono"
-                  />
-                </div>
-
-                <Link
-                  href="/investigations"
-                  className="font-mono text-xs text-[#06B6D4] hover:text-[#22C5DF] font-semibold flex items-center gap-1 transition-colors"
-                >
-                  <span>View all cases</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Table Container */}
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
+              <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="bg-[#080C13] border-b border-[#1C2635] text-[10px] uppercase text-[#708095] tracking-wider select-none">
-                    <th className="py-3 px-5 font-semibold">CASE ID</th>
-                    <th className="py-3 px-5 font-semibold">DOCUMENT</th>
-                    <th className="py-3 px-5 font-semibold">CATEGORY</th>
-                    <th className="py-3 px-5 font-semibold">INGESTED</th>
-                    <th className="py-3 px-5 font-semibold">LATENCY</th>
-                    <th className="py-3 px-5 font-semibold">TAMPER SCORE</th>
-                    <th className="py-3 px-5 font-semibold">STATUS</th>
-                    <th className="py-3 px-5 font-semibold text-right">ACTION</th>
+                  <tr className="bg-paper-1/70 text-[10px] font-mono uppercase tracking-wider text-ink-500">
+                    <th className="py-3 px-6 font-semibold">Case</th>
+                    <th className="py-3 px-6 font-semibold">Document</th>
+                    <th className="py-3 px-6 font-semibold">Category</th>
+                    <th className="py-3 px-6 font-semibold">Opened</th>
+                    <th className="py-3 px-6 font-semibold">Risk score</th>
+                    <th className="py-3 px-6 font-semibold">Status</th>
+                    <th className="py-3 px-6" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#141E2B]">
-                  {filteredCases.map((row) => {
-                    const isCritical = row.status === "Critical" || row.tamperScore > 70;
-                    const isVerified = row.status === "Verified" || row.tamperScore < 25;
-
+                <tbody className="divide-y divide-rule">
+                  {visible.map((row) => {
+                    const st = STATUS_STYLES[row.status];
                     return (
                       <tr
                         key={row.id}
-                        className="hover:bg-[#111925]/60 transition-colors group"
+                        onClick={() => router.push(`/investigations/${row.id}`)}
+                        className="group hover:bg-accent-50/40 transition-colors cursor-pointer"
                       >
-                        {/* CASE ID */}
-                        <td className="py-3.5 px-5 font-bold text-[#F1F5F9] whitespace-nowrap">
+                        <td className="py-4 px-6 font-mono text-xs font-semibold text-ink-900 whitespace-nowrap">
                           {row.caseId}
                         </td>
-
-                        {/* DOCUMENT */}
-                        <td className="py-3.5 px-5">
-                          <div className="font-sans font-medium text-sm text-[#E5EBF4] group-hover:text-[#06B6D4] transition-colors truncate max-w-xs">
-                            {row.documentName}
+                        <td className="py-4 px-6">
+                          <div className="font-medium text-ink-900 group-hover:text-accent-700 transition-colors truncate max-w-xs">
+                            {row.title}
                           </div>
-                          <div className="text-[10px] text-[#59667A] font-mono mt-0.5">
-                            {row.sha256}
-                          </div>
+                          {row.fileName && (
+                            <div className="text-xs text-ink-400 font-mono truncate max-w-xs">{row.fileName}</div>
+                          )}
                         </td>
-
-                        {/* CATEGORY */}
-                        <td className="py-3.5 px-5 whitespace-nowrap">
-                          <span className="text-[11px] text-[#AAB5C4] bg-[#080C13] border border-[#1D2939] px-2 py-0.5 rounded">
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          <span className="text-xs text-ink-600 bg-paper-1 border border-rule px-2 py-0.5 rounded-md">
                             {row.category}
                           </span>
                         </td>
-
-                        {/* INGESTED */}
-                        <td className="py-3.5 px-5 whitespace-nowrap text-[#8794A7] text-[11px]">
-                          {row.ingestedTime}
-                        </td>
-
-                        {/* LATENCY */}
-                        <td className="py-3.5 px-5 whitespace-nowrap text-[#CBD5E1] text-[11px]">
-                          {row.latency}
-                        </td>
-
-                        {/* TAMPER SCORE */}
-                        <td className="py-3.5 px-5 whitespace-nowrap">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`font-bold tabular-nums text-sm ${
-                                isCritical
-                                  ? "text-[#EF4444]"
-                                  : isVerified
-                                  ? "text-[#10B981]"
-                                  : "text-[#F59E0B]"
-                              }`}
-                            >
-                              {row.tamperScore}
-                            </span>
-                            {/* Visual mini bar */}
-                            <div className="w-12 h-1.5 bg-[#080C13] border border-[#1D2939] rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${
-                                  isCritical
-                                    ? "bg-[#EF4444]"
-                                    : isVerified
-                                    ? "bg-[#10B981]"
-                                    : "bg-[#F59E0B]"
-                                }`}
-                                style={{ width: `${Math.min(100, row.tamperScore)}%` }}
-                              />
+                        <td className="py-4 px-6 whitespace-nowrap text-xs text-ink-500">{row.created}</td>
+                        <td className="py-4 px-6 whitespace-nowrap">
+                          {row.score === null ? (
+                            <span className="text-xs text-ink-400">Not scored</span>
+                          ) : (
+                            <div className="flex items-center gap-2.5">
+                              <span className={`font-mono font-bold tabular-nums w-7 ${st.text}`}>{row.score}</span>
+                              <div className="w-20 h-1.5 bg-paper-2 rounded-full overflow-hidden">
+                                <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${Math.min(100, row.score)}%` }} />
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </td>
-
-                        {/* STATUS */}
-                        <td className="py-3.5 px-5 whitespace-nowrap">
+                        <td className="py-4 px-6 whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider inline-flex items-center gap-1 ${
-                              isCritical
-                                ? "bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30"
-                                : isVerified
-                                ? "bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30"
-                                : "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30"
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ring-1 text-[11px] font-semibold ${st.chip}`}
                           >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isCritical
-                                  ? "bg-[#EF4444]"
-                                  : isVerified
-                                  ? "bg-[#10B981]"
-                                  : "bg-[#F59E0B]"
-                              }`}
-                            />
-                            <span>{row.status}</span>
+                            <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
+                            {row.status}
                           </span>
                         </td>
-
-                        {/* ACTION */}
-                        <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                          <Link
-                            href={`/investigations/${row.id}`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#111925] border border-[#273449] hover:border-[#06B6D4] hover:text-[#06B6D4] text-[#CBD5E1] text-[11px] font-semibold transition-colors"
-                          >
-                            <span>Open Studio</span>
-                            <ChevronRight className="w-3 h-3" />
-                          </Link>
+                        <td className="py-4 px-6 text-right">
+                          <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-accent-600 group-hover:translate-x-0.5 transition-all inline" />
                         </td>
                       </tr>
                     );
@@ -732,9 +563,9 @@ export default function ForensicIntelligenceDashboard() {
                 </tbody>
               </table>
             </div>
-          </section>
-        </main>
-      </div>
+          )}
+        </section>
+      </main>
     </div>
   );
 }

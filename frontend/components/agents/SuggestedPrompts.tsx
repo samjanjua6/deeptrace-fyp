@@ -125,7 +125,7 @@ export function SuggestedPrompts({
           <button
             type="button"
             onClick={() => scroll("left")}
-            className="p-1 hover:bg-paper-2 border border-rule text-ink-600 hover:text-ink-900 transition-colors cursor-pointer"
+            className="p-1 hover:bg-paper-2 border border-rule text-ink-600 hover:text-ink-900 transition-colors cursor-pointer rounded-lg"
             title="Scroll left"
           >
             <ChevronLeft className="w-3 h-3" />
@@ -133,7 +133,7 @@ export function SuggestedPrompts({
           <button
             type="button"
             onClick={() => scroll("right")}
-            className="p-1 hover:bg-paper-2 border border-rule text-ink-600 hover:text-ink-900 transition-colors cursor-pointer"
+            className="p-1 hover:bg-paper-2 border border-rule text-ink-600 hover:text-ink-900 transition-colors cursor-pointer rounded-lg"
             title="Scroll right"
           >
             <ChevronRight className="w-3 h-3" />
@@ -143,7 +143,7 @@ export function SuggestedPrompts({
           <button
             type="button"
             onClick={() => setIsCollapsed(true)}
-            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer ml-1"
+            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer ml-1 rounded-md"
             title="Minimize suggested queries to maximize chat area"
           >
             <span>Minimize</span>
@@ -167,7 +167,7 @@ export function SuggestedPrompts({
             disabled={disabled}
             onClick={() => onSelectPrompt(prompt.text)}
             title={prompt.text}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-paper-0 hover:bg-paper-2 border border-rule hover:border-ink-900 text-ink-800 text-[11px] font-mono transition-all whitespace-nowrap shrink-0 group disabled:opacity-50 cursor-pointer shadow-xs select-none"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-paper-0 hover:bg-paper-2 border border-rule hover:border-accent-400 text-ink-800 text-[11px] font-mono transition-all whitespace-nowrap shrink-0 group disabled:opacity-50 cursor-pointer shadow-xs select-none rounded-lg"
           >
             <MessageSquarePlus className="w-3 h-3 text-amber-600 group-hover:text-ink-900 transition-colors shrink-0" />
             <span className="font-bold text-ink-900 text-[10px] uppercase tracking-wide">

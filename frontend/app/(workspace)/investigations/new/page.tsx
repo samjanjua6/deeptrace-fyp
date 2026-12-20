@@ -86,7 +86,7 @@ export default function NewCaseIntakePage() {
   };
 
   return (
-    <div className="min-h-screen bg-paper-0 text-ink-900 flex flex-col font-sans">
+    <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
       <Masthead />
 
       <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-12">
@@ -110,7 +110,7 @@ export default function NewCaseIntakePage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Institutional Forensic Protocol Banner (Dedicated Bank Statement Engine) */}
-          <div className="bg-paper-1 border border-rule p-4 font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-paper-1 border border-rule p-4 font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg">
             <div className="flex items-center gap-3">
               <div className="w-2.5 h-2.5 rounded-full bg-forensic-green animate-pulse flex-shrink-0" />
               <div>
@@ -123,10 +123,10 @@ export default function NewCaseIntakePage() {
               </div>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-center flex-shrink-0">
-              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold">
+              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold rounded-md">
                 SBP ENFORCED
               </span>
-              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold">
+              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold rounded-md">
                 LEDGER ENGINE
               </span>
             </div>
@@ -143,7 +143,7 @@ export default function NewCaseIntakePage() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-paper-1 border border-rule px-4 py-3 text-sm text-ink-900 font-serif focus:outline-none focus:border-ink-900"
+              className="w-full bg-paper-1 border border-rule px-4 py-3 text-sm text-ink-900 font-serif focus:outline-none focus:border-accent-500 rounded-lg"
             />
           </div>
 
@@ -156,11 +156,11 @@ export default function NewCaseIntakePage() {
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
-              className={`border-2 border-dashed p-10 text-center transition-all bg-paper-1/60 ${
+              className={`border border-dashed p-10 text-center transition-all bg-paper-1/60 ${
                 file
                   ? "border-forensic-green/60 bg-forensic-green/5"
-                  : "border-rule hover:border-ink-900 cursor-pointer"
-              }`}
+                  : "border-rule hover:border-accent-400 cursor-pointer"
+              } rounded-lg`}
             >
               <input
                 type="file"
@@ -178,7 +178,7 @@ export default function NewCaseIntakePage() {
                   <div className="font-bold text-ink-900 text-sm">
                     {file.name} ({(file.size / 1024).toFixed(1)} KB)
                   </div>
-                  <div className="text-[11px] text-ink-500 break-all max-w-lg mx-auto bg-paper-0 p-2 border border-rule">
+                  <div className="text-[11px] text-ink-500 break-all max-w-lg mx-auto bg-paper-0 p-2 border border-rule rounded-lg">
                     SHA-256 FINGERPRINT:{" "}
                     <span className="text-ink-900 font-semibold">{sha256}</span>
                   </div>
@@ -198,7 +198,7 @@ export default function NewCaseIntakePage() {
                   <span className="font-mono text-xs text-ink-500 block mb-3">
                     or click to browse local files (max 50 MB)
                   </span>
-                  <span className="inline-block px-3 py-1 bg-paper-0 border border-rule font-mono text-[10px] uppercase tracking-wider text-ink-700">
+                  <span className="inline-block px-3 py-1 bg-paper-0 border border-rule font-mono text-[10px] uppercase tracking-wider text-ink-700 rounded-md">
                     Supports Born-Digital & Scanned Bank Statements
                   </span>
                 </label>
@@ -207,7 +207,7 @@ export default function NewCaseIntakePage() {
           </div>
 
           {/* Forensic Protocol Checklist */}
-          <div className="bg-paper-1 border border-rule p-4 font-mono text-xs grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-paper-1 border border-rule p-4 font-mono text-xs grid grid-cols-1 md:grid-cols-3 gap-4 rounded-lg">
             <div className="flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-ink-900 flex-shrink-0 mt-0.5" />
               <div>
@@ -246,7 +246,7 @@ export default function NewCaseIntakePage() {
           </div>
 
           {error && (
-            <div className="bg-forensic-red/10 border border-forensic-red/40 p-4 font-mono text-xs text-forensic-red flex items-start gap-3">
+            <div className="bg-forensic-red/10 border border-forensic-red/40 p-4 font-mono text-xs text-forensic-red flex items-start gap-3 rounded-lg">
               <div className="w-2.5 h-2.5 rounded-full bg-forensic-red mt-0.5 flex-shrink-0" />
               <div className="space-y-1">
                 <span className="font-bold tracking-wider uppercase block text-forensic-red text-xs">
@@ -262,7 +262,7 @@ export default function NewCaseIntakePage() {
           )}
 
           {isProcessing && (
-            <div className="bg-paper-1 border border-rule p-4 font-mono text-xs">
+            <div className="bg-paper-1 border border-rule p-4 font-mono text-xs rounded-lg">
               <div className="flex items-center gap-2 font-semibold text-ink-900 mb-1">
                 <div className="w-2 h-2 rounded-full bg-forensic-red animate-ping" />
                 <span>FORENSIC INGESTION PROTOCOL ACTIVE:</span>
@@ -276,7 +276,7 @@ export default function NewCaseIntakePage() {
             <button
               type="submit"
               disabled={isProcessing || !file}
-              className="px-8 py-3 bg-ink-900 hover:bg-black text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors disabled:opacity-40"
+              className="px-8 py-3 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors disabled:opacity-40 rounded-lg"
             >
               {isProcessing ? "Processing Custody Lock..." : "Seal & Analyze Statement →"}
             </button>

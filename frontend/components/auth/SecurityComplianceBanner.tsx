@@ -5,14 +5,14 @@ import { AlertTriangle, ChevronDown } from "lucide-react";
 
 export function SecurityComplianceBanner() {
   return (
-    <details className="group bg-paper-1 border border-ink-900/80 p-2 font-mono text-xs mb-2.5 select-none">
+    <details className="group bg-paper-1 border border-ink-900/80 p-2 font-mono text-xs mb-2.5 select-none rounded-lg">
       <summary className="flex items-center justify-between text-ink-900 font-bold uppercase tracking-wider text-[11px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
         <div className="flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 text-forensic-amber shrink-0" />
           <span>STATUTORY SECURITY ADVISORY</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] px-1.5 py-0.5 bg-ink-900 text-paper-0 font-bold shrink-0">
+          <span className="text-[11px] px-1.5 py-0.5 bg-accent-600 text-paper-0 font-bold shrink-0 rounded-lg">
             PECA 2016 §3
           </span>
           <ChevronDown className="w-3.5 h-3.5 text-ink-500 group-open:rotate-180 transition-transform shrink-0" />

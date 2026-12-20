@@ -346,7 +346,7 @@ export function SBPAmlCddCard({ screening, evidence, onFocusCanvas }: SBPAmlCddC
                               onFocusCanvas(n.page_number);
                             }
                           }}
-                          className="text-[11px] px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-rule transition-colors font-mono font-bold cursor-pointer"
+                          className="text-[11px] px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-rule transition-colors font-mono font-bold cursor-pointer rounded-md"
                           title={`Jump to Page ${n.page_number || 1}${n.row_number ? `, Row ${n.row_number}` : ""}`}
                         >
                           P.{n.page_number || 1}{n.row_number ? ` R.${n.row_number}` : ""} ↗

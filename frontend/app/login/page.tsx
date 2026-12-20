@@ -264,9 +264,9 @@ function LoginFormContent() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-paper-0 text-ink-900 flex flex-col font-mono selection:bg-forensic-red selection:text-white">
+    <div className="min-h-[100dvh] app-canvas text-ink-900 flex flex-col font-mono selection:bg-accent-200 selection:text-ink-900">
       {/* Top Compliance Folio */}
-      <div className="w-full border-b border-rule bg-paper-0">
+      <div className="w-full border-b border-rule bg-paper-0/80 backdrop-blur">
         <div className="flex items-center justify-between px-6 py-2 text-[11px] font-mono text-ink-500">
           <div className="flex items-center gap-3">
             <span className="font-bold text-ink-900 tracking-wider">
@@ -286,7 +286,7 @@ function LoginFormContent() {
 
       {/* Main Container */}
       <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md border border-ink-900/30 bg-paper-0 p-6 sm:p-8 shadow-sm">
+        <div className="w-full max-w-md border border-rule bg-paper-0 p-6 sm:p-8 shadow-xl shadow-ink-900/5 rounded-2xl">
           {/* Institutional Logo & Dynamic Tenant Identification */}
           <TenantBrandHeader tenant={detectedTenant} />
 
@@ -306,9 +306,9 @@ function LoginFormContent() {
                 onClick={() => handlePreset("analyst")}
                 className={`py-1.5 px-3 border text-center transition-colors cursor-pointer select-none ${
                   email === "analyst@meezan.pk"
-                    ? "bg-ink-900 text-paper-0 border-ink-900 font-semibold"
+                    ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
                     : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-                }`}
+                } rounded-lg`}
               >
                 Meezan Analyst
               </button>
@@ -317,9 +317,9 @@ function LoginFormContent() {
                 onClick={() => handlePreset("admin")}
                 className={`py-1.5 px-3 border text-center transition-colors cursor-pointer select-none ${
                   email === "admin@deeptrace.test"
-                    ? "bg-ink-900 text-paper-0 border-ink-900 font-semibold"
+                    ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
                     : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-                }`}
+                } rounded-lg`}
               >
                 Platform Admin
               </button>
@@ -328,7 +328,7 @@ function LoginFormContent() {
 
           {/* Error Banner */}
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-forensic-red font-mono text-xs text-red-950 flex items-start gap-2.5">
+            <div className="mb-4 p-3 bg-red-50 border border-forensic-red font-mono text-xs text-red-950 flex items-start gap-2.5 rounded-lg">
               <AlertTriangle className="w-4 h-4 text-forensic-red shrink-0 mt-0.5" />
               <div>{error}</div>
             </div>
@@ -431,7 +431,7 @@ function LoginFormContent() {
           ) : (
             /* RFC 6238 Two-Factor Challenge Form */
             <form onSubmit={handleMfaSubmit} className="space-y-4 font-mono text-xs select-none">
-              <div className="p-3 bg-paper-1 border border-rule text-ink-700 space-y-1">
+              <div className="p-3 bg-paper-1 border border-rule text-ink-700 space-y-1 rounded-lg">
                 <div className="flex items-center gap-2 font-bold text-ink-900 text-xs uppercase">
                   <ShieldCheck className="w-4 h-4 text-forensic-green" />
                   <span>Two-Factor Authentication</span>
@@ -464,7 +464,7 @@ function LoginFormContent() {
                       aria-label={`Digit ${idx + 1} of 6`}
                       onChange={(e) => handleDigitChange(idx, e.target.value)}
                       onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                      className="w-11 h-12 text-center text-lg font-bold bg-paper-1 border-2 border-ink-900 text-ink-900 focus:outline-none focus:bg-paper-0 tabular-nums transition-colors"
+                      className="w-11 h-12 text-center text-lg font-bold bg-paper-1 border border-rule-dark text-ink-900 focus:outline-none focus:bg-paper-0 tabular-nums transition-colors rounded-lg"
                     />
                   ))}
                 </div>
@@ -538,7 +538,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-paper-0 flex items-center justify-center font-mono text-xs text-ink-500">
+        <div className="min-h-screen app-canvas flex items-center justify-center font-mono text-xs text-ink-500">
           Loading institutional clearance gateway...
         </div>
       }

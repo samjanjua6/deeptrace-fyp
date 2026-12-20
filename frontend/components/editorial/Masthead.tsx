@@ -13,6 +13,10 @@ import {
   ShieldCheck,
   Menu,
   X,
+  ScanSearch,
+  LayoutDashboard,
+  FolderSearch,
+  FilePlus2,
 } from "lucide-react";
 import { TwoFactorSetupModal } from "@/components/auth/TwoFactorSetupModal";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
@@ -130,18 +134,19 @@ export function Masthead({
 
   // Shared nav link class helper
   const navLinkClass = (active: boolean) =>
-    `transition-colors hover:text-ink-900 pb-1 border-b-2 ${
+    `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg uppercase transition-all ${
       active
-        ? "border-ink-900 text-ink-900 font-semibold"
-        : "border-transparent text-ink-500"
+        ? "bg-accent-50 text-accent-700 font-semibold ring-1 ring-accent-100"
+        : "text-ink-500 hover:text-ink-900 hover:bg-paper-1"
     }`;
 
   return (
-    <header className="w-full border-b border-rule bg-paper-0">
+    <header className="w-full border-b border-rule bg-paper-0/90 backdrop-blur sticky top-0 z-40">
       {/* Top micro-bar */}
-      <div className="flex items-center justify-between px-6 py-1.5 border-b border-rule/60 text-[11px] font-mono text-ink-500">
+      <div className="flex items-center justify-between px-6 py-1.5 border-b border-rule/70 bg-paper-1/70 text-[11px] font-mono text-ink-500">
         <div className="flex items-center gap-4">
-          <span className="font-semibold text-ink-900 tracking-wider">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-ink-700 tracking-wider">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             DEEPTRACE INSTITUTIONAL
           </span>
           <span className="text-ink-300">|</span>
@@ -154,7 +159,7 @@ export function Masthead({
             <button
               type="button"
               onClick={() => setOrgDropdownOpen(!orgDropdownOpen)}
-              className="flex items-center gap-1.5 text-ink-800 hover:text-ink-900 font-medium px-2 py-0.5 border border-rule hover:border-ink-900 bg-paper-1 hover:bg-paper-2 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-ink-800 hover:text-ink-900 font-medium px-2 py-0.5 border border-rule hover:border-accent-400 bg-paper-1 hover:bg-paper-2 transition-colors cursor-pointer rounded-md"
             >
               <Building2 className="w-3 h-3 text-ink-600" />
               <span className="hidden sm:inline">{displayOrgName}</span>
@@ -167,7 +172,7 @@ export function Masthead({
             </button>
 
             {orgDropdownOpen && (
-              <div className="absolute right-0 mt-1 w-64 bg-paper-0 border-2 border-ink-900 shadow-xl z-50 py-1 font-mono text-[11px]">
+              <div className="absolute right-0 mt-1 w-64 bg-paper-0 border border-rule-dark shadow-xl z-50 py-1 font-mono text-[11px] rounded-lg">
                 <div className="px-3 py-1.5 border-b border-rule text-[10px] text-ink-500 uppercase tracking-wider font-semibold">
                   Switch Banking Tenant:
                 </div>
@@ -178,7 +183,7 @@ export function Masthead({
                       type="button"
                       onClick={() => handleOrgSwitch(org.id)}
                       className={`w-full text-left px-3 py-2 flex items-center justify-between hover:bg-paper-2 transition-colors ${
-                        activeOrg?.id === org.id ? "bg-amber-50 font-bold text-ink-900" : "text-ink-700"
+                        activeOrg?.id === org.id ? "bg-accent-50 font-bold text-ink-900" : "text-ink-700"
                       }`}
                     >
                       <div className="truncate pr-2">
@@ -210,8 +215,11 @@ export function Masthead({
       {/* Main Masthead row */}
       <div className="flex items-center justify-between px-6 py-4 gap-6">
         <div className="flex items-baseline gap-4 xl:gap-6 shrink-0">
-          <Link href="/" className="group">
-            <h1 className="font-serif text-3xl md:text-4xl tracking-tight text-ink-900 font-normal whitespace-nowrap">
+          <Link href="/" className="group flex items-center gap-2.5 self-center">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent-500 to-accent-700 text-white flex items-center justify-center shadow-sm shadow-accent-600/30 transition-transform group-hover:scale-105">
+              <ScanSearch className="w-5 h-5" strokeWidth={2} />
+            </span>
+            <h1 className="font-serif text-3xl md:text-[2.1rem] tracking-tight text-ink-900 font-normal whitespace-nowrap">
               DeepTrace
             </h1>
           </Link>
@@ -223,12 +231,13 @@ export function Masthead({
         {/* Desktop Navigation */}
         <nav
           aria-label="Main navigation"
-          className="hidden md:flex items-center gap-4 lg:gap-6 font-mono text-xs uppercase tracking-wider shrink-0"
+          className="hidden md:flex items-center gap-1 lg:gap-1.5 font-mono text-xs uppercase tracking-wider shrink-0"
         >
           <Link
             href={isAuthenticated ? "/dashboard" : "/login?redirect=/dashboard"}
             className={navLinkClass(pathname === "/dashboard")}
           >
+            <LayoutDashboard className="w-3.5 h-3.5" />
             Dashboard
           </Link>
           <Link
@@ -237,24 +246,22 @@ export function Masthead({
               pathname.startsWith("/investigations") && !pathname.includes("/new")
             )}
           >
+            <FolderSearch className="w-3.5 h-3.5" />
             Case Docket
           </Link>
           <Link
             href={isAuthenticated ? "/investigations/new" : "/login?redirect=/investigations/new"}
             className={navLinkClass(pathname === "/investigations/new")}
           >
-            + New Intake
+            <FilePlus2 className="w-3.5 h-3.5" />
+            New Intake
           </Link>
           {(user?.role === "ADMIN" || user?.role === "OWNER") && (
             <div className="relative" ref={settingsDropdownRef}>
               <button
                 type="button"
                 onClick={() => setSettingsDropdownOpen(!settingsDropdownOpen)}
-                className={`flex items-center gap-1.5 transition-colors cursor-pointer py-1 ${
-                  pathname.startsWith("/settings")
-                    ? "border-b-2 border-ink-900 pb-1 text-ink-900 font-bold"
-                    : "text-ink-600 hover:text-ink-900"
-                }`}
+                className={`${navLinkClass(pathname.startsWith("/settings"))} cursor-pointer`}
               >
                 <span>Settings</span>
                 <ChevronDown
@@ -265,7 +272,7 @@ export function Masthead({
               </button>
 
               {settingsDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-paper-0 border-2 border-ink-900 shadow-xl z-50 py-1 font-mono text-xs">
+                <div className="absolute right-0 mt-2 w-48 bg-paper-0 border border-rule-dark shadow-xl z-50 py-1 font-mono text-xs rounded-lg">
                   <div className="px-3 py-1.5 border-b border-rule text-[10px] text-ink-500 uppercase tracking-wider font-semibold">
                     Administration
                   </div>
@@ -274,7 +281,7 @@ export function Masthead({
                     onClick={() => setSettingsDropdownOpen(false)}
                     className={`block px-3 py-2 hover:bg-paper-2 transition-colors ${
                       pathname.startsWith("/settings/users")
-                        ? "bg-amber-50 font-bold text-ink-900"
+                        ? "bg-accent-50 font-bold text-ink-900"
                         : "text-ink-700"
                     }`}
                   >
@@ -287,7 +294,7 @@ export function Masthead({
 
           {/* User Profile / Logout */}
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-3 pl-4 border-l border-rule">
+            <div className="flex items-center gap-2.5 pl-4 ml-2 border-l border-rule">
               <div className="hidden lg:flex flex-col text-right">
                 <span className="text-[11px] font-semibold text-ink-900 lowercase tracking-normal">
                   {user.email}
@@ -303,8 +310,8 @@ export function Masthead({
                 className={`px-2 py-1 border text-[10px] font-mono uppercase font-semibold tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer ${
                   user.mfa_enabled
                     ? "border-emerald-600 text-emerald-700 bg-emerald-50 hover:bg-emerald-100"
-                    : "border-rule text-ink-700 bg-paper-1 hover:border-ink-900 hover:bg-paper-2"
-                }`}
+                    : "border-rule text-ink-700 bg-paper-1 hover:border-accent-400 hover:bg-paper-2"
+                } rounded-md`}
                 title="Manage Two-Factor Authentication (2FA) for your account"
               >
                 <ShieldCheck className={`w-3 h-3 ${user.mfa_enabled ? "text-emerald-600" : "text-ink-500"}`} />
@@ -314,7 +321,7 @@ export function Masthead({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-2.5 py-1 bg-paper-1 hover:bg-paper-2 border border-rule hover:border-ink-900 text-ink-700 hover:text-ink-900 text-[10px] uppercase font-semibold tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-paper-1 hover:bg-paper-2 border border-rule hover:border-accent-400 text-ink-700 hover:text-ink-900 text-[10px] uppercase font-semibold tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer rounded-md"
                 title="Terminate authenticated session"
               >
                 <LogOut className="w-3 h-3" />
@@ -324,7 +331,7 @@ export function Masthead({
           ) : (
             <Link
               href="/login"
-              className="px-3 py-1 bg-ink-900 text-paper-0 hover:bg-black text-[10px] uppercase font-semibold tracking-wider transition-colors"
+              className="px-3 py-1 bg-accent-600 text-paper-0 hover:bg-accent-700 text-[10px] uppercase font-semibold tracking-wider transition-colors rounded-lg"
             >
               Sign In
             </Link>
@@ -334,7 +341,7 @@ export function Masthead({
         {/* Mobile hamburger button — visible below md breakpoint */}
         <button
           type="button"
-          className="md:hidden p-2 text-ink-700 hover:text-ink-900 hover:bg-paper-1 border border-transparent hover:border-rule transition-colors"
+          className="md:hidden p-2 text-ink-700 hover:text-ink-900 hover:bg-paper-1 border border-transparent hover:border-rule transition-colors rounded-lg"
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Open navigation menu"
           aria-expanded={mobileMenuOpen}
@@ -349,7 +356,7 @@ export function Masthead({
         <div className="fixed inset-0 z-50 md:hidden">
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black/60"
+            className="absolute inset-0 bg-slate-900/40"
             aria-hidden="true"
             onClick={() => setMobileMenuOpen(false)}
           />
@@ -361,7 +368,7 @@ export function Masthead({
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="absolute inset-y-0 right-0 w-72 bg-paper-0 border-l-2 border-ink-900 shadow-2xl flex flex-col overflow-y-auto"
+            className="absolute inset-y-0 right-0 w-72 bg-paper-0 border-l border-rule shadow-2xl flex flex-col overflow-y-auto"
           >
             {/* Drawer header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
@@ -382,7 +389,7 @@ export function Masthead({
                 href={isAuthenticated ? "/dashboard" : "/login?redirect=/dashboard"}
                 className={`px-5 py-3 border-l-4 hover:bg-paper-1 transition-colors ${
                   pathname === "/dashboard"
-                    ? "border-ink-900 text-ink-900 font-semibold bg-paper-1"
+                    ? "border-accent-600 text-ink-900 font-semibold bg-paper-1"
                     : "border-transparent text-ink-600"
                 }`}
               >
@@ -392,7 +399,7 @@ export function Masthead({
                 href={isAuthenticated ? "/investigations" : "/login?redirect=/investigations"}
                 className={`px-5 py-3 border-l-4 hover:bg-paper-1 transition-colors ${
                   pathname.startsWith("/investigations") && !pathname.includes("/new")
-                    ? "border-ink-900 text-ink-900 font-semibold bg-paper-1"
+                    ? "border-accent-600 text-ink-900 font-semibold bg-paper-1"
                     : "border-transparent text-ink-600"
                 }`}
               >
@@ -402,7 +409,7 @@ export function Masthead({
                 href={isAuthenticated ? "/investigations/new" : "/login?redirect=/investigations/new"}
                 className={`px-5 py-3 border-l-4 hover:bg-paper-1 transition-colors ${
                   pathname === "/investigations/new"
-                    ? "border-ink-900 text-ink-900 font-semibold bg-paper-1"
+                    ? "border-accent-600 text-ink-900 font-semibold bg-paper-1"
                     : "border-transparent text-ink-600"
                 }`}
               >
@@ -418,7 +425,7 @@ export function Masthead({
                     href="/settings/users"
                     className={`px-5 py-3 border-l-4 hover:bg-paper-1 transition-colors ${
                       pathname.startsWith("/settings/users")
-                        ? "border-ink-900 text-ink-900 font-semibold bg-paper-1"
+                        ? "border-accent-600 text-ink-900 font-semibold bg-paper-1"
                         : "border-transparent text-ink-600"
                     }`}
                   >
@@ -445,8 +452,8 @@ export function Masthead({
                   className={`w-full px-3 py-2 border text-[10px] font-mono uppercase font-semibold tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer ${
                     user.mfa_enabled
                       ? "border-emerald-600 text-emerald-700 bg-emerald-50"
-                      : "border-rule text-ink-700 bg-paper-1 hover:border-ink-900"
-                  }`}
+                      : "border-rule text-ink-700 bg-paper-1 hover:border-accent-400"
+                  } rounded-md`}
                 >
                   <ShieldCheck className={`w-3 h-3 ${user.mfa_enabled ? "text-emerald-600" : "text-ink-500"}`} />
                   <span>{user.mfa_enabled ? "2FA: ENFORCED" : "2FA: SETUP"}</span>
@@ -455,7 +462,7 @@ export function Masthead({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full px-3 py-2 bg-paper-1 hover:bg-paper-2 border border-rule hover:border-ink-900 text-ink-700 hover:text-ink-900 text-[10px] uppercase font-semibold tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full px-3 py-2 bg-paper-1 hover:bg-paper-2 border border-rule hover:border-accent-400 text-ink-700 hover:text-ink-900 text-[10px] uppercase font-semibold tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer rounded-md"
                 >
                   <LogOut className="w-3 h-3" />
                   <span>Logout</span>
@@ -467,7 +474,7 @@ export function Masthead({
               <div className="mt-auto border-t border-rule p-5">
                 <Link
                   href="/login"
-                  className="block w-full text-center px-3 py-2 bg-ink-900 text-paper-0 hover:bg-black text-[10px] uppercase font-semibold tracking-wider transition-colors font-mono"
+                  className="block w-full text-center px-3 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 text-[10px] uppercase font-semibold tracking-wider transition-colors font-mono rounded-lg"
                 >
                   Sign In
                 </Link>
@@ -482,7 +489,7 @@ export function Masthead({
         <div className="bg-paper-1 px-6 py-2 border-t border-rule flex items-center justify-between flex-wrap gap-2 font-mono text-xs">
           <div className="flex items-center gap-3">
             <span className="text-ink-500">ACTIVE DOCKET:</span>
-            <span className="font-semibold text-ink-900 bg-paper-2 px-2 py-0.5 border border-rule">
+            <span className="font-semibold text-ink-900 bg-paper-2 px-2 py-0.5 border border-rule rounded-md">
               {caseNumber}
             </span>
             {caseTitle && (

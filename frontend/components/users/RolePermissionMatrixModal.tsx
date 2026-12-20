@@ -115,8 +115,8 @@ export function RolePermissionMatrixModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono">
-      <div className="w-full max-w-3xl bg-paper-0 border-2 border-ink-900 shadow-2xl p-6 relative max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono">
+      <div className="w-full max-w-3xl bg-paper-0 border border-rule-dark shadow-2xl p-6 relative max-h-[92vh] overflow-y-auto rounded-lg">
         {/* Close Button */}
         <button
           type="button"
@@ -128,8 +128,8 @@ export function RolePermissionMatrixModal({
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 border-b-2 border-ink-900 pb-4 mb-5">
-          <div className="p-2.5 bg-ink-900 text-paper-0">
+        <div className="flex items-center gap-3 border-b border-rule pb-4 mb-5">
+          <div className="p-2.5 bg-accent-600 text-paper-0 rounded-lg">
             <Scale className="w-5 h-5" />
           </div>
           <div>
@@ -143,7 +143,7 @@ export function RolePermissionMatrixModal({
         </div>
 
         {/* Regulatory Note */}
-        <div className="p-3 bg-paper-1 border border-ink-900/30 text-ink-700 text-xs mb-5 flex items-start gap-2.5">
+        <div className="p-3 bg-paper-1 border border-ink-900/30 text-ink-700 text-xs mb-5 flex items-start gap-2.5 rounded-lg">
           <Shield className="w-4 h-4 shrink-0 text-ink-900 mt-0.5" />
           <div className="space-y-1">
             <span className="font-bold uppercase tracking-wider text-ink-900 block">
@@ -157,10 +157,10 @@ export function RolePermissionMatrixModal({
         </div>
 
         {/* Comparison Matrix Table */}
-        <div className="border-2 border-ink-900 overflow-x-auto">
+        <div className="border border-rule-dark overflow-x-auto rounded-lg">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-ink-900 text-paper-0 border-b border-ink-900">
+              <tr className="bg-paper-1 text-ink-500 border-b border-rule">
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-1/2">
                   System Capability / Action
                 </th>
@@ -201,7 +201,7 @@ export function RolePermissionMatrixModal({
                       </td>
                       <td className="p-3 text-center border-l border-ink-900/10">
                         {row.owner ? (
-                          <span className="inline-flex items-center justify-center w-5 h-5 bg-ink-900 text-paper-0">
+                          <span className="inline-flex items-center justify-center w-5 h-5 bg-accent-600 text-paper-0">
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         ) : (
@@ -210,7 +210,7 @@ export function RolePermissionMatrixModal({
                       </td>
                       <td className="p-3 text-center border-l border-ink-900/10">
                         {row.admin ? (
-                          <span className="inline-flex items-center justify-center w-5 h-5 bg-ink-900 text-paper-0">
+                          <span className="inline-flex items-center justify-center w-5 h-5 bg-accent-600 text-paper-0">
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         ) : (
@@ -219,7 +219,7 @@ export function RolePermissionMatrixModal({
                       </td>
                       <td className="p-3 text-center border-l border-ink-900/10">
                         {row.analyst ? (
-                          <span className="inline-flex items-center justify-center w-5 h-5 bg-ink-900 text-paper-0">
+                          <span className="inline-flex items-center justify-center w-5 h-5 bg-accent-600 text-paper-0">
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         ) : (
@@ -228,7 +228,7 @@ export function RolePermissionMatrixModal({
                       </td>
                       <td className="p-3 text-center border-l border-ink-900/10">
                         {row.viewer ? (
-                          <span className="inline-flex items-center justify-center w-5 h-5 bg-ink-900 text-paper-0">
+                          <span className="inline-flex items-center justify-center w-5 h-5 bg-accent-600 text-paper-0">
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         ) : (
@@ -248,7 +248,7 @@ export function RolePermissionMatrixModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 bg-ink-900 text-paper-0 hover:bg-ink-800 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer"
+            className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
           >
             Acknowledge & Close
           </button>

@@ -19,7 +19,7 @@ export function PipelineAuditChecklist({
   riskScore,
 }: PipelineAuditChecklistProps) {
   return (
-    <div className="bg-paper-1 border border-rule p-4 font-mono text-xs">
+    <div className="bg-paper-1 border border-rule p-4 font-mono text-xs rounded-lg">
       <span className="font-bold text-ink-900 uppercase tracking-wider block mb-2 text-[11px]">
         § 04 / 8-STAGE FORENSIC PIPELINE EXECUTION AUDIT
       </span>

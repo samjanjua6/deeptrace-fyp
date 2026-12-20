@@ -30,7 +30,7 @@ export function AnomalyCard({
   const renderSeverityBadge = (sev: string) => {
     if (isInfo) {
       return (
-        <span className="text-xs font-bold px-2.5 py-1 border border-emerald-700/80 bg-emerald-100 text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1.5">
+        <span className="text-xs font-bold px-2.5 py-1 border border-emerald-700/80 bg-emerald-100 text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 stroke-[2.5]" />
           VERIFIED AUTHENTIC
         </span>
@@ -39,35 +39,35 @@ export function AnomalyCard({
     switch (sev) {
       case "CRITICAL":
         return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-rose-700/80 bg-rose-100 text-rose-950 uppercase tracking-wider inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold px-2.5 py-1 border border-rose-700/80 bg-rose-100 text-rose-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
             <AlertOctagon className="w-3.5 h-3.5 text-rose-700 shrink-0 stroke-[2.5]" />
             CRITICAL
           </span>
         );
       case "HIGH":
         return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-amber-700/80 bg-amber-100 text-amber-950 uppercase tracking-wider inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold px-2.5 py-1 border border-amber-700/80 bg-amber-100 text-amber-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-800 shrink-0 stroke-[2.5]" />
             HIGH RISK
           </span>
         );
       case "MEDIUM":
         return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-yellow-700/80 bg-yellow-100 text-yellow-950 uppercase tracking-wider inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold px-2.5 py-1 border border-yellow-700/80 bg-yellow-100 text-yellow-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
             <AlertCircle className="w-3.5 h-3.5 text-yellow-800 shrink-0 stroke-[2.5]" />
             MEDIUM RISK
           </span>
         );
       case "LOW":
         return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-sky-700/80 bg-sky-100 text-sky-950 uppercase tracking-wider inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold px-2.5 py-1 border border-sky-700/80 bg-sky-100 text-sky-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
             <Info className="w-3.5 h-3.5 text-sky-700 shrink-0 stroke-[2.5]" />
             LOW RISK
           </span>
         );
       default:
         return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-rule-dark bg-paper-1 text-ink-800 uppercase tracking-wider inline-flex items-center gap-1.5">
+          <span className="text-xs font-bold px-2.5 py-1 border border-rule-dark bg-paper-1 text-ink-800 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
             <Info className="w-3.5 h-3.5 text-ink-700 shrink-0 stroke-[2.5]" />
             {sev}
           </span>
@@ -82,11 +82,11 @@ export function AnomalyCard({
       onMouseEnter={() => onSelect(item.id)}
       className={`p-4 border transition-all cursor-pointer font-mono select-none ${
         isSelected
-          ? "border-ink-900 bg-paper-0 shadow-sm ring-1 ring-ink-900"
+          ? "border-accent-600 bg-paper-0 shadow-sm ring-1 ring-accent-500"
           : isInfo
           ? "border-emerald-500/30 bg-paper-0 hover:bg-emerald-50/20"
           : "border-rule bg-paper-0 hover:bg-paper-1/60"
-      }`}
+      } rounded-lg`}
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -108,12 +108,12 @@ export function AnomalyCard({
           )}
           {renderSeverityBadge(item.severity)}
           {item.technicalDetails?.pattern === "magnitude_inflation" && (
-            <span className="text-[11px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-600 text-amber-950 uppercase">
+            <span className="text-[11px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-600 text-amber-950 uppercase rounded-md">
               MAGNITUDE ({item.technicalDetails.multiplier ? `${item.technicalDetails.multiplier}×` : "1000×"})
             </span>
           )}
           {item.technicalDetails?.corroborated_with && (
-            <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-100 border border-blue-600 text-blue-950 uppercase">
+            <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-100 border border-blue-600 text-blue-950 uppercase rounded-md">
               CORROBORATED
             </span>
           )}
@@ -133,7 +133,7 @@ export function AnomalyCard({
 
       {/* Expected vs Actual Metric Chips */}
       {(item.expectedValue || item.actualValue || item.discrepancy) && (
-        <div className="bg-paper-1 border border-rule p-3 space-y-2 text-xs">
+        <div className="bg-paper-1 border border-rule p-3 space-y-2 text-xs rounded-lg">
           {item.expectedValue && (
             <div className="flex justify-between items-center">
               <span className="text-ink-700 uppercase text-[11px] font-bold tracking-wider">
@@ -178,7 +178,7 @@ export function AnomalyCard({
       {/* Typography / Font Irregularity Chip if detected */}
       {(item.technicalDetails?.font_detected || item.description?.match(/([A-Za-z0-9_-]+)\s+instead/i)) && (
         <div className="mt-2 text-[11px] text-ink-800 font-mono">
-          <span className="bg-purple-500/15 border border-purple-500/30 text-purple-950 px-2 py-0.5 inline-block font-medium">
+          <span className="bg-purple-500/15 border border-purple-500/30 text-purple-950 px-2 py-0.5 inline-block font-medium rounded-md">
             Font: <strong>{item.technicalDetails?.font_detected || item.description?.match(/([A-Za-z0-9_-]+)\s+instead/i)?.[1]}</strong>
             {item.technicalDetails?.expected_font ? ` vs ${item.technicalDetails.expected_font}` : ""}
           </span>
@@ -189,12 +189,12 @@ export function AnomalyCard({
         {/* Anchor Location Display */}
         <div className="flex items-center gap-1.5 flex-wrap">
           {item.technicalDetails?.anchor_type === "DOCUMENT_METADATA" || (!item.pageNumber && !item.technicalDetails?.row_number) ? (
-            <span className="bg-ink-900 text-paper-0 px-2 py-0.5 font-bold text-[11px]">
+            <span className="bg-accent-600 text-paper-0 px-2 py-0.5 font-bold text-[11px] rounded-lg">
               DOC METADATA
             </span>
           ) : (item.technicalDetails?.endpoints && item.technicalDetails.endpoints.length > 0) ? (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px]">
+              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px] rounded-lg">
                 P.{item.technicalDetails.page_start || 1}–{item.pageNumber || 23} SPAN
               </span>
               {item.technicalDetails.endpoints.map((ep: any, epIdx: number) => (
@@ -215,7 +215,7 @@ export function AnomalyCard({
             </div>
           ) : item.technicalDetails?.anchor_type === "MULTI_PAGE_SPAN" ? (
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px]">
+              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px] rounded-lg">
                 P.1–{item.pageNumber || 23} LEDGER
               </span>
               {item.technicalDetails?.anchors?.map((anc: any, aIdx: number) => (
@@ -267,7 +267,7 @@ export function AnomalyCard({
                 onSelect(item.id);
                 if (item.pageNumber) onFocusCanvas?.(item.pageNumber);
               }}
-              className="bg-ink-900 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px]"
+              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
             >
               Page {item.pageNumber}, Row {item.technicalDetails.row_number} ↗
             </button>
@@ -279,7 +279,7 @@ export function AnomalyCard({
                 onSelect(item.id);
                 if (item.pageNumber) onFocusCanvas?.(item.pageNumber);
               }}
-              className="bg-ink-900 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px]"
+              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
             >
               Page {item.pageNumber} Header ↗
             </button>
@@ -291,7 +291,7 @@ export function AnomalyCard({
                 onSelect(item.id);
                 onFocusCanvas?.(item.pageNumber!);
               }}
-              className="bg-ink-900 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px]"
+              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
             >
               Page {item.pageNumber} ↗
             </button>
