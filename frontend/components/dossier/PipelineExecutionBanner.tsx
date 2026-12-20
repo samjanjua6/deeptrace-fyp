@@ -54,7 +54,7 @@ export function PipelineExecutionBanner({
   };
 
   return (
-    <div className="bg-paper-1 border-2 border-forensic-amber/60 p-4 font-mono text-xs space-y-2 shadow-sm">
+    <div className="bg-paper-1 border border-forensic-amber/60 p-4 font-mono text-xs space-y-2 shadow-sm rounded-lg">
       <div className="flex items-center justify-between text-forensic-amber font-bold uppercase tracking-wider">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-forensic-amber animate-ping" />

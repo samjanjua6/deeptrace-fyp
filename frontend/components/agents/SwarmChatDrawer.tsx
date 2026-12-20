@@ -208,13 +208,13 @@ export function SwarmChatDrawer({
 
   const containerClasses =
     mode === "drawer"
-      ? "fixed inset-y-0 right-0 z-50 w-full sm:w-[580px] md:w-[680px] lg:w-[740px] bg-paper-0 border-l border-ink-900 shadow-[-8px_0px_0px_0px_rgba(0,0,0,1)] flex flex-col transition-transform duration-200 ease-in-out"
-      : "w-full border border-ink-900 bg-paper-0 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] flex flex-col";
+      ? "fixed inset-y-0 right-0 z-50 w-full sm:w-[580px] md:w-[680px] lg:w-[740px] bg-paper-0 border-l border-rule-dark shadow-2xl flex flex-col transition-transform duration-200 ease-in-out"
+      : "w-full border border-rule-dark bg-paper-0 shadow-md flex flex-col rounded-lg";
 
   return (
     <div className={containerClasses}>
       {/* Top Banner & Controls */}
-      <div className="flex items-center justify-between px-4 py-3 bg-ink-900 text-paper-0 font-mono text-xs border-b border-ink-900 shrink-0">
+      <div className="flex items-center justify-between px-4 py-3 bg-accent-600 text-paper-0 font-mono text-xs border-b border-accent-600 shrink-0">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-400" />
           <span className="font-bold tracking-wider uppercase text-sm">
@@ -230,7 +230,7 @@ export function SwarmChatDrawer({
             <>
               <button
                 onClick={handleExportTranscript}
-                className="flex items-center gap-1 px-2 py-1 bg-ink-800 hover:bg-ink-700 text-paper-0 border border-ink-700 text-[11px] transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 bg-ink-800 hover:bg-ink-700 text-paper-0 border border-ink-700 text-[11px] transition-colors cursor-pointer rounded-lg"
                 title="Export evidential Q&A transcript"
               >
                 <Download className="w-3 h-3" />
@@ -238,7 +238,7 @@ export function SwarmChatDrawer({
               </button>
               <button
                 onClick={handleClearChat}
-                className="p-1 hover:bg-ink-800 text-paper-2 transition-colors cursor-pointer"
+                className="p-1 hover:bg-accent-700 text-paper-2 transition-colors cursor-pointer"
                 title="Clear current view"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export function SwarmChatDrawer({
           </div>
         ) : messages.length === 0 && !isStreaming ? (
           /* Empty State / Briefing */
-          <div className="border border-rule bg-paper-1 p-6 font-mono text-xs my-auto">
+          <div className="border border-rule bg-paper-1 p-6 font-mono text-xs my-auto rounded-lg shadow-sm">
             <div className="flex items-center gap-2 text-ink-900 font-bold uppercase tracking-wider mb-2">
               <HelpCircle className="w-4 h-4 text-amber-600" />
               <span>FORENSIC SWARM READY FOR INQUIRY</span>
@@ -326,7 +326,7 @@ export function SwarmChatDrawer({
 
         {/* Error notification */}
         {error && (
-          <div className="flex items-start gap-2 p-3 bg-scarlet-50 border border-scarlet-300 text-scarlet-900 font-mono text-xs">
+          <div className="flex items-start gap-2 p-3 bg-scarlet-50 border border-scarlet-300 text-scarlet-900 font-mono text-xs rounded-lg">
             <AlertCircle className="w-4 h-4 text-scarlet-600 shrink-0 mt-0.5" />
             <div>
               <strong className="font-bold uppercase tracking-wider">SWARM CONSULTATION ERROR:</strong>
@@ -350,7 +350,7 @@ export function SwarmChatDrawer({
       )}
 
       {/* Input Form Footer */}
-      <div className="p-3 bg-paper-1 border-t border-ink-900 shrink-0">
+      <div className="p-3 bg-paper-1 border-t border-rule-dark shrink-0">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -371,19 +371,19 @@ export function SwarmChatDrawer({
               onKeyDown={handleKeyDown}
               disabled={isStreaming}
               placeholder="Ask a forensic question in English or Urdu... (Enter to send, Shift+Enter for newline)"
-              className="w-full p-2.5 bg-paper-0 border border-ink-900 text-ink-900 placeholder:text-ink-500 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-ink-900 resize-none rounded-none"
+              className="w-full p-2.5 bg-paper-0 border border-rule-dark text-ink-900 placeholder:text-ink-500 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-accent-500/40 resize-none rounded-none"
             />
           </div>
 
           <div className="flex items-center justify-between font-mono text-[11px] text-ink-600">
             <span className="hidden sm:inline">
-              Press <kbd className="px-1 py-0.5 bg-paper-2 border border-rule text-ink-800">Enter</kbd> to submit
+              Press <kbd className="px-1 py-0.5 bg-paper-2 border border-rule text-ink-800 rounded-md">Enter</kbd> to submit
             </span>
 
             <button
               type="submit"
               disabled={!inputQuery.trim() || isStreaming}
-              className="flex items-center gap-1.5 px-4 py-2 bg-ink-900 hover:bg-ink-800 text-paper-0 font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+              className="flex items-center gap-1.5 px-4 py-2 bg-accent-600 hover:bg-accent-700 text-paper-0 font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer shadow-md rounded-lg"
             >
               {isStreaming ? (
                 <>

@@ -169,9 +169,9 @@ export default function UsersAdministrationPage() {
   if (!isAuthenticated || !isAdmin) {
     return (
       <div className="max-w-3xl mx-auto py-16 px-6 font-mono">
-        <div className="bg-paper-0 border-2 border-rose-900 shadow-2xl p-8">
+        <div className="bg-paper-0 border border-rose-900 shadow-2xl p-8 rounded-lg">
           <div className="flex items-center gap-3 border-b-2 border-rose-900 pb-4 mb-6">
-            <div className="p-2.5 bg-rose-100 border border-rose-900 text-rose-900">
+            <div className="p-2.5 bg-rose-100 border border-rose-900 text-rose-900 rounded-lg">
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
@@ -197,7 +197,7 @@ export default function UsersAdministrationPage() {
               assigned clearance{" "}
               <span className="font-bold text-rose-900">[{user?.role || "UNAUTHORIZED"}]</span>.
             </p>
-            <div className="p-3 bg-paper-2 border border-ink-900/30 text-[11px] text-ink-600">
+            <div className="p-3 bg-paper-2 border border-ink-900/30 text-[11px] text-ink-600 rounded-lg">
               Under SBP Cybersecurity Guidelines (BPRD/2020), unauthorized attempts to alter user roles,
               unlock accounts, or inspect personnel rosters are recorded in the immutable compliance audit trail.
             </div>
@@ -206,7 +206,7 @@ export default function UsersAdministrationPage() {
           <div className="flex items-center gap-4 pt-4 border-t border-ink-900/20">
             <Link
               href="/investigations"
-              className="px-4 py-2 bg-ink-900 text-paper-0 hover:bg-ink-800 text-xs uppercase font-bold tracking-wider transition-colors inline-flex items-center gap-2"
+              className="px-4 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 text-xs uppercase font-bold tracking-wider transition-colors inline-flex items-center gap-2 rounded-lg"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Return to Forensic Dockets</span>
@@ -221,7 +221,7 @@ export default function UsersAdministrationPage() {
   return (
     <div className="max-w-7xl mx-auto py-8 px-6 font-mono space-y-6">
       {/* Page Header */}
-      <div className="border-b-2 border-ink-900 pb-6">
+      <div className="border-b border-rule pb-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-ink-500 mb-1">
@@ -245,7 +245,7 @@ export default function UsersAdministrationPage() {
             <button
               type="button"
               onClick={() => setMatrixModalOpen(true)}
-              className="px-3 py-2 border border-ink-900/40 bg-paper-1 hover:bg-paper-2 text-ink-800 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 cursor-pointer"
+              className="px-3 py-2 border border-ink-900/40 bg-paper-1 hover:bg-paper-2 text-ink-800 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 cursor-pointer rounded-lg"
             >
               <Scale className="w-4 h-4 text-ink-700" />
               <span>Clearance Matrix</span>
@@ -255,7 +255,7 @@ export default function UsersAdministrationPage() {
               type="button"
               onClick={fetchRoster}
               disabled={loading}
-              className="p-2 border border-ink-900/40 hover:border-ink-900 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer"
+              className="p-2 border border-ink-900/40 hover:border-accent-400 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-lg"
               title="Refresh Member Roster"
             >
               <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
@@ -264,7 +264,7 @@ export default function UsersAdministrationPage() {
             <button
               type="button"
               onClick={() => setInviteModalOpen(true)}
-              className="px-4 py-2 bg-ink-900 hover:bg-black text-paper-0 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 border border-ink-900 cursor-pointer shadow-sm"
+              className="px-4 py-2 bg-accent-600 hover:bg-accent-700 text-paper-0 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 border border-accent-600 cursor-pointer shadow-sm rounded-lg"
             >
               <UserPlus className="w-4 h-4" />
               <span>Onboard Personnel</span>
@@ -275,7 +275,7 @@ export default function UsersAdministrationPage() {
 
       {/* Action Notice Alert */}
       {actionNotice && (
-        <div className="p-4 bg-emerald-50 border-2 border-emerald-600 text-emerald-950 text-xs flex items-center justify-between shadow-sm">
+        <div className="p-4 bg-emerald-50 border border-emerald-600 text-emerald-950 text-xs flex items-center justify-between shadow-sm rounded-lg">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             <span>{actionNotice}</span>
@@ -292,7 +292,7 @@ export default function UsersAdministrationPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="p-4 bg-rose-50 border-2 border-rose-600 text-rose-950 text-xs flex items-center justify-between shadow-sm">
+        <div className="p-4 bg-rose-50 border border-rose-600 text-rose-950 text-xs flex items-center justify-between shadow-sm rounded-lg">
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 text-rose-700 shrink-0" />
             <span>{error}</span>
@@ -310,7 +310,7 @@ export default function UsersAdministrationPage() {
       {/* Institutional Metric Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Members */}
-        <div className="p-4 bg-paper-0 border-2 border-ink-900 shadow-sm">
+        <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
           <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
             Total Personnel Roster
           </span>
@@ -328,7 +328,7 @@ export default function UsersAdministrationPage() {
         </div>
 
         {/* Active Analysts */}
-        <div className="p-4 bg-paper-0 border-2 border-ink-900 shadow-sm">
+        <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
           <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
             Operational Analysts
           </span>
@@ -346,7 +346,7 @@ export default function UsersAdministrationPage() {
         </div>
 
         {/* Administrators */}
-        <div className="p-4 bg-paper-0 border-2 border-ink-900 shadow-sm">
+        <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
           <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
             Institutional Administrators
           </span>
@@ -364,7 +364,7 @@ export default function UsersAdministrationPage() {
         </div>
 
         {/* 2FA Compliance Rate */}
-        <div className="p-4 bg-paper-0 border-2 border-ink-900 shadow-sm">
+        <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
           <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
             2FA Security Compliance
           </span>
@@ -403,9 +403,9 @@ export default function UsersAdministrationPage() {
               onClick={() => setActiveTab(tab.id as FilterTab)}
               className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer border ${
                 activeTab === tab.id
-                  ? "bg-ink-900 text-paper-0 border-ink-900"
+                  ? "bg-accent-600 text-paper-0 border-accent-600"
                   : "bg-paper-0 text-ink-700 border-ink-900/20 hover:border-ink-900/60"
-              }`}
+              } rounded-lg`}
             >
               {tab.label}
             </button>
@@ -420,7 +420,7 @@ export default function UsersAdministrationPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by name, email, or role..."
-            className="w-full pl-9 pr-8 py-1.5 bg-paper-0 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-ink-900 text-xs placeholder:text-ink-400 font-mono"
+            className="w-full pl-9 pr-8 py-1.5 bg-paper-0 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 font-mono rounded-lg"
           />
           {searchQuery && (
             <button
@@ -435,11 +435,11 @@ export default function UsersAdministrationPage() {
       </div>
 
       {/* Personnel Roster Table */}
-      <div className="bg-paper-0 border-2 border-ink-900 shadow-sm overflow-hidden">
+      <div className="bg-paper-0 border border-rule-dark shadow-sm overflow-hidden rounded-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse font-mono">
             <thead>
-              <tr className="bg-ink-900 text-paper-0 border-b border-ink-900">
+              <tr className="bg-paper-1 text-ink-500 border-b border-rule">
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[28%]">
                   Personnel Identity
                 </th>
@@ -490,7 +490,7 @@ export default function UsersAdministrationPage() {
                       {/* Personnel Identity */}
                       <td className="p-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-ink-900 text-paper-0 flex items-center justify-center font-bold text-xs shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-accent-100 text-accent-700 flex items-center justify-center font-bold text-xs shrink-0">
                             {initials}
                           </div>
                           <div className="min-w-0">
@@ -499,7 +499,7 @@ export default function UsersAdministrationPage() {
                                 {member.first_name} {member.last_name}
                               </span>
                               {isSelf && (
-                                <span className="px-1.5 py-0.2 bg-paper-2 border border-ink-900/30 text-[9px] uppercase font-bold text-ink-700">
+                                <span className="px-1.5 py-0.2 bg-paper-2 border border-ink-900/30 text-[9px] uppercase font-bold text-ink-700 rounded-md">
                                   You
                                 </span>
                               )}
@@ -517,13 +517,13 @@ export default function UsersAdministrationPage() {
                           <span
                             className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
                               member.role === "OWNER"
-                                ? "bg-ink-900 text-paper-0 border-ink-900"
+                                ? "bg-accent-600 text-paper-0 border-accent-600"
                                 : member.role === "ADMIN"
                                 ? "bg-ink-800 text-paper-0 border-ink-800"
                                 : member.role === "ANALYST"
                                 ? "bg-paper-1 text-ink-900 border-ink-900/40"
                                 : "bg-paper-2 text-ink-600 border-ink-900/20"
-                            }`}
+                            } rounded-md`}
                           >
                             {member.role}
                           </span>
@@ -613,7 +613,7 @@ export default function UsersAdministrationPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedMemberForRole(member)}
-                            className="px-2 py-1 border border-ink-900/30 bg-paper-1 hover:bg-paper-2 text-ink-800 text-[10px] uppercase font-bold transition-colors cursor-pointer"
+                            className="px-2 py-1 border border-ink-900/30 bg-paper-1 hover:bg-paper-2 text-ink-800 text-[10px] uppercase font-bold transition-colors cursor-pointer rounded-md"
                             title="Modify Clearance Role"
                           >
                             Role
@@ -629,7 +629,7 @@ export default function UsersAdministrationPage() {
                                   user: member,
                                 })
                               }
-                              className="px-2 py-1 bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                              className="px-2 py-1 bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
                               title="Unlock account login"
                             >
                               <Unlock className="w-3 h-3" />
@@ -647,7 +647,7 @@ export default function UsersAdministrationPage() {
                                   user: member,
                                 })
                               }
-                              className="px-2 py-1 border border-ink-900/20 bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-rose-800 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                              className="px-2 py-1 border border-ink-900/20 bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-rose-800 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
                               title="Reset Two-Factor Authentication"
                             >
                               <KeyRound className="w-3 h-3" />
@@ -670,7 +670,7 @@ export default function UsersAdministrationPage() {
                                 member.is_active
                                   ? "border-rose-300 text-rose-800 hover:bg-rose-50"
                                   : "border-emerald-300 text-emerald-800 hover:bg-emerald-50"
-                              }`}
+                              } rounded-md`}
                               title={member.is_active ? "Suspend access" : "Reactivate access"}
                             >
                               {member.is_active ? "Suspend" : "Activate"}
@@ -689,10 +689,10 @@ export default function UsersAdministrationPage() {
 
       {/* Confirmation Action Dialog Modal */}
       {confirmAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono">
-          <div className="w-full max-w-lg bg-paper-0 border-2 border-ink-900 shadow-2xl p-6 relative">
-            <div className="flex items-center gap-3 border-b-2 border-ink-900 pb-4 mb-4">
-              <div className="p-2 bg-ink-900 text-paper-0">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono">
+          <div className="w-full max-w-lg bg-paper-0 border border-rule-dark shadow-2xl p-6 relative rounded-lg">
+            <div className="flex items-center gap-3 border-b border-rule pb-4 mb-4">
+              <div className="p-2 bg-accent-600 text-paper-0 rounded-lg">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
@@ -721,27 +721,27 @@ export default function UsersAdministrationPage() {
               </p>
 
               {confirmAction.type === "status" && !confirmAction.nextStatus && (
-                <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs">
+                <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs rounded-lg">
                   Suspending this clearance will immediately revoke the user's active sessions and prevent
                   any forensic docket access. This action will be audited under SBP compliance guidelines.
                 </div>
               )}
 
               {confirmAction.type === "status" && confirmAction.nextStatus && (
-                <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs">
+                <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs rounded-lg">
                   Reactivating this clearance restores platform access with the user's existing permissions.
                 </div>
               )}
 
               {confirmAction.type === "unlock" && (
-                <div className="p-3 bg-paper-1 border border-ink-900/30 text-ink-800 text-xs">
+                <div className="p-3 bg-paper-1 border border-ink-900/30 text-ink-800 text-xs rounded-lg">
                   This action clears the failed login attempt counter and unlocks the account immediately,
                   allowing the user to authenticate again.
                 </div>
               )}
 
               {confirmAction.type === "reset_mfa" && (
-                <div className="p-3 bg-amber-50 border border-amber-300 text-amber-950 text-xs">
+                <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-xs rounded-lg">
                   This action disarms the current TOTP secret key for this personnel member. The member will be
                   required to configure a new authenticator app upon next sign-in.
                 </div>
@@ -753,7 +753,7 @@ export default function UsersAdministrationPage() {
                 type="button"
                 onClick={() => setConfirmAction(null)}
                 disabled={actionLoading}
-                className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+                className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer rounded-lg"
               >
                 Cancel
               </button>
@@ -761,7 +761,7 @@ export default function UsersAdministrationPage() {
                 type="button"
                 onClick={handleExecuteConfirmedAction}
                 disabled={actionLoading}
-                className="px-5 py-2 bg-ink-900 text-paper-0 hover:bg-ink-800 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 rounded-lg"
               >
                 {actionLoading ? (
                   <>

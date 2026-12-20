@@ -24,7 +24,7 @@ const ROLE_DEFINITIONS: {
   {
     role: "OWNER",
     title: "Institutional Sovereign (Owner)",
-    badge: "bg-ink-900 text-paper-0",
+    badge: "bg-accent-600 text-paper-0",
     description:
       "Full sovereign governance: Subscription & quota management, organization lifecycle, and clearance delegation.",
   },
@@ -38,14 +38,14 @@ const ROLE_DEFINITIONS: {
   {
     role: "ANALYST",
     title: "Forensic Investigator (Analyst)",
-    badge: "bg-ink-100 text-ink-900 border border-ink-900/30",
+    badge: "bg-ink-100 text-ink-900 border border-ink-900/30 rounded-lg",
     description:
       "Document processing: Pipeline execution, evidence item inspection, and supervised risk score overrides.",
   },
   {
     role: "VIEWER",
     title: "Auditor / Compliance Observer (Viewer)",
-    badge: "bg-paper-2 text-ink-600 border border-ink-900/20",
+    badge: "bg-paper-2 text-ink-600 border border-ink-900/20 rounded-lg",
     description:
       "Read-only visibility: Forensic docket inspection, chain-of-custody verification, and report exports.",
   },
@@ -113,11 +113,11 @@ export function ChangeRoleModal({
       role="dialog"
       aria-modal="true"
       aria-label="Modify Clearance Level"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 font-mono"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-paper-0 border-2 border-ink-900 shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-xl bg-paper-0 border border-rule-dark shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -132,8 +132,8 @@ export function ChangeRoleModal({
         </button>
 
         {/* Modal Header */}
-        <div className="flex items-center gap-3 border-b-2 border-ink-900 pb-4 mb-5">
-          <div className="p-2.5 bg-ink-900 text-paper-0">
+        <div className="flex items-center gap-3 border-b border-rule pb-4 mb-5">
+          <div className="p-2.5 bg-accent-600 text-paper-0 rounded-lg">
             <Shield className="w-5 h-5" />
           </div>
           <div>
@@ -147,7 +147,7 @@ export function ChangeRoleModal({
         </div>
 
         {/* Target Member Banner */}
-        <div className="p-3 bg-paper-1 border border-ink-900/30 mb-4 flex items-center justify-between">
+        <div className="p-3 bg-paper-1 border border-ink-900/30 mb-4 flex items-center justify-between rounded-lg">
           <div>
             <span className="text-[10px] uppercase font-bold text-ink-500 block">Personnel</span>
             <span className="font-bold text-sm text-ink-900">
@@ -157,21 +157,21 @@ export function ChangeRoleModal({
           </div>
           <div className="text-right">
             <span className="text-[10px] uppercase font-bold text-ink-500 block">Current Clearance</span>
-            <span className="inline-block px-2 py-0.5 bg-ink-900 text-paper-0 text-[10px] font-bold uppercase tracking-wider">
+            <span className="inline-block px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] font-bold uppercase tracking-wider rounded-lg">
               {member.role}
             </span>
           </div>
         </div>
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center gap-2 mb-4">
+          <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center gap-2 mb-4 rounded-lg">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
             <span>{error}</span>
           </div>
         )}
 
         {isDemotingOwner && (
-          <div className="p-3 bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2 mb-4">
+          <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2 mb-4 rounded-lg">
             <ShieldAlert className="w-4 h-4 shrink-0 text-amber-800 mt-0.5" />
             <div>
               <span className="font-bold uppercase tracking-wider block mb-0.5">Sole Owner Protection</span>
@@ -183,7 +183,7 @@ export function ChangeRoleModal({
         )}
 
         {isSelf && (
-          <div className="p-3 bg-paper-2 border border-ink-900/40 text-ink-800 text-xs flex items-start gap-2 mb-4">
+          <div className="p-3 bg-paper-2 border border-ink-900/40 text-ink-800 text-xs flex items-start gap-2 mb-4 rounded-lg">
             <AlertCircle className="w-4 h-4 shrink-0 text-ink-800 mt-0.5" />
             <div>
               <span className="font-bold uppercase tracking-wider block mb-0.5">Self-Modification Notice</span>
@@ -210,9 +210,9 @@ export function ChangeRoleModal({
                     key={def.role}
                     className={`block p-3 border cursor-pointer transition-colors ${
                       isSelected
-                        ? "border-ink-900 bg-paper-2"
+                        ? "border-accent-600 bg-paper-2"
                         : "border-ink-900/20 bg-paper-1 hover:border-ink-900/40"
-                    }`}
+                    } rounded-lg`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
@@ -229,7 +229,7 @@ export function ChangeRoleModal({
                         </span>
                       </div>
                       {isCurrent && (
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 bg-paper-0 px-2 py-0.5 border border-ink-900/20">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 bg-paper-0 px-2 py-0.5 border border-ink-900/20 rounded-md">
                           Current
                         </span>
                       )}
@@ -247,14 +247,14 @@ export function ChangeRoleModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer"
+              className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || isUnchanged}
-              className="px-5 py-2 bg-ink-900 text-paper-0 hover:bg-ink-800 font-bold uppercase tracking-wider text-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 rounded-lg"
             >
               {loading ? (
                 <>

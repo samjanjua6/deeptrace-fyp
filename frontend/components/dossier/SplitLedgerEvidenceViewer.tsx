@@ -193,21 +193,21 @@ export function SplitLedgerEvidenceViewer({
           </div>
           <div className="flex items-center gap-2">
             {displayRows.length === 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-paper-2 border border-rule text-ink-500 text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-paper-2 border border-rule text-ink-500 text-[10px] font-bold uppercase tracking-wider rounded-md">
                 No Transactions
               </span>
             ) : isReconciled ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-green/10 border border-forensic-green/30 text-forensic-green text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-green/10 border border-forensic-green/30 text-forensic-green text-[10px] font-bold uppercase tracking-wider rounded-md">
                 <CheckCircle2 className="w-3 h-3" />
                 Continuity Reconciled
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-red text-white text-[10px] font-bold uppercase tracking-wider animate-pulse">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-red text-white text-[10px] font-bold uppercase tracking-wider animate-pulse rounded-lg">
                 <AlertTriangle className="w-3 h-3" />
                 {inconsistentCount} Inconsistent Row{inconsistentCount === 1 ? "" : "s"}
               </span>
             )}
-            <span className="text-[10px] text-ink-500 border border-rule px-1.5 py-0.5 bg-paper-0">
+            <span className="text-[10px] text-ink-500 border border-rule px-1.5 py-0.5 bg-paper-0 rounded-md">
               {displayRows.length} Total Rows
             </span>
           </div>
@@ -215,21 +215,21 @@ export function SplitLedgerEvidenceViewer({
 
         {/* Financial Continuity Metrics Pill Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
-          <div className="bg-paper-0 p-2 border border-rule">
+          <div className="bg-paper-0 p-2 border border-rule rounded-lg">
             <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Stated Opening</span>
             <span className="font-bold text-ink-900 tabular-nums text-xs">
               {statedOpening !== undefined && statedOpening !== null ? formatPKR(statedOpening) : "—"}
             </span>
           </div>
 
-          <div className="bg-paper-0 p-2 border border-rule">
+          <div className="bg-paper-0 p-2 border border-rule rounded-lg">
             <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Stated Closing</span>
             <span className="font-bold text-ink-900 tabular-nums text-xs">
               {statedClosing !== undefined && statedClosing !== null ? formatPKR(statedClosing) : "—"}
             </span>
           </div>
 
-          <div className="bg-paper-0 p-2 border border-rule">
+          <div className="bg-paper-0 p-2 border border-rule rounded-lg">
             <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Calculated Running</span>
             <span
               className={`font-bold tabular-nums text-xs ${
@@ -245,7 +245,7 @@ export function SplitLedgerEvidenceViewer({
               closingDiscrepancy
                 ? "bg-rose-100 border-rose-700/70 text-rose-950 font-bold"
                 : "bg-emerald-50 border-emerald-700/60 text-emerald-950 font-bold"
-            }`}
+            } rounded-lg`}
           >
             <span className="block uppercase text-[11px] font-bold tracking-wider">Discrepancy</span>
             <span className="font-bold tabular-nums text-xs">
@@ -266,9 +266,9 @@ export function SplitLedgerEvidenceViewer({
             onClick={() => setFilterMode("ALL")}
             className={`px-2 py-1 text-[10px] uppercase font-bold border transition-colors cursor-pointer ${
               filterMode === "ALL"
-                ? "bg-ink-900 text-paper-0 border-ink-900"
+                ? "bg-accent-600 text-paper-0 border-accent-600"
                 : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-            }`}
+            } rounded-md`}
           >
             All Rows ({displayRows.length})
           </button>
@@ -281,7 +281,7 @@ export function SplitLedgerEvidenceViewer({
                 : inconsistentCount > 0
                 ? "bg-forensic-red/10 text-forensic-red border-forensic-red/40 hover:bg-forensic-red/20"
                 : "bg-paper-1 text-ink-400 border-rule opacity-60"
-            }`}
+            } rounded-md`}
           >
             <AlertTriangle className="w-3 h-3" />
             Inconsistent ({inconsistentCount})
@@ -291,7 +291,7 @@ export function SplitLedgerEvidenceViewer({
             <select
               value={pageFilter}
               onChange={(e) => setPageFilter(e.target.value === "ALL" ? "ALL" : Number(e.target.value))}
-              className="px-2 py-1 text-[10px] uppercase font-mono border border-rule bg-paper-1 text-ink-800 cursor-pointer"
+              className="px-2 py-1 text-[10px] uppercase font-mono border border-rule bg-paper-1 text-ink-800 cursor-pointer rounded-md"
             >
               <option value="ALL">All Pages</option>
               {availablePages.map((p) => (
@@ -311,7 +311,7 @@ export function SplitLedgerEvidenceViewer({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search description or PKR..."
-            className="pl-7 pr-2 py-1 text-[10px] font-mono border border-rule bg-paper-1 text-ink-900 placeholder:text-ink-400 w-36 sm:w-48 focus:outline-none focus:border-ink-900"
+            className="pl-7 pr-2 py-1 text-[10px] font-mono border border-rule bg-paper-1 text-ink-900 placeholder:text-ink-400 w-36 sm:w-48 focus:outline-none focus:border-accent-500 rounded-md"
           />
         </div>
       </div>
@@ -362,7 +362,7 @@ export function SplitLedgerEvidenceViewer({
                     onClick={() => handleRowClick(r)}
                     className={`transition-colors cursor-pointer group select-none ${
                       isSelected
-                        ? "bg-paper-2 ring-1 ring-ink-900 font-semibold"
+                        ? "bg-paper-2 ring-1 ring-accent-500 font-semibold"
                         : r.isTampered
                         ? "bg-forensic-red/10 hover:bg-forensic-red/15 text-forensic-red font-semibold border-l-4 border-forensic-red"
                         : "hover:bg-paper-1 text-ink-800"
@@ -376,7 +376,7 @@ export function SplitLedgerEvidenceViewer({
                       <div className="flex items-center gap-1.5">
                         {r.pageNumber && (
                           <span
-                            className="text-[11px] font-mono text-ink-800 font-bold border border-rule px-1.5 py-0.2 bg-paper-1 flex-shrink-0"
+                            className="text-[11px] font-mono text-ink-800 font-bold border border-rule px-1.5 py-0.2 bg-paper-1 flex-shrink-0 rounded-md"
                             title={`Statement Page ${r.pageNumber}`}
                           >
                             P.{r.pageNumber}
@@ -390,7 +390,7 @@ export function SplitLedgerEvidenceViewer({
                       <div className="flex items-center gap-1.5 truncate">
                         <span className="truncate">{r.particulars}</span>
                         {r.rowType && r.rowType !== "TRANSACTION" && (
-                          <span className="text-[11px] font-bold tracking-wider uppercase px-1.5 py-0.2 border border-rule text-ink-800 bg-paper-2 flex-shrink-0">
+                          <span className="text-[11px] font-bold tracking-wider uppercase px-1.5 py-0.2 border border-rule text-ink-800 bg-paper-2 flex-shrink-0 rounded-md">
                             {r.rowType.replace(/_/g, " ")}
                           </span>
                         )}
@@ -413,7 +413,7 @@ export function SplitLedgerEvidenceViewer({
 
                     <td className="py-2 px-2 text-center">
                       {r.isTampered ? (
-                        <span className="inline-block bg-forensic-red text-white text-[11px] px-2 py-0.5 uppercase tracking-wider font-bold shadow-xs">
+                        <span className="inline-block bg-forensic-red text-white text-[11px] px-2 py-0.5 uppercase tracking-wider font-bold shadow-xs rounded-lg">
                           MISMATCH
                         </span>
                       ) : (
@@ -441,7 +441,7 @@ export function SplitLedgerEvidenceViewer({
                 ROW #{selectedIndex !== null ? selectedIndex + 1 : 1} FORENSIC INSPECTOR
               </span>
               {selectedRow.isTampered ? (
-                <span className="bg-forensic-red text-white text-[11px] font-bold px-2 py-0.5 uppercase">
+                <span className="bg-forensic-red text-white text-[11px] font-bold px-2 py-0.5 uppercase rounded-lg">
                   UNRECONCILED DISCREPANCY
                 </span>
               ) : (
@@ -454,7 +454,7 @@ export function SplitLedgerEvidenceViewer({
             {selectedRow.pageNumber && (
               <button
                 onClick={() => onFocusCanvas?.(selectedRow.pageNumber!)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-ink-900 text-paper-0 text-[10px] font-bold uppercase hover:bg-ink-700 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] font-bold uppercase hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
               >
                 <Crosshair className="w-3 h-3" />
                 Focus Canvas (Page {selectedRow.pageNumber})
@@ -469,7 +469,7 @@ export function SplitLedgerEvidenceViewer({
                 selectedRow.isTampered
                   ? "bg-forensic-red/5 border-forensic-red/40"
                   : "bg-paper-0 border-rule"
-              }`}
+              } rounded-lg`}
             >
               <div className="flex items-center gap-1.5 font-bold uppercase text-[10px]">
                 <Calculator
@@ -513,7 +513,7 @@ export function SplitLedgerEvidenceViewer({
                 selectedRowTypography || selectedRow.isTampered
                   ? "bg-forensic-amber/10 border-forensic-amber/40"
                   : "bg-paper-0 border-rule"
-              }`}
+              } rounded-lg`}
             >
               <div className="flex items-center gap-1.5 font-bold uppercase text-[10px]">
                 <Type className="w-3.5 h-3.5 text-forensic-amber" />

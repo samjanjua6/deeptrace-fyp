@@ -38,7 +38,7 @@ export function RiskGaugeBlock({
       case "HIGH":
         return "text-forensic-amber border-forensic-amber bg-forensic-amber/10";
       case "MEDIUM":
-        return "text-amber-700 border-amber-600 bg-amber-50";
+        return "text-amber-700 border-amber-600 bg-accent-50";
       default:
         return "text-forensic-green border-forensic-green bg-forensic-green/10";
     }
@@ -50,7 +50,7 @@ export function RiskGaugeBlock({
       case "VERIFIED_AUTHENTIC":
         return "text-forensic-green border-forensic-green bg-forensic-green/10";
       case "SUSPECT_DOCUMENT":
-        return "text-amber-700 border-amber-600 bg-amber-50";
+        return "text-amber-700 border-amber-600 bg-accent-50";
       case "FORGERY_DETECTED":
       default:
         return "text-forensic-red border-forensic-red bg-forensic-red/10";
@@ -65,7 +65,7 @@ export function RiskGaugeBlock({
       case "MONITORED":
         return "text-blue-700 border-blue-600 bg-blue-50";
       case "HIGH_AML_RISK":
-        return "text-amber-700 border-amber-600 bg-amber-50";
+        return "text-amber-700 border-amber-600 bg-accent-50";
       case "CRITICAL_PROSCRIBED":
       default:
         return "text-forensic-red border-forensic-red bg-forensic-red/10";
@@ -73,7 +73,7 @@ export function RiskGaugeBlock({
   };
 
   return (
-    <div className="bg-paper-0 border border-rule p-5 select-none space-y-4">
+    <div className="bg-paper-0 border border-rule p-5 select-none space-y-4 rounded-lg shadow-sm">
       {/* Top Section: Composite Decision Radar & Regulatory Directive */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-rule">
         <div>
@@ -88,7 +88,7 @@ export function RiskGaugeBlock({
             <span
               className={`font-mono text-xs font-bold px-2.5 py-1 border uppercase tracking-wider ${getTierColor(
                 displayTier
-              )}`}
+              )} rounded-lg`}
             >
               {isCalculating ? "● PROCESSING" : `${displayTier} RISK`}
             </span>
@@ -104,7 +104,7 @@ export function RiskGaugeBlock({
           {onOpenOverride && (
             <button
               onClick={onOpenOverride}
-              className="px-3 py-1.5 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors"
+              className="px-3 py-1.5 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors rounded-lg"
             >
               {isOverridden ? "Edit Adjudication" : "Override Score"}
             </button>
@@ -114,7 +114,7 @@ export function RiskGaugeBlock({
 
       {/* Audited Human Override Banner */}
       {isOverridden && !isCalculating && (
-        <div className="bg-amber-500/10 border border-amber-500/30 p-3 text-xs font-mono space-y-1.5">
+        <div className="bg-amber-500/10 border border-amber-500/30 p-3 text-xs font-mono space-y-1.5 rounded-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold text-amber-900 flex items-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full bg-amber-500" />
@@ -139,7 +139,7 @@ export function RiskGaugeBlock({
       {/* Dual Decoupled Forensic Meters (Side-by-Side) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Radar 1: Document Authenticity */}
-        <div className="border border-rule bg-paper-1/60 p-4 space-y-3">
+        <div className="border border-rule bg-paper-1/60 p-4 space-y-3 rounded-lg">
           <div className="flex items-start justify-between">
             <div>
               <span className="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-ink-700 block">
@@ -152,7 +152,7 @@ export function RiskGaugeBlock({
             <span
               className={`font-mono text-xs font-bold px-2.5 py-1 border uppercase tracking-wider ${getAuthBadge(
                 authTier
-              )}`}
+              )} rounded-lg`}
             >
               {authTier.replace(/_/g, " ")}
             </span>
@@ -176,7 +176,7 @@ export function RiskGaugeBlock({
 
           {/* Authenticity Progress Bar */}
           <div className="w-full">
-            <div className="h-2 w-full bg-paper-2 border border-rule overflow-hidden">
+            <div className="h-2 w-full bg-paper-2 border border-rule overflow-hidden rounded-lg">
               <div
                 style={{ width: `${Math.min(100, Math.max(0, authScore))}%` }}
                 className={`h-full transition-all duration-300 ${
@@ -201,7 +201,7 @@ export function RiskGaugeBlock({
         </div>
 
         {/* Radar 2: Transaction & AML Risk */}
-        <div className="border border-rule bg-paper-1/60 p-4 space-y-3">
+        <div className="border border-rule bg-paper-1/60 p-4 space-y-3 rounded-lg">
           <div className="flex items-start justify-between">
             <div>
               <span className="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-ink-700 block">
@@ -214,7 +214,7 @@ export function RiskGaugeBlock({
             <span
               className={`font-mono text-xs font-bold px-2.5 py-1 border uppercase tracking-wider ${getTxnBadge(
                 txnTier
-              )}`}
+              )} rounded-lg`}
             >
               {txnTier.replace(/_/g, " ")}
             </span>
@@ -238,7 +238,7 @@ export function RiskGaugeBlock({
 
           {/* Transaction Risk Progress Bar */}
           <div className="w-full">
-            <div className="h-2 w-full bg-paper-2 border border-rule overflow-hidden">
+            <div className="h-2 w-full bg-paper-2 border border-rule overflow-hidden rounded-lg">
               <div
                 style={{ width: `${Math.min(100, Math.max(0, txnScore))}%` }}
                 className={`h-full transition-all duration-300 ${

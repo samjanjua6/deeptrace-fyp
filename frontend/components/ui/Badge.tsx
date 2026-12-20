@@ -21,13 +21,13 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variantStyles: Record<NonNullable<BadgeProps["variant"]>, string> = {
-    critical: "border-rose-700/80 bg-rose-100 text-rose-950 border",
-    high: "border-amber-700/80 bg-amber-100 text-amber-950 border",
-    low: "border-emerald-700/80 bg-emerald-100 text-emerald-950 border",
-    neutral: "border-rule-dark bg-paper-1 text-ink-900 border",
-    outline: "border-ink-900 text-ink-900 bg-transparent border",
-    inverse: "bg-ink-900 text-paper-0 border border-ink-900",
-    amber: "bg-amber-100 text-amber-950 border border-amber-600",
+    critical: "border-rose-700/80 bg-rose-100 text-rose-950 border rounded-lg",
+    high: "border-amber-700/80 bg-amber-100 text-amber-950 border rounded-lg",
+    low: "border-emerald-700/80 bg-emerald-100 text-emerald-950 border rounded-lg",
+    neutral: "border-rule-dark bg-paper-1 text-ink-900 border rounded-lg",
+    outline: "border-rule-dark text-ink-900 bg-transparent border rounded-lg",
+    inverse: "bg-accent-600 text-paper-0 border border-accent-600 rounded-lg",
+    amber: "bg-amber-100 text-amber-950 border border-amber-600 rounded-lg",
   };
 
   const sizeStyles: Record<NonNullable<BadgeProps["size"]>, string> = {

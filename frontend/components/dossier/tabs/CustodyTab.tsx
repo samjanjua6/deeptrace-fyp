@@ -14,7 +14,7 @@ export function CustodyTab({
   onDownloadRfcToken,
 }: CustodyTabProps) {
   return (
-    <div className="bg-paper-0 border border-rule p-4 font-mono text-xs space-y-3">
+    <div className="bg-paper-0 border border-rule p-4 font-mono text-xs space-y-3 rounded-lg">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
         <span className="font-bold text-ink-900 uppercase tracking-wider block text-[11px]">
           PECA 2016 §33/§34 & ETO 2002 CRYPTOGRAPHIC CUSTODY TRAIL
@@ -32,7 +32,7 @@ export function CustodyTab({
             return (
               <div
                 key={evt.id}
-                className="bg-paper-1 p-3 border border-rule flex flex-col gap-2 text-xs"
+                className="bg-paper-1 p-3 border border-rule flex flex-col gap-2 text-xs rounded-lg"
               >
                 <div className="flex flex-wrap justify-between items-start gap-2">
                   <div>
@@ -41,7 +41,7 @@ export function CustodyTab({
                         {evt.eventType}
                       </span>
                       {rfc?.status === "SEALED" && (
-                        <span className="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-950 border border-emerald-700/80">
+                        <span className="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-950 border border-emerald-700/80 rounded-md">
                           RFC 3161 TSA SEALED
                         </span>
                       )}
@@ -61,7 +61,7 @@ export function CustodyTab({
 
                 {/* RFC 3161 Timestamp Token Details */}
                 {rfc && rfc.status === "SEALED" && (
-                  <div className="bg-paper-0 p-2.5 border border-rule/60 text-[11px] space-y-1.5 mt-1">
+                  <div className="bg-paper-0 p-2.5 border border-rule/60 text-[11px] space-y-1.5 mt-1 rounded-lg">
                     <div className="flex flex-wrap justify-between items-center text-ink-800">
                       <span>
                         <strong className="text-ink-900">TSA Authority:</strong>{" "}
@@ -96,7 +96,7 @@ export function CustodyTab({
                       </span>
                       <button
                         onClick={() => onDownloadRfcToken(evt.id)}
-                        className="px-2.5 py-1 text-[11px] font-mono font-bold uppercase bg-paper-2 hover:bg-ink-900 hover:text-paper-0 border border-rule transition-colors cursor-pointer"
+                        className="px-2.5 py-1 text-[11px] font-mono font-bold uppercase bg-paper-2 hover:bg-ink-900 hover:text-paper-0 border border-rule transition-colors cursor-pointer rounded-lg"
                       >
                         Download Proof (.tst)
                       </button>

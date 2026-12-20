@@ -95,7 +95,7 @@ export default function InvestigationsDocketPage() {
   });
 
   return (
-    <div className="min-h-screen bg-paper-0 text-ink-900 flex flex-col font-sans">
+    <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
       <Masthead />
 
       <main className="flex-1 max-w-6xl w-full mx-auto p-6 md:p-12">
@@ -115,7 +115,7 @@ export default function InvestigationsDocketPage() {
               type="button"
               onClick={loadInvestigations}
               disabled={loading}
-              className="p-2.5 border border-rule hover:border-ink-900 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer"
+              className="p-2.5 border border-rule hover:border-accent-400 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-lg"
               title="Refresh Case Registry"
             >
               <RotateCcw
@@ -124,7 +124,7 @@ export default function InvestigationsDocketPage() {
             </button>
             <Link
               href="/investigations/new"
-              className="px-6 py-2.5 bg-ink-900 hover:bg-black text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors inline-flex items-center gap-2"
+              className="px-6 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors inline-flex items-center gap-2 rounded-lg"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Intake New Document</span>
@@ -136,7 +136,7 @@ export default function InvestigationsDocketPage() {
 
         {/* Loading State */}
         {loading && (
-          <div className="bg-paper-1 border border-rule p-12 text-center font-mono text-xs text-ink-600 flex flex-col items-center justify-center space-y-3">
+          <div className="bg-paper-1 border border-rule p-12 text-center font-mono text-xs text-ink-600 flex flex-col items-center justify-center space-y-3 rounded-lg">
             <Loader2 className="w-6 h-6 animate-spin text-ink-900" />
             <span className="uppercase tracking-widest text-[11px] font-semibold">
               Querying Institutional Forensics Repository...
@@ -146,7 +146,7 @@ export default function InvestigationsDocketPage() {
 
         {/* Error State: Explicit Failure (No Silent Sample Data Masking) */}
         {!loading && error && (
-          <div className="bg-paper-0 border-2 border-rose-900 p-6 shadow-sm font-mono space-y-4">
+          <div className="bg-paper-0 border border-rose-900 p-6 shadow-sm font-mono space-y-4 rounded-lg">
             <div className="flex items-center gap-3 border-b border-rose-900/40 pb-3 text-rose-950">
               <ShieldAlert className="w-6 h-6 text-rose-700 shrink-0" />
               <div>
@@ -164,7 +164,7 @@ export default function InvestigationsDocketPage() {
                 The DeepTrace client was unable to retrieve active case dockets
                 from the backend repository.
               </p>
-              <div className="p-3 bg-paper-1 border border-rose-300 text-rose-900 font-mono text-[11px]">
+              <div className="p-3 bg-paper-1 border border-rose-300 text-rose-900 font-mono text-[11px] rounded-lg">
                 {error}
               </div>
               <p className="text-[11px] text-ink-500">
@@ -177,7 +177,7 @@ export default function InvestigationsDocketPage() {
               <button
                 type="button"
                 onClick={loadInvestigations}
-                className="px-4 py-2 bg-ink-900 text-paper-0 hover:bg-black font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2 cursor-pointer rounded-lg"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Retry Connection</span>
@@ -188,8 +188,8 @@ export default function InvestigationsDocketPage() {
 
         {/* Empty State: Zero Active Dockets in Tenancy */}
         {!loading && !error && investigations.length === 0 && (
-          <div className="bg-paper-1 border border-rule p-12 text-center font-mono space-y-4">
-            <div className="w-12 h-12 bg-paper-2 border border-rule flex items-center justify-center mx-auto text-ink-400">
+          <div className="bg-paper-1 border border-rule p-12 text-center font-mono space-y-4 rounded-lg">
+            <div className="w-12 h-12 bg-paper-2 border border-rule flex items-center justify-center mx-auto text-ink-400 rounded-lg">
               <FileText className="w-6 h-6" />
             </div>
             <div>
@@ -205,7 +205,7 @@ export default function InvestigationsDocketPage() {
             <div className="pt-2">
               <Link
                 href="/investigations/new"
-                className="px-5 py-2 bg-ink-900 text-paper-0 hover:bg-black font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2"
+                className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2 rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Intake First Document</span>
@@ -231,9 +231,9 @@ export default function InvestigationsDocketPage() {
                       onClick={() => setFilter(f)}
                       className={`px-3 py-1 border transition-colors uppercase cursor-pointer ${
                         filter === f
-                          ? "bg-ink-900 text-paper-0 border-ink-900 font-semibold"
+                          ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
                           : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-                      }`}
+                      } rounded-lg`}
                     >
                       {f} ({count})
                     </button>
@@ -247,7 +247,7 @@ export default function InvestigationsDocketPage() {
             </div>
 
             {/* Docket Broadside Table */}
-            <div className="bg-paper-0 border border-rule overflow-hidden">
+            <div className="bg-paper-0 border border-rule overflow-hidden rounded-lg">
               <table className="w-full text-left font-mono text-xs border-collapse">
                 <thead>
                   <tr className="bg-paper-1 border-b border-rule text-[10px] text-ink-500 uppercase tracking-wider">
@@ -292,7 +292,7 @@ export default function InvestigationsDocketPage() {
                                 {inv.isOverridden && (
                                   <span
                                     title="Score Overridden by Compliance Auditor"
-                                    className="px-1 py-0.2 bg-amber-500/10 border border-amber-500/40 text-amber-700 text-[8px] font-mono font-bold tracking-tight"
+                                    className="px-1 py-0.2 bg-amber-500/10 border border-amber-500/40 text-amber-700 text-[8px] font-mono font-bold tracking-tight rounded-md"
                                   >
                                     ADJUDICATED
                                   </span>
@@ -322,7 +322,7 @@ export default function InvestigationsDocketPage() {
                                 : inv.riskTier === "LOW"
                                 ? "bg-forensic-green/10 text-forensic-green border-forensic-green"
                                 : "bg-paper-2 text-ink-600 border-rule"
-                            }`}
+                            } rounded-md`}
                           >
                             {inv.riskTier}
                           </span>
@@ -336,7 +336,7 @@ export default function InvestigationsDocketPage() {
                         <td className="py-3.5 px-4 text-right">
                           <Link
                             href={`/investigations/${inv.id}`}
-                            className="px-3 py-1 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-semibold uppercase text-[10px] tracking-wider transition-colors inline-block"
+                            className="px-3 py-1 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-semibold uppercase text-[10px] tracking-wider transition-colors inline-block rounded-md whitespace-nowrap hover:border-accent-300 hover:text-accent-700"
                           >
                             Open Studio →
                           </Link>

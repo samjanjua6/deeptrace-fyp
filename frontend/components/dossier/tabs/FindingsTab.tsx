@@ -76,7 +76,7 @@ export function FindingsTab({
 
   // Explainability when Document is Clean / Not Edited
   return (
-    <div className="bg-paper-0 border border-rule p-5 font-mono select-none space-y-4">
+    <div className="bg-paper-0 border border-rule p-5 font-mono select-none space-y-4 rounded-lg shadow-sm">
       <div className="flex items-start gap-3 border-b border-rule pb-3">
         <CheckCircle2 className="w-6 h-6 text-forensic-green flex-shrink-0 mt-0.5" />
         <div>
@@ -95,7 +95,7 @@ export function FindingsTab({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-        <div className="bg-paper-1 p-3 border border-rule space-y-1">
+        <div className="bg-paper-1 p-3 border border-rule space-y-1 rounded-lg">
           <div className="flex items-center gap-1.5 font-semibold text-ink-900">
             <Sparkles className="w-3.5 h-3.5 text-forensic-green" />
             <span>Sub-Pixel Typography</span>
@@ -106,7 +106,7 @@ export function FindingsTab({
           </p>
         </div>
 
-        <div className="bg-paper-1 p-3 border border-rule space-y-1">
+        <div className="bg-paper-1 p-3 border border-rule space-y-1 rounded-lg">
           <div className="flex items-center gap-1.5 font-semibold text-ink-900">
             <Layers className="w-3.5 h-3.5 text-forensic-green" />
             <span>Error Level Analysis (ELA)</span>
@@ -117,7 +117,7 @@ export function FindingsTab({
           </p>
         </div>
 
-        <div className="bg-paper-1 p-3 border border-rule space-y-1">
+        <div className="bg-paper-1 p-3 border border-rule space-y-1 rounded-lg">
           <div className="flex items-center gap-1.5 font-semibold text-ink-900">
             <FileSearch className="w-3.5 h-3.5 text-forensic-green" />
             <span>Stream & Structure</span>
@@ -128,7 +128,7 @@ export function FindingsTab({
           </p>
         </div>
 
-        <div className="bg-paper-1 p-3 border border-rule space-y-1">
+        <div className="bg-paper-1 p-3 border border-rule space-y-1 rounded-lg">
           <div className="flex items-center gap-1.5 font-semibold text-ink-900">
             <Hash className="w-3.5 h-3.5 text-forensic-green" />
             <span>Cryptographic Seal</span>
@@ -140,7 +140,7 @@ export function FindingsTab({
         </div>
       </div>
 
-      <div className="bg-forensic-green/10 border border-forensic-green/30 p-2.5 text-[11px] text-forensic-green flex items-center justify-between font-semibold">
+      <div className="bg-forensic-green/10 border border-forensic-green/30 p-2.5 text-[11px] text-forensic-green flex items-center justify-between font-semibold rounded-lg">
         <span>FINAL DISPOSITION:</span>
         <span className="uppercase">
           STRAIGHT-THROUGH APPROVAL (0 / 100 RISK)

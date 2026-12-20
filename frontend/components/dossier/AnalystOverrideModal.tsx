@@ -79,7 +79,7 @@ export function AnalystOverrideModal({
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Baseline Forensic Radar Badges */}
-        <div className="grid grid-cols-2 gap-2 p-2.5 bg-paper-1 border border-rule">
+        <div className="grid grid-cols-2 gap-2 p-2.5 bg-paper-1 border border-rule rounded-lg">
           <div>
             <span className="text-[10px] text-ink-500 uppercase block font-mono">
               Document Authenticity
@@ -119,7 +119,7 @@ export function AnalystOverrideModal({
             </span>
           </div>
 
-          <div className="mt-2 p-2 bg-paper-1 border border-rule flex items-center justify-between text-[11px] font-mono">
+          <div className="mt-2 p-2 bg-paper-1 border border-rule flex items-center justify-between text-[11px] font-mono rounded-lg">
             <span className="text-ink-500">Projected Forensic Recommendation:</span>
             <span className="font-bold text-ink-900">{projectedRecommendation} ({projectedTier})</span>
           </div>
@@ -141,12 +141,12 @@ export function AnalystOverrideModal({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="e.g. Branch operational audit confirmed cash receipt and verified counter teller stamp directly."
-            className="w-full bg-paper-1 border border-rule p-2.5 text-ink-900 placeholder:text-ink-500 text-xs focus:outline-none focus:border-ink-900 focus:bg-paper-0 transition-colors font-mono"
+            className="w-full bg-paper-1 border border-rule p-2.5 text-ink-900 placeholder:text-ink-500 text-xs focus:outline-none focus:border-accent-500 focus:bg-paper-0 transition-colors font-mono rounded-lg"
           />
         </div>
 
         {error && (
-          <div className="bg-forensic-red/10 border border-forensic-red/40 p-2 text-forensic-red text-[11px]">
+          <div className="bg-forensic-red/10 border border-forensic-red/40 p-2 text-forensic-red text-[11px] rounded-lg">
             {error}
           </div>
         )}

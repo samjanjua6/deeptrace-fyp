@@ -107,17 +107,17 @@ export function SsoFederationModal({
                     onClick={() => setSelectedProvider(p.id)}
                     className={`p-3 border transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                       isSelected
-                        ? "border-ink-900 bg-paper-1"
+                        ? "border-accent-600 bg-paper-1"
                         : "border-rule bg-paper-0 hover:bg-paper-1/60"
-                    }`}
+                    } rounded-lg`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                          isSelected ? "border-ink-900" : "border-ink-300"
+                          isSelected ? "border-accent-600" : "border-ink-300"
                         }`}
                       >
-                        {isSelected && <div className="w-2 h-2 rounded-full bg-ink-900" />}
+                        {isSelected && <div className="w-2 h-2 rounded-full bg-accent-600" />}
                       </div>
                       <div>
                         <div className="font-semibold text-ink-900 text-xs">
@@ -128,7 +128,7 @@ export function SsoFederationModal({
                         </p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 border border-rule text-ink-600 bg-paper-0 shrink-0">
+                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 border border-rule text-ink-600 bg-paper-0 shrink-0 rounded-md">
                       {p.protocol}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ export function SsoFederationModal({
           </div>
 
           {error && (
-            <div className="p-2.5 bg-forensic-red/10 border border-forensic-red/40 text-forensic-red text-xs font-mono">
+            <div className="p-2.5 bg-forensic-red/10 border border-forensic-red/40 text-forensic-red text-xs font-mono rounded-lg">
               {error}
             </div>
           )}
@@ -180,7 +180,7 @@ export function SsoFederationModal({
         </form>
       ) : (
         <div className="space-y-4 font-mono text-xs select-none">
-          <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 space-y-1 font-sans">
+          <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-900 space-y-1 font-sans rounded-lg">
             <div className="flex items-center gap-2 font-bold text-xs uppercase">
               <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>Identity Provider Handshake Ready</span>
@@ -190,7 +190,7 @@ export function SsoFederationModal({
             </p>
           </div>
 
-          <div className="bg-paper-1 border border-rule p-3 space-y-2 text-[11px]">
+          <div className="bg-paper-1 border border-rule p-3 space-y-2 text-[11px] rounded-lg">
             <div className="flex justify-between">
               <span className="text-ink-500 uppercase">Provider:</span>
               <strong className="text-ink-900 uppercase">{ssoResult.provider}</strong>
@@ -201,7 +201,7 @@ export function SsoFederationModal({
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="text-ink-500 uppercase">Entity ID:</span>
-              <span className="text-ink-900 font-bold break-all bg-paper-0 p-1 border border-rule">
+              <span className="text-ink-900 font-bold break-all bg-paper-0 p-1 border border-rule rounded-lg">
                 {ssoResult.entity_id}
               </span>
             </div>
