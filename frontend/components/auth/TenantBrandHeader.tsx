@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Building2, ScanSearch } from "lucide-react";
+import { Building2 } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
 
 export interface TenantIdentity {
   name: string;
@@ -21,20 +22,16 @@ export function TenantBrandHeader({ tenant }: TenantBrandHeaderProps) {
   return (
     <div className="pb-4 mb-4 border-b border-rule select-none">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-accent-500 to-accent-700 text-white flex items-center justify-center shadow-md shadow-accent-600/30 shrink-0">
-            <ScanSearch className="w-6 h-6" />
-          </span>
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-serif text-2xl font-bold tracking-tight text-ink-900 leading-none">
-              DeepTrace
+            <h1>
+              <Logo className="h-9" />
             </h1>
-            <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-paper-1 border border-rule text-ink-600 font-semibold tracking-wider rounded-md">
+            <span className="hidden sm:inline text-[10px] font-mono uppercase px-1.5 py-0.5 bg-paper-1 border border-rule text-ink-600 font-semibold tracking-wider rounded-md">
               Forensics
             </span>
           </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-500 font-mono">
+          <div className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-500 font-mono">
             {isCustomTenant ? (
               <>
                 <Building2 className="w-3.5 h-3.5 text-ink-500 shrink-0" />
@@ -46,7 +43,6 @@ export function TenantBrandHeader({ tenant }: TenantBrandHeaderProps) {
               <span>Institutional Verification Gateway</span>
             )}
           </div>
-        </div>
         </div>
 
         {isCustomTenant && tenant?.slug && (
