@@ -13,11 +13,11 @@ import {
   ShieldCheck,
   Menu,
   X,
-  ScanSearch,
   LayoutDashboard,
   FolderSearch,
   FilePlus2,
 } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
 import { TwoFactorSetupModal } from "@/components/auth/TwoFactorSetupModal";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 
@@ -215,12 +215,9 @@ export function Masthead({
       {/* Main Masthead row */}
       <div className="flex items-center justify-between px-6 py-4 gap-6">
         <div className="flex items-baseline gap-4 xl:gap-6 shrink-0">
-          <Link href="/" className="group flex items-center gap-2.5 self-center">
-            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent-500 to-accent-700 text-white flex items-center justify-center shadow-sm shadow-accent-600/30 transition-transform group-hover:scale-105">
-              <ScanSearch className="w-5 h-5" strokeWidth={2} />
-            </span>
-            <h1 className="font-serif text-3xl md:text-[2.1rem] tracking-tight text-ink-900 font-normal whitespace-nowrap">
-              DeepTrace
+          <Link href="/" className="flex items-center self-center">
+            <h1>
+              <Logo className="h-9" />
             </h1>
           </Link>
           <span className="hidden xl:inline font-mono text-[10px] tracking-[0.2em] uppercase text-ink-500 border-l border-rule pl-4 whitespace-nowrap">
@@ -372,7 +369,7 @@ export function Masthead({
           >
             {/* Drawer header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-rule">
-              <span className="font-serif text-xl text-ink-900 font-normal">DeepTrace</span>
+              <Logo className="h-8" />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
