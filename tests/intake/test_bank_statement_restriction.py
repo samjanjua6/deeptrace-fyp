@@ -3,6 +3,7 @@ Automated Integration Tests for Bank Statement Restriction Enforcement.
 Validates:
   1. Upload Gate: Non-bank documents (utility bills, salary slips, generic PDFs) are rejected with HTTP 422.
   2. Upload Gate: Legitimate bank statements (Meezan, HBL, standard SBP formats) are accepted with HTTP 201.
+     A statement of another bank than the user's own needs a confirmation first (HTTP 409).
   3. Pipeline Gate: In run_pipeline_inline, if Stage 0 detects a non-bank document, downstream stages 1–8 are canceled
      and the PipelineRun and Investigation are marked FAILED with an explicit error message.
 """
@@ -21,12 +22,14 @@ from app.modules.pipeline.service import run_pipeline_inline, STAGE_FLOW
 settings = get_settings()
 
 
-def create_mock_bank_statement() -> bytes:
+def create_mock_bank_statement(
+    bank: str = "MEEZAN BANK LIMITED", iban: str = "PK36MEZN0001020103492819"
+) -> bytes:
     doc = pymupdf.open()
     p = doc.new_page(width=595, height=842)
     p.insert_text((50, 50), f"TEST_RUN_{time.time()}", fontsize=8)
-    p.insert_text((50, 80), "MEEZAN BANK LIMITED - STATEMENT OF ACCOUNT", fontsize=16)
-    p.insert_text((50, 110), "Account No: 0102-0103492819 | IBAN: PK36MEZN0001020103492819", fontsize=10)
+    p.insert_text((50, 80), f"{bank} - STATEMENT OF ACCOUNT", fontsize=16)
+    p.insert_text((50, 110), f"Account No: 0102-0103492819 | IBAN: {iban}", fontsize=10)
     p.insert_text((50, 140), "Opening Balance: PKR 1,500,000.00", fontsize=10)
     p.insert_text((50, 160), "Total Debits: PKR 200,000.00 | Total Credits: PKR 500,000.00", fontsize=10)
     p.insert_text((50, 180), "Closing Balance: PKR 1,800,000.00", fontsize=10)
@@ -69,9 +72,10 @@ async def test_upload_rejection_for_non_bank_documents():
     if not db.is_connected():
         await connect()
 
-    org = await db.organization.find_first()
+    # The statement in this test is from Meezan Bank
+    org = await db.organization.find_unique(where={"slug": "meezan-bank"})
     if not org:
-        pytest.skip("No organization found in database")
+        pytest.skip("Meezan Bank is not in the database")
 
     t_now = int(time.time() * 1000)
     async with set_org_context(org.id) as tx:
@@ -141,6 +145,19 @@ async def test_upload_rejection_for_non_bank_documents():
         assert resp_bank.status_code == 201
         data = resp_bank.json()
         assert data["document_type"] == "BANK_STATEMENT"
+
+        # 4. A statement of another bank -> warning with HTTP 409, and accepted once the user confirms it
+        hbl_stmt = create_mock_bank_statement("HABIB BANK LIMITED", "PK36HABB0001020103492819")
+        for confirmed, expected in ((False, 409), (True, 201)):
+            resp_hbl = await client.post(
+                f"/api/v1/investigations/{inv.id}/documents",
+                headers=headers,
+                files={"file": ("hbl_statement.pdf", hbl_stmt, "application/pdf")},
+                data={"allow_other_bank": str(confirmed).lower()},
+            )
+            assert resp_hbl.status_code == expected, resp_hbl.text
+            if not confirmed:
+                assert resp_hbl.json()["error"]["code"] == "BANK_MISMATCH"
 
     # Cleanup test investigation
     async with set_org_context(org.id) as tx:

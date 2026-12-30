@@ -37,6 +37,7 @@ async def get_evidence_item(
     """Retrieve a single evidence finding with its bounding boxes and proof artifacts."""
     item = await service.get_evidence_item(
         org_id=investigation.organizationId,
+        investigation_id=investigation.id,
         evidence_id=evidence_id,
     )
     if not item:

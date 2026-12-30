@@ -257,6 +257,13 @@ def classify_transaction_channel(narration: str) -> str:
         return ChannelType.GENERIC
     low = narration.lower()
 
+    # Unambiguous 24/7 rails win even when the row also names a branch
+    # (e.g. "ATM CASH WITHDRAWAL Main Branch"). Cheque/clearing words still mean clearing.
+    if re.search(r"\b(raast|atm|ibft|pos|1link)\b", low) and not re.search(
+        r"\b(cheques?|chq|clearing|nift|clg)\b", low
+    ):
+        return ChannelType.DIGITAL
+
     # In-branch Over-the-Counter & NIFT Clearing (Checked first to avoid 'ft' substring matching inside 'nift')
     if any(k in low for k in [
         "cheque", "chq", "clearing", "nift", "clg", "counter", "teller",
@@ -354,8 +361,8 @@ def evaluate_transaction_date(
             return {
                 "rule_id": "RULE_PK_HOLIDAY_TRANSACTION",
                 "category": "DATE_SEQUENCE_VIOLATION",
-                "severity": "CRITICAL",
-                "risk_points": 35,
+                "severity": "MEDIUM",
+                "risk_points": 15,
                 "title": f"In-Branch Transaction on SBP Bank Closing Day ({d.strftime('%d-%b-%Y')})",
                 "description": (
                     f"Transaction '{narration[:60]}' is dated '{d.strftime('%d-%b-%Y')}' ({holiday_name}). "
@@ -375,8 +382,8 @@ def evaluate_transaction_date(
             return {
                 "rule_id": "RULE_PK_HOLIDAY_TRANSACTION",
                 "category": "DATE_SEQUENCE_VIOLATION",
-                "severity": "CRITICAL",
-                "risk_points": 30,
+                "severity": "MEDIUM",
+                "risk_points": 15,
                 "title": f"Clearing/OTC Transaction on Gazetted Public Holiday ({d.strftime('%d-%b-%Y')})",
                 "description": (
                     f"Transaction '{narration[:60]}' is recorded on '{d.strftime('%d-%b-%Y')}' ({holiday_name or 'National Holiday'}). "
@@ -389,25 +396,9 @@ def evaluate_transaction_date(
                 "is_future": False,
                 "channel": channel,
             }
-        elif channel == ChannelType.GENERIC:
-            return {
-                "rule_id": "RULE_PK_HOLIDAY_TRANSACTION",
-                "category": "DATE_SEQUENCE_VIOLATION",
-                "severity": "HIGH",
-                "risk_points": 25,
-                "title": f"Transaction on Gazetted National Holiday ({d.strftime('%d-%b-%Y')})",
-                "description": (
-                    f"Transaction row carries date '{d.strftime('%d-%b-%Y')}', which is an official gazetted public holiday "
-                    f"({holiday_name or 'National Holiday'}). Bank branches and clearing settlements are closed on this date."
-                ),
-                "expected_value": "Banking Business Day",
-                "actual_value": f"{holiday_name or 'National Holiday'} (Closed)",
-                "discrepancy": "Transaction on Gazetted Public Holiday",
-                "is_future": False,
-                "channel": channel,
-            }
         # Automated 24/7 electronic transactions (Raast, ATM, IBFT) on gazetted holidays are standard;
-        # they are not flagged to avoid false positives.
+        # they are not flagged to avoid false positives. Rows whose channel is unknown are not
+        # flagged either: a holiday date alone is not evidence of anything.
 
     # 3. Weekend Cheque Clearing / Branch Operation Check
     is_weekend = (d.weekday() in (5, 6)) if not _PK_WEEKEND_FRIDAY else (d.weekday() in (3, 4))

@@ -2,6 +2,7 @@
 Stage 3: Sub-Pixel Typography & Baseline Geometry Forensics — Celery Task & Async Processor
 NIST SP 800-86 Compliant Font Baseline Offset and Glyph Geometry Analysis.
 """
+from collections import Counter
 from datetime import datetime, timezone
 import statistics
 import time
@@ -14,6 +15,7 @@ from app.config import get_settings
 from app.core.celery_app import celery_app
 from app.core.storage import storage
 from app.db.client import db, set_org_context
+from app.modules.image_forensics.engines.font_family import font_family, is_usual_font, normalize_font_name
 
 settings = get_settings()
 
@@ -27,21 +29,6 @@ def contains_urdu(text: str) -> bool:
         or 0xFE70 <= ord(c) <= 0xFEFF
         for c in text
     )
-
-
-def normalize_font_name(f: str | None) -> str:
-    """
-    Normalize font name by stripping subset prefix and standardizing Type3/Type1 object references.
-    e.g. 'ABCDEF+Calibri' -> 'Calibri', 'Type3 (8 0 R)' -> 'Type3'.
-    """
-    if not f:
-        return ""
-    clean = f.split("+")[-1].strip()
-    if clean.startswith("Type3"):
-        return "Type3"
-    if clean.startswith("Type1 ("):
-        return "Type1"
-    return clean
 
 
 async def process_font_glyph(
@@ -106,6 +93,15 @@ async def process_font_glyph(
 
                     doc_type = getattr(doc, "documentType", None) or "BANK_STATEMENT"
 
+                    # All numbers on the page, to know which fonts it regularly prints numbers in
+                    number_spans = [
+                        s
+                        for b in blocks
+                        for line in b.get("lines", [])
+                        for s in line.get("spans", [])
+                        if any(char.isdigit() for char in s.get("text", "")) and not contains_urdu(s["text"])
+                    ]
+
                     # Analyze each text block individually to avoid spurious cross-column / cross-table chaining
                     for b in blocks:
                         if b.get("type") != 0:  # 0 is text, 1 is image
@@ -157,10 +153,11 @@ async def process_font_glyph(
 
                                 median_baseline = statistics.median(origins_y)
 
-                                # Find majority normalized font for this line
-                                norm_fonts = [normalize_font_name(s.get("font", "")) for s in cluster if s.get("font")]
-                                majority_font = max(set(norm_fonts), key=norm_fonts.count) if norm_fonts else ""
-                                raw_majority = max(set(s.get("font", "") for s in cluster if s.get("font")), key=[s.get("font", "") for s in cluster if s.get("font")].count) if norm_fonts else ""
+                                # Find the majority font family for this line (bold and regular count as one)
+                                line_fonts = [s["font"] for s in cluster if s.get("font")]
+                                families = Counter(font_family(f) for f in line_fonts)
+                                majority_family = families.most_common(1)[0][0] if families else ""
+                                raw_majority = next((f for f in line_fonts if font_family(f) == majority_family), "")
 
                                 for s in cluster:
                                     text = s.get("text", "").strip()
@@ -242,13 +239,15 @@ async def process_font_glyph(
                                     # Check 2: Font Family / Subset mismatch on financial amount
                                     # Excludes native Type3 embedded objects and multi-font utility bill templates
                                     elif (
-                                        majority_font
+                                        majority_family
                                         and norm_span_font
-                                        and norm_span_font != majority_font
+                                        and font_family(span_font) != majority_family
                                         and has_digits
                                         and norm_span_font != "Type3"
-                                        and majority_font != "Type3"
+                                        and majority_family != "Type3"
                                         and doc_type not in ("UTILITY_BILL", "IDENTITY_DOCUMENT")
+                                        # A column or value that is always printed in this font is part of the design
+                                        and not is_usual_font(s, number_spans)
                                     ):
                                         finding = await tx.evidenceitem.create(
                                             data={

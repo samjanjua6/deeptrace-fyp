@@ -8,6 +8,9 @@ Enforces the fundamental invariants:
   3. Continuous carryforward across page boundaries without explicit Brought Forward lines (seamless carryforward).
   4. Final ledger balance strictly equals stated closing balance in header.
   5. Macro summary balance identity: Stated Opening + Total Credits - Total Debits == Stated Closing.
+
+Where pages of the statement are missing from the file, a difference is reported as an incomplete statement
+instead of a manipulated balance.
 """
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -73,6 +76,55 @@ def analyze_magnitude_pattern(expected: Decimal, detected: Decimal) -> tuple[str
     return None, None
 
 
+# Points that put a statement with missing pages in the "needs a closer look" band (21-40) by itself
+INCOMPLETE_RISK_POINTS = 75
+
+
+def incomplete_statement_finding(
+    reason: str, description: str, expected: Decimal, actual: Decimal, page_num: int, details: dict[str, Any]
+) -> dict[str, Any]:
+    """A balance that cannot be followed, because part of the statement is not in the file."""
+    return {
+        "category": "MATHEMATICAL_MISMATCH",
+        "severity": "MEDIUM",
+        "rule_id": "RULE_PK_STATEMENT_INCOMPLETE",
+        "risk_points": INCOMPLETE_RISK_POINTS,
+        "title": "Part of the Statement Is Missing",
+        "description": f"{reason} {description} Ask for the complete statement to check this part.",
+        "expected_value": f"PKR {expected:,.2f}",
+        "actual_value": f"PKR {actual:,.2f}",
+        "discrepancy": f"PKR {actual - expected:+,.2f}",
+        "technical_details": {**details, "reason": reason, "page_number": page_num},
+        "label": "Missing Part",
+        "color": "#f59e0b",
+        "page_number": page_num,
+    }
+
+
+def _origin_candidates(
+    balance: Decimal, amounts: list[tuple[Decimal, Any, str]], side: Optional[str]
+) -> list[tuple[Decimal, Optional[Decimal], Optional[Decimal]]]:
+    """
+    Every balance the account can have had before its first transaction, the likeliest first.
+    Each one comes as (balance before, debit, credit).
+    """
+    if len(amounts) == 2:
+        amount = amounts[0][0]
+        debit = (balance + abs(amount), abs(amount), None)
+        credit = (balance - abs(amount), None, abs(amount))
+        if amount < 0:
+            return [debit]
+        return [debit, credit] if side == "debit" else [credit, debit]
+    if len(amounts) >= 3:
+        first, second = abs(amounts[-3][0]), abs(amounts[-2][0])
+        candidates = [(balance - second + first, first, second)]
+        if "." not in amounts[-3][2]:
+            # The first number can be a cheque number
+            candidates += [(balance - second, None, second), (balance + second, second, None)]
+        return candidates
+    return [(balance, None, None)]
+
+
 class CrossPageLedgerStateMachine:
     """
     Deterministic state machine for multi-page bank statement ledger reconciliation.
@@ -95,6 +147,8 @@ class CrossPageLedgerStateMachine:
         self.current_page: Optional[int] = None
         self.running_balance: Optional[Decimal] = stated_opening
         self.last_page_closing_balance: Optional[Decimal] = None
+        # The page that was read before this one (the page after it, when the newest transaction is on top)
+        self.last_page_num: Optional[int] = None
 
         self.first_transaction_processed: bool = False
         self.page_first_row_processed: bool = False
@@ -117,6 +171,7 @@ class CrossPageLedgerStateMachine:
         amount: Decimal,
         raw_line: str = "",
         bbox: Any = None,
+        missing_reason: Optional[str] = None,
     ) -> Optional[dict[str, Any]]:
         """
         Handle an explicit 'Opening Balance' row.
@@ -182,6 +237,14 @@ class CrossPageLedgerStateMachine:
                     "color": "#f59e0b",
                     "page_number": page_num,
                 }
+                # An opening balance that is just a longer number is an edit, whatever else is missing
+                if missing_reason and pattern is None:
+                    finding = incomplete_statement_finding(
+                        missing_reason,
+                        f"The printed opening balance is PKR {detected_opening:,.2f}, "
+                        f"but the table starts from PKR {expected_opening:,.2f}.",
+                        expected_opening, detected_opening, page_num, finding["technical_details"],
+                    )
 
             self.all_ledger_rows.append({
                 "date": raw_line[:11].strip() if raw_line else "—",
@@ -191,7 +254,8 @@ class CrossPageLedgerStateMachine:
                 "expectedBalance": float(amount),
                 "recordedBalance": float(self.stated_opening if self.stated_opening is not None else amount),
                 "discrepancy": float(discrepancy if finding is not None else 0.0),
-                "isTampered": finding is not None,
+                "isTampered": finding is not None and finding["severity"] != "MEDIUM",
+                "afterGap": finding is not None and finding["severity"] == "MEDIUM",
                 "pageNumber": page_num,
                 "rowType": "OPENING",
             })
@@ -199,7 +263,7 @@ class CrossPageLedgerStateMachine:
 
         else:
             # Secondary Opening row on Page N > 1 -> Treated as Brought Forward from Page N-1
-            return self.process_brought_forward(page_num, amount, raw_line=raw_line, bbox=bbox, row_label="Opening Balance")
+            return self.process_brought_forward(page_num, amount, raw_line=raw_line, bbox=bbox, row_label="Opening Balance", missing_reason=missing_reason)
 
     def process_brought_forward(
         self,
@@ -208,13 +272,17 @@ class CrossPageLedgerStateMachine:
         raw_line: str = "",
         bbox: Any = None,
         row_label: str = "Balance Brought Forward",
+        missing_reason: Optional[str] = None,
     ) -> Optional[dict[str, Any]]:
         """
         Handle a Brought Forward row at the top of Page N (N > 1).
         Enforces: BF_N == Closing_{N-1} (+- tolerance).
+        missing_reason says why pages before this one are missing from the file, if they are.
         """
         finding = None
         expected = self.last_page_closing_balance
+        # This row carries the balance over, so the next one is an ordinary row
+        self.page_first_row_processed = True
 
         if expected is not None and abs(amount - expected) > self.tolerance:
             discrepancy = amount - expected
@@ -247,6 +315,12 @@ class CrossPageLedgerStateMachine:
                 "color": "#dc2626",
                 "page_number": page_num,
             }
+            if missing_reason:
+                finding = incomplete_statement_finding(
+                    missing_reason,
+                    f"The balance goes from PKR {expected:,.2f} to PKR {amount:,.2f} there.",
+                    expected, amount, page_num, finding["technical_details"],
+                )
             self.discontinuities.append(finding)
 
         self.running_balance = amount
@@ -262,7 +336,8 @@ class CrossPageLedgerStateMachine:
             "expectedBalance": float(expected if expected is not None else amount),
             "recordedBalance": float(amount),
             "discrepancy": float(amount - (expected or amount)),
-            "isTampered": finding is not None,
+            "isTampered": finding is not None and not missing_reason,
+            "afterGap": finding is not None and bool(missing_reason),
             "pageNumber": page_num,
             "rowType": "BROUGHT_FORWARD",
         })
@@ -341,9 +416,13 @@ class CrossPageLedgerStateMachine:
         balance_candidate: Decimal,
         amounts: list[tuple[Decimal, Any, str]],
         raw_line: str = "",
+        side: Optional[str] = None,
+        missing_reason: Optional[str] = None,
     ) -> tuple[bool, Decimal, Optional[dict[str, Any]]]:
         """
         Reconcile a single transaction row.
+        side is the column the amount stands in ("debit" or "credit"), when the row has one amount and it is known.
+        missing_reason says why transactions before this row are missing from the file, if they are.
         Returns: (reconciled, new_balance, finding_dict_if_any)
         """
         finding = None
@@ -351,19 +430,16 @@ class CrossPageLedgerStateMachine:
         # Check if this is the very first transaction in the document without an opening row
         if not self.first_transaction_processed:
             self.first_transaction_processed = True
-            debit_1 = None
-            credit_1 = None
-            if len(amounts) == 2:
-                tx_amt = amounts[0][0]
-                if tx_amt < 0:
-                    debit_1 = abs(tx_amt)
-                else:
-                    credit_1 = abs(tx_amt)
-            elif len(amounts) >= 3:
-                debit_1 = abs(amounts[-3][0])
-                credit_1 = abs(amounts[-2][0])
-
-            table_origin = balance_candidate - (credit_1 or Decimal("0.00")) + (debit_1 or Decimal("0.00"))
+            self.page_first_row_processed = True
+            candidates = _origin_candidates(balance_candidate, amounts, side)
+            # The printed opening balance shows which way the first amount went
+            table_origin, debit_1, credit_1 = next(
+                (
+                    c for c in candidates
+                    if self.stated_opening is not None and abs(c[0] - self.stated_opening) <= self.tolerance
+                ),
+                candidates[0],
+            )
             self.implied_opening = table_origin
 
             if page_num in self.pages:
@@ -417,6 +493,14 @@ class CrossPageLedgerStateMachine:
                     "color": "#f59e0b",
                     "page_number": page_num,
                 }
+                # An opening balance that is just a longer number is an edit, whatever else is missing
+                if missing_reason and pattern is None:
+                    finding = incomplete_statement_finding(
+                        missing_reason,
+                        f"The printed opening balance is PKR {detected_opening:,.2f}, "
+                        f"but the first transaction in the file starts from PKR {expected_opening:,.2f}.",
+                        expected_opening, detected_opening, page_num, finding["technical_details"],
+                    )
 
             self.all_ledger_rows.append({
                 "date": date_str or (raw_line[:11].strip() if raw_line else "—"),
@@ -441,7 +525,7 @@ class CrossPageLedgerStateMachine:
 
         # Check for seamless carryforward across page boundary (Page N > 1 first row without explicit B/F line)
         is_page_boundary = (
-            page_num > 1
+            self.last_page_num not in (None, page_num)
             and not self.page_first_row_processed
             and self.last_page_closing_balance is not None
         )
@@ -467,7 +551,7 @@ class CrossPageLedgerStateMachine:
             else "Ledger Running Balance Mathematical Inconsistency"
         )
         boundary_note = (
-            f" Across page boundary from Page {page_num - 1} (ended at PKR {self.last_page_closing_balance:,.2f}), "
+            f" Across page boundary from Page {self.last_page_num} (ended at PKR {self.last_page_closing_balance:,.2f}), "
             if is_page_boundary
             else ""
         )
@@ -490,9 +574,13 @@ class CrossPageLedgerStateMachine:
                 self.running_balance = balance_candidate
                 row_debit = abs_tx
             else:
-                expected_balance = exp_credit if balance_candidate > prev else exp_debit
+                is_debit = tx_amount < 0 or side == "debit"
+                if side is None and tx_amount >= 0:
+                    expected_balance = exp_credit if balance_candidate > prev else exp_debit
+                else:
+                    expected_balance = exp_debit if is_debit else exp_credit
                 discrepancy = balance_candidate - expected_balance
-                if tx_amount < 0:
+                if is_debit:
                     row_debit = abs_tx
                 else:
                     row_credit = abs_tx
@@ -551,6 +639,7 @@ class CrossPageLedgerStateMachine:
                         f"but statement reports PKR {balance_candidate:,.2f}. Discrepancy: PKR {discrepancy:+,.2f}."
                     )
 
+        after_gap = is_page_boundary and bool(missing_reason) and not reconciled
         if not reconciled and expected_balance is not None:
             finding = {
                 "category": "MATHEMATICAL_MISMATCH",
@@ -574,6 +663,12 @@ class CrossPageLedgerStateMachine:
                 "color": "#dc2626",
                 "page_number": page_num,
             }
+            if is_page_boundary and missing_reason:
+                finding = incomplete_statement_finding(
+                    missing_reason,
+                    f"The balance goes from PKR {prev:,.2f} to PKR {balance_candidate:,.2f} there.",
+                    prev, balance_candidate, page_num, finding["technical_details"],
+                )
             if is_page_boundary:
                 if page_num in self.pages:
                     self.pages[page_num].has_discontinuity = True
@@ -588,7 +683,8 @@ class CrossPageLedgerStateMachine:
             "expectedBalance": float(expected_balance or balance_candidate),
             "recordedBalance": float(balance_candidate),
             "discrepancy": float(discrepancy),
-            "isTampered": not reconciled,
+            "isTampered": not reconciled and not after_gap,
+            "afterGap": after_gap,
             "pageNumber": page_num,
             "rowType": "TRANSACTION",
         })
@@ -613,6 +709,7 @@ class CrossPageLedgerStateMachine:
                 self.pages[page_num].closing_type = "TERMINAL_TRANSACTION"
 
         self.last_page_closing_balance = self.running_balance
+        self.last_page_num = page_num
 
     def finalize(
         self,

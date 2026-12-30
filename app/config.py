@@ -56,6 +56,10 @@ class Settings(BaseSettings):
     # ── CORS ─────────────────────────────────────────────────────────────────
     cors_origins: str | list[str] = ["http://localhost:3000"]
 
+    # Comma-separated emails of DeepTrace staff who may switch between banks. Everyone else
+    # stays in the bank their account belongs to, whatever their role is there.
+    platform_admin_emails: str = ""
+
     @field_validator("cors_origins", mode="after")
     @classmethod
     def parse_cors_origins(cls, v: str | list[str]) -> list[str]:

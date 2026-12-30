@@ -34,6 +34,22 @@ CIRCUMSTANTIAL_INPLACE_RULES: set[str] = {
 }
 
 
+# Holiday/weekend findings are review hints. However many rows there are, together they
+# may not push transaction risk past the CLEAN / LOW band (0-20).
+CALENDAR_HINT_RULES: set[str] = {
+    "RULE_PK_HOLIDAY_TRANSACTION",
+    "RULE_PK_WEEKEND_CLEARING_ANOMALY",
+}
+CALENDAR_HINT_MAX_POINTS = 20
+
+
+def sum_transaction_points(items: list[Any]) -> int:
+    """Sum transaction risk points, capping the combined share of holiday/weekend hints."""
+    hints = sum(it.riskPoints for it in items if it.ruleId in CALENDAR_HINT_RULES)
+    others = sum(it.riskPoints for it in items if it.ruleId not in CALENDAR_HINT_RULES)
+    return others + min(CALENDAR_HINT_MAX_POINTS, hints)
+
+
 def compute_risk_tier(score: int) -> tuple[str, str]:
     """
     Map calibrated 0-100 score to Prisma RiskTier enum and actionable decision directive.
@@ -335,7 +351,7 @@ async def process_evidence_fusion(
             if has_nacta_or_unsc:
                 transaction_risk_score = 100
             else:
-                raw_txn_points = sum(item.riskPoints for item in transaction_evidence)
+                raw_txn_points = sum_transaction_points(transaction_evidence)
                 has_crit_txn = any(item.severity == "CRITICAL" for item in transaction_evidence)
                 high_txn_count = sum(1 for item in transaction_evidence if item.severity == "HIGH")
 

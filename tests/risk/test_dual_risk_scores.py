@@ -13,6 +13,7 @@ from app.modules.risk.stages.fusion import (
     compute_risk_tier,
     is_tamper_item,
     is_transaction_risk_item,
+    sum_transaction_points,
     CATEGORY_WEIGHTS,
 )
 from app.modules.risk.schemas import RiskAssessmentResponse
@@ -56,6 +57,18 @@ class TestDualRiskScores(unittest.TestCase):
         for item in [nacta_item, pep_item, crypto_item, date_item, iban_item]:
             self.assertTrue(is_transaction_risk_item(item), f"Expected {item.ruleId} to be classified as transaction risk item")
 
+
+    def test_holiday_hints_never_raise_risk_alone(self):
+        """Many holiday/weekend rows together stay CLEAN; real red flags still add in full."""
+        hints = [
+            MockEvidenceItem(str(i), "DATE_SEQUENCE_VIOLATION", rule, "MEDIUM", 15)
+            for i, rule in enumerate(["RULE_PK_HOLIDAY_TRANSACTION", "RULE_PK_WEEKEND_CLEARING_ANOMALY"] * 5)
+        ]
+        self.assertEqual(sum_transaction_points(hints), 20)
+        self.assertEqual(compute_transaction_risk_tier(20), "CLEAN")
+        self.assertEqual(compute_risk_tier(20)[0], "LOW")
+        future = MockEvidenceItem("f", "DATE_SEQUENCE_VIOLATION", "RULE_PK_FUTURE_DATE_TRANSACTION", "CRITICAL", 35)
+        self.assertEqual(sum_transaction_points(hints + [future]), 55)
 
     def test_tier_computations(self):
         """Test threshold boundaries for authenticity and transaction risk tiers."""

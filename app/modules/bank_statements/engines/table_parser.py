@@ -16,11 +16,23 @@ def merge_line_words(words: list[Any]) -> list[Any]:
     """
     Merge standalone sign tokens ('-' or '+') with adjacent monetary words if separated by <= 15 pt.
     E.g. ('-', ...) at x=390.2 and ('PKR120.00', ...) at x=395.1 -> ('-PKR120.00', ...)
+    A 'CR' or 'DR' right after an amount belongs to it: ('1,500.00', 'DR') -> ('1,500.00DR').
     """
     merged = []
     i = 0
     while i < len(words):
         w = words[i]
+        if (
+            merged
+            and w[4].strip(".").upper() in ("CR", "DR")
+            and "." in merged[-1][4]
+            and w[0] - merged[-1][2] <= 10.0
+            and parse_pakistani_amount(merged[-1][4]) is not None
+        ):
+            p = merged.pop()
+            merged.append((p[0], min(p[1], w[1]), w[2], max(p[3], w[3]), p[4] + w[4]))
+            i += 1
+            continue
         if w[4] in ("-", "+") and i + 1 < len(words):
             next_w = words[i + 1]
             if next_w[0] - w[2] <= 15.0:

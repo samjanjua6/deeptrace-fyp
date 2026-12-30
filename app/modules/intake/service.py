@@ -12,6 +12,7 @@ from prisma import Prisma
 from app.config import get_settings
 from app.core import security, storage
 from app.db.client import set_org_context
+from app.modules.bank_statements.engines.bank_identity import find_other_bank
 
 settings = get_settings()
 
@@ -31,6 +32,7 @@ async def upload_document(
     document_type: str = "OTHER",
     actor_id: str | None = None,
     ip_address: str | None = None,
+    allow_other_bank: bool = False,
 ) -> object:
     """
     Ingest a document into an investigation:
@@ -42,6 +44,9 @@ async def upload_document(
     6. Save working copy + immutable custody clone.
     7. Render multi-res page images (150 DPI canvas + 72 DPI thumbnail).
     8. Atomically create Document, DocumentPage, and CustodyEvent records.
+
+    A statement of another bank than the organisation's own is refused with the code BANK_MISMATCH,
+    unless allow_other_bank says that the user has seen the warning and wants to go on.
     """
     # 0. Organization Monthly Quota Verification (Fast-Path)
     org_quota = await db.organization.find_unique(where={"id": investigation.organizationId})
@@ -148,6 +153,24 @@ async def upload_document(
         )
 
     norm_doc_type = "BANK_STATEMENT"
+
+    # 5b. The statement should belong to the bank the user is working in
+    other_bank = find_other_bank(pdf_doc[0], org_quota.name) if mime == "application/pdf" and org_quota else None
+    if other_bank and not allow_other_bank:
+        pdf_doc.close()
+        statement_bank, own_bank = other_bank
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "BANK_MISMATCH",
+                "message": (
+                    f"This looks like a statement from {statement_bank.name}, "
+                    f"but you are working in {own_bank.name}."
+                ),
+                "statement_bank": statement_bank.name,
+                "organization_bank": own_bank.name,
+            },
+        )
 
     doc_uuid = str(uuid.uuid4())
     primary_key = f"documents/{investigation.id}/{doc_uuid}/{filename}"
@@ -323,12 +346,19 @@ async def upload_document(
 
         from prisma import Json
 
+        upload_note = f"'{filename}' was uploaded and its fingerprint (SHA-256) was saved."
+        if other_bank:
+            upload_note += (
+                f" It looks like a statement from {other_bank[0].name}, not {other_bank[1].name}. "
+                "The user chose to check it anyway."
+            )
+
         # Insert NIST/ETO/PECA Custody Event
         await tx.custodyevent.create(
             data={
                 "investigationId": investigation.id,
                 "eventType": "ACQUISITION",
-                "description": f"'{filename}' was uploaded and its fingerprint (SHA-256) was saved.",
+                "description": upload_note,
                 "sha256Hash": sha256,
                 "actorId": actor_id,
                 "actorType": "user" if actor_id else "system",
@@ -349,11 +379,11 @@ async def list_documents(db: Prisma, org_id: str, investigation_id: str) -> list
         )
 
 
-async def get_document(db: Prisma, org_id: str, document_id: str) -> object:
-    """Fetch single document detail with its pages under tenant RLS context."""
+async def get_document(db: Prisma, org_id: str, investigation_id: str, document_id: str) -> object:
+    """Fetch one document of this case with its pages. A document of another case is not found."""
     async with set_org_context(org_id) as tx:
-        doc = await tx.document.find_unique(
-            where={"id": document_id},
+        doc = await tx.document.find_first(
+            where={"id": document_id, "investigationId": investigation_id},
             include={"pages": True}
         )
         if not doc:

@@ -12,8 +12,12 @@ Tests:
 - Identity endpoint /me with organization context
 """
 
+import uuid
+
 import pytest
 from httpx import AsyncClient
+from app.db.client import db
+from app.modules.auth import service as auth_service
 from app.core.totp import generate_totp_secret, get_totp_code, verify_totp
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -171,8 +175,83 @@ async def test_mfa_login_flow(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_multi_tenancy_and_switching(client: AsyncClient):
-    """Test listing organizations and switching active banking tenant."""
+async def test_analyst_stays_in_own_bank(client: AsyncClient):
+    """An analyst or a bank's own admin sees only their bank and cannot enter another one."""
+    other_bank = await db.organization.find_unique(where={"slug": "hbl"})
+    for email, password in (
+        ("analyst@meezan.pk", "Analyst@12345"),
+        ("admin@deeptrace.test", "Admin@12345"),
+    ):
+        login_resp = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+        headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+
+        orgs = (await client.get("/api/v1/auth/organizations", headers=headers)).json()
+        assert [o["slug"] for o in orgs] == ["meezan-bank"]
+
+        switch_resp = await client.post(
+            "/api/v1/auth/switch-org", json={"organization_id": other_bank.id}, headers=headers
+        )
+        assert switch_resp.status_code == 403, switch_resp.text
+        me = (await client.get("/api/v1/auth/me", headers=headers)).json()
+        assert me["organization_slug"] == "meezan-bank"
+
+
+@pytest.mark.asyncio
+async def test_documents_of_another_bank_are_not_found(client: AsyncClient):
+    """A user cannot read another bank's document or evidence through their own case id."""
+    login_resp = await client.post(
+        "/api/v1/auth/login", json={"email": "analyst@meezan.pk", "password": "Analyst@12345"}
+    )
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    own_case = (await client.post("/api/v1/investigations", json={"title": "Own case"}, headers=headers)).json()
+
+    hbl = await db.organization.find_unique(where={"slug": "hbl"})
+    user = await db.user.find_unique(where={"email": "analyst@meezan.pk"})
+    tag = uuid.uuid4().hex
+    other_case = await db.investigation.create(
+        data={"organizationId": hbl.id, "userId": user.id, "caseNumber": f"DT-TEST-WALL-{tag}"}
+    )
+    try:
+        doc = await db.document.create(
+            data={
+                "investigationId": other_case.id,
+                "originalFilename": "other.pdf",
+                "mimeType": "application/pdf",
+                "fileSizeBytes": 1,
+                "sha256Hash": tag * 2,
+                "storagePath": "none",
+                "documentType": "BANK_STATEMENT",
+            }
+        )
+        item = await db.evidenceitem.create(
+            data={
+                "documentId": doc.id,
+                "category": "MATHEMATICAL_MISMATCH",
+                "severity": "LOW",
+                "ruleId": "RULE_TEST",
+                "title": "t",
+                "description": "d",
+                "riskPoints": 0,
+            }
+        )
+        base = f"/api/v1/investigations/{own_case['id']}"
+        for path in (
+            f"/documents/{doc.id}",
+            f"/documents/{doc.id}/pages",
+            f"/documents/{doc.id}/metadata",
+            f"/evidence/{item.id}",
+        ):
+            resp = await client.get(base + path, headers=headers)
+            assert resp.status_code == 404, (path, resp.text)
+    finally:
+        await db.investigation.delete(where={"id": other_case.id})
+        await db.investigation.delete(where={"id": own_case["id"]})
+
+
+@pytest.mark.asyncio
+async def test_multi_tenancy_and_switching(client: AsyncClient, monkeypatch):
+    """DeepTrace staff named in PLATFORM_ADMIN_EMAILS can list and switch banks."""
+    monkeypatch.setattr(auth_service.settings, "platform_admin_emails", "admin@deeptrace.test")
     # 1. Login as admin
     admin_login = await client.post(
         "/api/v1/auth/login",
@@ -213,6 +292,15 @@ async def test_multi_tenancy_and_switching(client: AsyncClient):
     assert me_data["organization_id"] == hbl_org["id"]
     assert me_data["organization_slug"] == "hbl"
     assert me_data["organization_name"] == "Habib Bank Limited"
+
+    # 5. Go back, so that other tests find the admin in their own bank
+    meezan_org = next(o for o in orgs if o["slug"] == "meezan-bank")
+    back = await client.post(
+        "/api/v1/auth/switch-org",
+        json={"organization_id": meezan_org["id"]},
+        headers={"Authorization": f"Bearer {hbl_token}"},
+    )
+    assert back.status_code == 200
 
 
 @pytest.mark.asyncio

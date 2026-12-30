@@ -76,12 +76,13 @@ async def list_evidence(
 
 async def get_evidence_item(
     org_id: str,
+    investigation_id: str,
     evidence_id: str,
 ) -> schemas.EvidenceItemResponse | None:
-    """Retrieve a single evidence item by ID with full relations."""
+    """Retrieve one evidence item of this case. An item of another case is not found."""
     async with set_org_context(org_id) as tx:
-        item = await tx.evidenceitem.find_unique(
-            where={"id": evidence_id},
+        item = await tx.evidenceitem.find_first(
+            where={"id": evidence_id, "document": {"is": {"investigationId": investigation_id}}},
             include={
                 "boundingBoxes": True,
                 "artifacts": True,

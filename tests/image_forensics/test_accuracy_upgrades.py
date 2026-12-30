@@ -883,6 +883,29 @@ class TestPKCalendarUpgrades(unittest.TestCase):
         self.assertIsNotNone(anomaly_otc)
         self.assertEqual(anomaly_otc["rule_id"], "RULE_PK_WEEKEND_CLEARING_ANOMALY")
 
+    def test_ordinary_rows_on_holiday_not_flagged(self):
+        """A holiday date alone must not produce a finding."""
+        from app.modules.bank_statements.engines.pk_calendar import evaluate_transaction_date
+
+        for narration in (
+            "Salary Aug", "FUNDS TRANSFER", "Purchase KFC Lahore", "",
+            "Raast P2P", "ATM CASH WITHDRAWAL Main Branch", "IBFT to Ali HBL Gulberg Branch",
+        ):
+            for d in (date(2025, 8, 14), date(2025, 3, 31), date(2025, 1, 1)):
+                with self.subTest(narration=narration, d=d):
+                    self.assertIsNone(evaluate_transaction_date(d, narration=narration))
+
+    def test_cheque_clearing_on_holiday_is_medium(self):
+        """Clearing cannot settle on a holiday, so it stays a finding, but not a high-risk one."""
+        from app.modules.bank_statements.engines.pk_calendar import evaluate_transaction_date
+
+        for d in (date(2025, 8, 14), date(2025, 1, 1)):
+            for narration in ("NIFT Cheque Clearing", "ATM card fee cheque clearing"):
+                anomaly = evaluate_transaction_date(d, narration=narration)
+                self.assertEqual(anomaly["rule_id"], "RULE_PK_HOLIDAY_TRANSACTION")
+                self.assertEqual(anomaly["severity"], "MEDIUM")
+                self.assertEqual(anomaly["risk_points"], 15)
+
     def test_impossible_future_date_relative_to_statement_period(self):
         """Transaction dated after statement_period_end must produce RULE_PK_FUTURE_DATE_TRANSACTION."""
         from app.modules.bank_statements.engines.pk_calendar import evaluate_transaction_date

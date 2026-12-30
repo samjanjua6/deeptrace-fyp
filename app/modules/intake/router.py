@@ -18,6 +18,7 @@ async def upload_document(
     investigation=Depends(get_investigation),
     file: UploadFile = File(...),
     document_type: str = Form(default="BANK_STATEMENT"),
+    allow_other_bank: bool = Form(default=False),
     user=Depends(get_current_user),
     request: Request = None,
     db: Annotated[Prisma, Depends(get_db_dep)] = None,
@@ -26,6 +27,7 @@ async def upload_document(
     Ingest a document into an investigation:
     Computes SHA-256 fingerprint, stores immutable custody clone,
     and renders 150 DPI page preview images for the forensic canvas.
+    Answers 409 with the code BANK_MISMATCH for a statement of another bank, unless allow_other_bank is true.
     """
     data = await file.read()
     ip = request.client.host if request and request.client else None
@@ -37,6 +39,7 @@ async def upload_document(
         document_type=document_type,
         actor_id=user.id if user else None,
         ip_address=ip,
+        allow_other_bank=allow_other_bank,
     )
 
 
@@ -58,7 +61,7 @@ async def get_document(
     db: Annotated[Prisma, Depends(get_db_dep)] = None
 ):
     """Fetch complete document detail including page image dimensions and custody log."""
-    doc = await service.get_document(db, investigation.organizationId, document_id)
+    doc = await service.get_document(db, investigation.organizationId, investigation.id, document_id)
     pages = await service.list_pages(db, investigation.organizationId, document_id)
     custody = await service.get_custody_chain(db, investigation.organizationId, investigation.id)
     doc_dict = doc.model_dump() if hasattr(doc, "model_dump") else doc.__dict__
@@ -76,6 +79,7 @@ async def get_pages(
     db: Annotated[Prisma, Depends(get_db_dep)] = None
 ):
     """Fetch all rendered page objects with image URLs for bounding box display."""
+    await service.get_document(db, investigation.organizationId, investigation.id, document_id)
     return await service.list_pages(db, investigation.organizationId, document_id)
 
 
@@ -88,6 +92,7 @@ async def get_metadata(
     db: Annotated[Prisma, Depends(get_db_dep)] = None
 ):
     """Get structural metadata extracted from the document."""
+    await service.get_document(db, investigation.organizationId, investigation.id, document_id)
     return await service.get_document_metadata(db, investigation.organizationId, document_id)
 
 

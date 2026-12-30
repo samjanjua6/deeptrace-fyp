@@ -18,9 +18,19 @@ from app.config import get_settings
 from app.core.celery_app import celery_app
 from app.core.storage import storage
 from app.db.client import db, set_org_context
+from app.modules.bank_statements.engines.ledger_rows import (
+    PERIOD_START_REGEX,
+    LedgerLine,
+    StatementCoverage,
+    is_newest_first,
+    new_column_geometry,
+    oldest_first,
+    read_page_rows,
+)
 from app.modules.bank_statements.engines.ledger_state_machine import (
     CrossPageLedgerStateMachine,
     analyze_magnitude_pattern,
+    incomplete_statement_finding,
 )
 from app.modules.image_forensics.engines.inplace_tampering import (
     detect_stream_displacement,
@@ -38,14 +48,12 @@ from app.modules.bank_statements.engines.pk_calendar import (
 
 from app.modules.bank_statements.engines.iban import SBP_BANK_CODES, PK_IBAN_REGEX, validate_pk_iban
 from app.modules.bank_statements.engines.amounts import (
-    DATE_REGEX,
     AMOUNT_REGEX,
     SUMMARY_PATTERNS,
     parse_pakistani_amount,
     extract_financial_summary,
 )
 from app.modules.bank_statements.engines.table_parser import (
-    merge_line_words,
     cluster_words_into_lines,
     read_structured_table_from_page,
     extract_spatial_summary,
@@ -53,23 +61,6 @@ from app.modules.bank_statements.engines.table_parser import (
 )
 
 settings = get_settings()
-
-
-
-BROUGHT_FORWARD_REGEX = re.compile(
-    r"\b(?:Balance\s+Brought\s+Forward|Brought\s+Forward|Balance\s+B\/F|Total\s+B\/F|B\/F)\b",
-    re.IGNORECASE,
-)
-
-CARRIED_FORWARD_REGEX = re.compile(
-    r"\b(?:Balance\s+Carried\s+Forward|Carried\s+Forward|Balance\s+C\/F|Total\s+C\/F|C\/F)\b",
-    re.IGNORECASE,
-)
-
-OPENING_ROW_REGEX = re.compile(
-    r"\b(?:Opening\s+Balance|Start(?:ing)?\s+Balance|Op\.?\s*Bal\.?)\b",
-    re.IGNORECASE,
-)
 
 
 async def process_financial(
@@ -184,7 +175,6 @@ async def process_financial(
             aml_cdd_summary: dict[str, Any] | None = None
 
             for doc in relevant_docs:
-
                 file_bytes = storage.get_file(settings.s3_bucket_documents, doc.storagePath)
                 if not file_bytes:
                     continue
@@ -394,6 +384,10 @@ async def process_financial(
                 )
                 if period_match:
                     statement_period_end = parse_transaction_date(period_match.group(1))
+                period_start_match = PERIOD_START_REGEX.search(all_text)
+                statement_period_start = (
+                    parse_transaction_date(period_start_match.group(1)) if period_start_match else None
+                )
 
                 # Initialize Cross-Page Ledger State Machine
                 ledger_sm = CrossPageLedgerStateMachine(
@@ -405,25 +399,15 @@ async def process_financial(
                 previous_balance: Decimal | None = stated_opening
                 tracked_opening_finding: dict[str, Any] | None = None
 
-                # Column geometry discovered dynamically from table headers across pages
-                doc_column_geometry: dict[str, Any] = {
-                    "financial_x_min": 250.0,
-                    "cheque_col_bounds": None,
-                    "debit_col_bounds": None,
-                    "credit_col_bounds": None,
-                    "balance_col_bounds": None,
-                    "date_col_max_x": 160.0,
-                }
-
+                # ── Read the rows of every page first, so that their order is known before the balances are followed ──
+                column_geometry = new_column_geometry()
+                ledger_lines: list[LedgerLine] = []
+                page_texts: list[str] = []
                 for page_idx in range(len(pdf_doc)):
                     page_num = page_idx + 1
                     page = pdf_doc[page_idx]
                     page_meta = page_meta_map.get(page_num)
-                    page_first_row_processed = False
-                    ledger_sm.start_page(page_num)
-
-                    scale_x = (page_meta.widthPx / page_meta.widthPts) if (page_meta and page_meta.widthPts) else (150.0 / 72.0)
-                    scale_y = (page_meta.heightPx / page_meta.heightPts) if (page_meta and page_meta.heightPts) else (150.0 / 72.0)
+                    page_texts.append(page.get_text("text") or (getattr(page_meta, "ocrText", None) or ""))
 
                     # Extract words with coordinates: (x0, y0, x1, y1, word, block_no, line_no, word_no)
                     words = page.get_text("words")
@@ -443,142 +427,419 @@ async def process_financial(
                         # Replaces the static 3.0pt filter and handles variable font sizes & paper skew
                         sorted_lines = cluster_words_into_lines(words)
 
-                    # Determine financial column horizontal boundaries dynamically from table header
-                    table_header_y = None
-                    for line_y, l_words in sorted_lines:
-                        line_txt = " ".join([w[4] for w in l_words]).lower()
-                        if any(k in line_txt for k in ["booking date", "trans date", "txn date", "value date", "post date", "date"]) and any(
-                            k in line_txt for k in ["description", "particulars", "narration", "balance", "credit", "debit", "withdrawal", "deposit"]
-                        ):
-                            table_header_y = line_y
-                            for w in l_words:
-                                w_low = w[4].lower()
-                                if any(h in w_low for h in ["credit", "deposit"]):
-                                    doc_column_geometry["credit_col_bounds"] = (w[0] - 15, w[2] + 25)
-                                    doc_column_geometry["financial_x_min"] = min(doc_column_geometry["financial_x_min"], w[0] - 15)
-                                elif any(h in w_low for h in ["debit", "withdrawal"]):
-                                    doc_column_geometry["debit_col_bounds"] = (w[0] - 15, w[2] + 25)
-                                    doc_column_geometry["financial_x_min"] = min(doc_column_geometry["financial_x_min"], w[0] - 15)
-                                elif any(h in w_low for h in ["balance"]):
-                                    doc_column_geometry["balance_col_bounds"] = (w[0] - 20, w[2] + 120)
-                                elif any(h in w_low for h in ["cheque", "chq", "instrument", "ref"]):
-                                    doc_column_geometry["cheque_col_bounds"] = (w[0] - 15, w[2] + 25)
-                                elif any(h in w_low for h in ["description", "particulars", "narration"]):
-                                    doc_column_geometry["date_col_max_x"] = max(doc_column_geometry["date_col_max_x"], w[0] - 10)
-                            break
+                    last_date = next((r.date_str for r in reversed(ledger_lines) if r.date_str), "")
+                    ledger_lines.extend(read_page_rows(page_num, sorted_lines, column_geometry, last_date))
 
-                    for line_y, line_words in sorted_lines:
-                        # Skip lines at or above table header on this page
-                        if table_header_y is not None and line_y <= table_header_y:
-                            continue
+                coverage = StatementCoverage.read(
+                    page_texts, ledger_lines, statement_period_start, statement_period_end
+                )
 
-                        # Sort words left-to-right
-                        line_words.sort(key=lambda w: w[0])
-                        line_text = " ".join([w[4] for w in line_words])
+                # The balances are followed from the oldest transaction to the newest
+                newest_first = is_newest_first(ledger_lines)
+                if newest_first:
+                    ledger_lines = oldest_first(ledger_lines)
 
-                        # Skip header metadata lines
-                        if re.search(
-                            r"\b(?:From\s+Date|To\s+Date|Statement\s+Period|Date\s+Range|Generated\s+On|Account\s+Number|Account\s+Title|IBAN)\b",
-                            line_text,
-                            re.IGNORECASE,
-                        ):
-                            continue
+                current_page: int | None = None
+                for ledger_line in ledger_lines:
+                    page_num = ledger_line.page_num
+                    page_meta = page_meta_map.get(page_num)
+                    scale_x = (page_meta.widthPx / page_meta.widthPts) if (page_meta and page_meta.widthPts) else (150.0 / 72.0)
+                    scale_y = (page_meta.heightPx / page_meta.heightPts) if (page_meta and page_meta.heightPts) else (150.0 / 72.0)
 
-                        # Merge adjacent standalone sign tokens ('-' or '+') with monetary values
-                        merged_line_words = merge_line_words(line_words)
+                    if page_num != current_page:
+                        # Carry the closing balance of the page before over to this one
+                        if current_page is not None and ledger_sm.page_first_row_processed:
+                            ledger_sm.end_page(current_page)
+                        ledger_sm.start_page(page_num)
+                        current_page = page_num
 
-                        # Extract monetary amounts in this line (exclude date, description & cheque columns)
-                        amounts: list[tuple[Decimal, tuple[float, float, float, float], str]] = []
-                        for w in merged_line_words:
-                            if w[0] < doc_column_geometry["financial_x_min"]:
-                                continue
-                            # Exclude Cheque No column bounds if explicitly identified
-                            if doc_column_geometry["cheque_col_bounds"]:
-                                chq_x0, chq_x1 = doc_column_geometry["cheque_col_bounds"]
-                                if chq_x0 <= w[0] <= chq_x1:
-                                    continue
+                    line_words = ledger_line.words
+                    line_text = ledger_line.text
+                    amounts = ledger_line.amounts
+                    missing_reason = (
+                        coverage.missing_before()
+                        if ledger_sm.last_page_num is None
+                        else coverage.missing_between(ledger_sm.last_page_num, page_num)
+                    )
 
-                            # Skip isolated date tokens (day <= 31 or year 1990-2035 without decimal)
-                            w_str = w[4].strip()
-                            if "." not in w_str and w_str.isdigit():
-                                int_val = int(w_str)
-                                if int_val <= 31 or (1990 <= int_val <= 2035):
-                                    continue
-                            amt = parse_pakistani_amount(w_str)
-                            if amt is not None:
-                                amounts.append((amt, (w[0], w[1], w[2], w[3]), w_str))
+                    # ── Check A: Dedicated Opening Balance Row ──
+                    if ledger_line.kind == "OPENING":
+                        table_opening = amounts[-1][0]
+                        finding_data = ledger_sm.process_opening_row(
+                            page_num, table_opening, raw_line=line_text, missing_reason=missing_reason
+                        )
+                        if finding_data:
+                            line_bbox_x0 = min([w[0] for w in line_words])
+                            line_bbox_y0 = min([w[1] for w in line_words])
+                            line_bbox_x1 = max([w[2] for w in line_words])
+                            line_bbox_y1 = max([w[3] for w in line_words])
 
-                        # Skip header summary lines in table row processing
-                        if re.search(
-                            r"\b(?:Total\s+Credits?|Total\s+Debits?|Total\s+Deposits?|Total\s+Withdrawals?|Closing\s+Balance)\b",
-                            line_text,
-                            re.IGNORECASE,
-                        ):
-                            continue
+                            tech_details = dict(finding_data.get("technical_details", {}))
+                            s_page, s_box, is_lbl_only = resolve_stated_opening_bbox(pdf_doc, summary_bboxes, stated_opening)
+                            if finding_data["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
+                                endpoints = [
+                                    {
+                                        "role": "stated",
+                                        "page": s_page,
+                                        "bbox": [float(s_box[0]), float(s_box[1]), float(s_box[2]), float(s_box[3])],
+                                        "label": f"Stated Opening Header ({finding_data.get('actual_value')})" if not is_lbl_only else "Stated Opening (Label)",
+                                        "relation": "intra_page" if s_page == page_num else "cross_page",
+                                    },
+                                    {
+                                        "role": "derived",
+                                        "page": page_num,
+                                        "bbox": [float(line_bbox_x0), float(line_bbox_y0), float(line_bbox_x1), float(line_bbox_y1)],
+                                        "label": f"Ledger Opening Row ({finding_data.get('expected_value')})",
+                                        "relation": "intra_page" if s_page == page_num else "cross_page",
+                                    },
+                                ]
+                                tech_details["endpoints"] = endpoints
+                                tech_details["rule_version"] = 2
+                                if is_lbl_only:
+                                    tech_details["is_label_only"] = True
 
-
-                        # ── Check A: Dedicated Opening Balance Row ──
-                        if (
-                            OPENING_ROW_REGEX.search(line_text)
-                            and amounts
-                        ):
-                            table_opening = amounts[-1][0]
-                            finding_data = ledger_sm.process_opening_row(page_num, table_opening, raw_line=line_text)
-                            if finding_data:
-                                line_bbox_x0 = min([w[0] for w in line_words])
-                                line_bbox_y0 = min([w[1] for w in line_words])
-                                line_bbox_x1 = max([w[2] for w in line_words])
-                                line_bbox_y1 = max([w[3] for w in line_words])
-
-                                tech_details = dict(finding_data.get("technical_details", {}))
-                                s_page, s_box, is_lbl_only = resolve_stated_opening_bbox(pdf_doc, summary_bboxes, stated_opening)
-                                if finding_data["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
-                                    endpoints = [
-                                        {
-                                            "role": "stated",
-                                            "page": s_page,
-                                            "bbox": [float(s_box[0]), float(s_box[1]), float(s_box[2]), float(s_box[3])],
-                                            "label": f"Stated Opening Header ({finding_data.get('actual_value')})" if not is_lbl_only else "Stated Opening (Label)",
-                                            "relation": "intra_page" if s_page == page_num else "cross_page",
-                                        },
-                                        {
-                                            "role": "derived",
-                                            "page": page_num,
-                                            "bbox": [float(line_bbox_x0), float(line_bbox_y0), float(line_bbox_x1), float(line_bbox_y1)],
-                                            "label": f"Ledger Opening Row ({finding_data.get('expected_value')})",
-                                            "relation": "intra_page" if s_page == page_num else "cross_page",
-                                        },
-                                    ]
-                                    tech_details["endpoints"] = endpoints
-                                    tech_details["rule_version"] = 2
-                                    if is_lbl_only:
-                                        tech_details["is_label_only"] = True
-
-                                finding = await tx.evidenceitem.create(
+                            finding = await tx.evidenceitem.create(
+                                data={
+                                    "document": {"connect": {"id": doc.id}},
+                                    "pipelineStage": {"connect": {"id": pipeline_stage_id}},
+                                    "category": finding_data["category"],
+                                    "severity": finding_data["severity"],
+                                    "ruleId": finding_data["rule_id"],
+                                    "riskPoints": finding_data["risk_points"],
+                                    "title": finding_data["title"],
+                                    "description": finding_data["description"],
+                                    "isDeterministic": True,
+                                    "pageNumber": page_num,
+                                    "expectedValue": finding_data.get("expected_value"),
+                                    "actualValue": finding_data.get("actual_value"),
+                                    "discrepancy": finding_data.get("discrepancy"),
+                                    "technicalDetails": Json(tech_details),
+                                }
+                            )
+                            if finding_data["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
+                                tracked_opening_finding = {
+                                    "id": finding.id,
+                                    "multiplier": finding_data.get("multiplier"),
+                                    "pattern": finding_data.get("pattern"),
+                                    "technical_details": tech_details,
+                                }
+                                s_meta = page_meta_map.get(s_page)
+                                s_sx = (s_meta.widthPx / s_meta.widthPts) if (s_meta and s_meta.widthPts) else (150.0 / 72.0)
+                                s_sy = (s_meta.heightPx / s_meta.heightPts) if (s_meta and s_meta.heightPts) else (150.0 / 72.0)
+                                await tx.boundingbox.create(
                                     data={
-                                        "document": {"connect": {"id": doc.id}},
-                                        "pipelineStage": {"connect": {"id": pipeline_stage_id}},
-                                        "category": finding_data["category"],
-                                        "severity": finding_data["severity"],
-                                        "ruleId": finding_data["rule_id"],
-                                        "riskPoints": finding_data["risk_points"],
-                                        "title": finding_data["title"],
-                                        "description": finding_data["description"],
-                                        "isDeterministic": True,
-                                        "pageNumber": page_num,
-                                        "expectedValue": finding_data.get("expected_value"),
-                                        "actualValue": finding_data.get("actual_value"),
-                                        "discrepancy": finding_data.get("discrepancy"),
-                                        "technicalDetails": Json(tech_details),
+                                        "evidenceItem": {"connect": {"id": finding.id}},
+                                        "pageNumber": s_page,
+                                        "x": float(s_box[0] * s_sx),
+                                        "y": float(s_box[1] * s_sy),
+                                        "width": float((s_box[2] - s_box[0]) * s_sx),
+                                        "height": float((s_box[3] - s_box[1]) * s_sy),
+                                        "xPts": float(s_box[0]),
+                                        "yPts": float(s_box[1]),
+                                        "widthPts": float(s_box[2] - s_box[0]),
+                                        "heightPts": float(s_box[3] - s_box[1]),
+                                        "label": "Stated Opening (Tampered)" if not is_lbl_only else "Opening Balance (Label Only)",
+                                        "color": "#dc2626",
                                     }
                                 )
-                                if finding_data["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
-                                    tracked_opening_finding = {
-                                        "id": finding.id,
-                                        "multiplier": finding_data.get("multiplier"),
-                                        "pattern": finding_data.get("pattern"),
-                                        "technical_details": tech_details,
-                                    }
+
+                            w_pts = line_bbox_x1 - line_bbox_x0
+                            h_pts = line_bbox_y1 - line_bbox_y0
+                            await tx.boundingbox.create(
+                                data={
+                                    "evidenceItem": {"connect": {"id": finding.id}},
+                                    "pageNumber": page_num,
+                                    "x": float(line_bbox_x0 * scale_x),
+                                    "y": float(line_bbox_y0 * scale_y),
+                                    "width": float(w_pts * scale_x),
+                                    "height": float(h_pts * scale_y),
+                                    "xPts": float(line_bbox_x0),
+                                    "yPts": float(line_bbox_y0),
+                                    "widthPts": float(w_pts),
+                                    "heightPts": float(h_pts),
+                                    "label": finding_data.get("label", "Ledger Opening Row"),
+                                    "color": finding_data.get("color", "#f59e0b"),
+                                }
+                            )
+                            stage_findings.append({
+                                "id": finding.id,
+                                "rule_id": finding_data["rule_id"],
+                                "severity": finding.severity,
+                                "page": page_num,
+                                "title": finding.title,
+                            })
+                        continue
+
+                    # ── Check B: Balance Brought Forward Row (Top of page 2+) ──
+                    if ledger_line.kind == "BROUGHT_FORWARD":
+                        bf_val = amounts[-1][0]
+                        finding_data = ledger_sm.process_brought_forward(
+                            page_num, bf_val, raw_line=line_text, missing_reason=missing_reason
+                        )
+                        if finding_data:
+                            line_bbox_x0 = min([w[0] for w in line_words])
+                            line_bbox_y0 = min([w[1] for w in line_words])
+                            line_bbox_x1 = max([w[2] for w in line_words])
+                            line_bbox_y1 = max([w[3] for w in line_words])
+                            w_pts = line_bbox_x1 - line_bbox_x0
+                            h_pts = line_bbox_y1 - line_bbox_y0
+
+                            finding = await tx.evidenceitem.create(
+                                data={
+                                    "document": {"connect": {"id": doc.id}},
+                                    "pipelineStage": {"connect": {"id": pipeline_stage_id}},
+                                    "category": finding_data["category"],
+                                    "severity": finding_data["severity"],
+                                    "ruleId": finding_data["rule_id"],
+                                    "riskPoints": finding_data["risk_points"],
+                                    "title": finding_data["title"],
+                                    "description": finding_data["description"],
+                                    "isDeterministic": True,
+                                    "pageNumber": page_num,
+                                    "expectedValue": finding_data.get("expected_value"),
+                                    "actualValue": finding_data.get("actual_value"),
+                                    "discrepancy": finding_data.get("discrepancy"),
+                                    "technicalDetails": Json(finding_data.get("technical_details", {})),
+                                }
+                            )
+                            await tx.boundingbox.create(
+                                data={
+                                    "evidenceItem": {"connect": {"id": finding.id}},
+                                    "pageNumber": page_num,
+                                    "x": float(line_bbox_x0 * scale_x),
+                                    "y": float(line_bbox_y0 * scale_y),
+                                    "width": float(w_pts * scale_x),
+                                    "height": float(h_pts * scale_y),
+                                    "xPts": float(line_bbox_x0),
+                                    "yPts": float(line_bbox_y0),
+                                    "widthPts": float(w_pts),
+                                    "heightPts": float(h_pts),
+                                    "label": finding_data.get("label", "Page Discontinuity"),
+                                    "color": finding_data.get("color", "#dc2626"),
+                                }
+                            )
+                            stage_findings.append({
+                                "id": finding.id,
+                                "rule_id": finding_data["rule_id"],
+                                "severity": finding.severity,
+                                "page": page_num,
+                                "title": finding.title,
+                            })
+                        continue
+
+                    # ── Check C: Balance Carried Forward Row (Bottom of page) ──
+                    if ledger_line.kind == "CARRIED_FORWARD":
+                        cf_val = amounts[-1][0]
+                        finding_data = ledger_sm.process_carried_forward(page_num, cf_val, raw_line=line_text)
+                        if finding_data:
+                            line_bbox_x0 = min([w[0] for w in line_words])
+                            line_bbox_y0 = min([w[1] for w in line_words])
+                            line_bbox_x1 = max([w[2] for w in line_words])
+                            line_bbox_y1 = max([w[3] for w in line_words])
+                            w_pts = line_bbox_x1 - line_bbox_x0
+                            h_pts = line_bbox_y1 - line_bbox_y0
+
+                            finding = await tx.evidenceitem.create(
+                                data={
+                                    "document": {"connect": {"id": doc.id}},
+                                    "pipelineStage": {"connect": {"id": pipeline_stage_id}},
+                                    "category": finding_data["category"],
+                                    "severity": finding_data["severity"],
+                                    "ruleId": finding_data["rule_id"],
+                                    "riskPoints": finding_data["risk_points"],
+                                    "title": finding_data["title"],
+                                    "description": finding_data["description"],
+                                    "isDeterministic": True,
+                                    "pageNumber": page_num,
+                                    "expectedValue": finding_data.get("expected_value"),
+                                    "actualValue": finding_data.get("actual_value"),
+                                    "discrepancy": finding_data.get("discrepancy"),
+                                    "technicalDetails": Json(finding_data.get("technical_details", {})),
+                                }
+                            )
+                            await tx.boundingbox.create(
+                                data={
+                                    "evidenceItem": {"connect": {"id": finding.id}},
+                                    "pageNumber": page_num,
+                                    "x": float(line_bbox_x0 * scale_x),
+                                    "y": float(line_bbox_y0 * scale_y),
+                                    "width": float(w_pts * scale_x),
+                                    "height": float(h_pts * scale_y),
+                                    "xPts": float(line_bbox_x0),
+                                    "yPts": float(line_bbox_y0),
+                                    "widthPts": float(w_pts),
+                                    "heightPts": float(h_pts),
+                                    "label": finding_data.get("label", "Carryover Mismatch"),
+                                    "color": finding_data.get("color", "#dc2626"),
+                                }
+                            )
+                            stage_findings.append({
+                                "id": finding.id,
+                                "rule_id": finding_data["rule_id"],
+                                "severity": finding.severity,
+                                "page": page_num,
+                                "title": finding.title,
+                            })
+                        continue
+
+                    # ── Check D: Transaction Rows ──
+                    date_str = ledger_line.date_str
+
+                    # ── Calendar Sanity: Future Dates & National Bank Holidays ──
+                    tx_date = parse_transaction_date(date_str)
+                    if tx_date is not None:
+                        cal_anomaly = evaluate_transaction_date(
+                            tx_date,
+                            narration=line_text,
+                            statement_period_end=statement_period_end,
+                        )
+                        if cal_anomaly:
+                            date_word_bbox = None
+                            for w in line_words:
+                                if date_str in w[4] or w[4] in date_str:
+                                    date_word_bbox = w
+                                    break
+                            if date_word_bbox is not None:
+                                dw_x0, dw_y0, dw_x1, dw_y1 = date_word_bbox[0], date_word_bbox[1], date_word_bbox[2], date_word_bbox[3]
+                            else:
+                                dw_x0 = min([w[0] for w in line_words])
+                                dw_y0 = min([w[1] for w in line_words])
+                                dw_x1 = dw_x0 + 75.0
+                                dw_y1 = max([w[3] for w in line_words])
+
+                            dw_w_pts = dw_x1 - dw_x0
+                            dw_h_pts = dw_y1 - dw_y0
+
+                            cal_finding = await tx.evidenceitem.create(
+                                data={
+                                    "document": {"connect": {"id": doc.id}},
+                                    "pipelineStage": {"connect": {"id": pipeline_stage_id}},
+                                    "category": cal_anomaly["category"],
+                                    "severity": cal_anomaly["severity"],
+                                    "ruleId": cal_anomaly["rule_id"],
+                                    "riskPoints": cal_anomaly["risk_points"],
+                                    "title": f"{cal_anomaly['title']} on Page {page_num}",
+                                    "description": (
+                                        f"Transaction row on Page {page_num} ('{line_text[:80]}...') "
+                                        f"{cal_anomaly['description']}"
+                                    ),
+                                    "isDeterministic": True,
+                                    "pageNumber": page_num,
+                                    "expectedValue": cal_anomaly["expected_value"],
+                                    "actualValue": cal_anomaly["actual_value"],
+                                    "discrepancy": cal_anomaly["discrepancy"],
+                                    "technicalDetails": Json({
+                                        "parsed_date": tx_date.isoformat(),
+                                        "weekday": tx_date.strftime("%A"),
+                                        "is_future": cal_anomaly.get("is_future", False),
+                                        "channel": cal_anomaly.get("channel", "GENERIC"),
+                                        "line_text": line_text[:120],
+                                        "page_number": page_num,
+                                    }),
+                                }
+                            )
+
+                            await tx.boundingbox.create(
+                                data={
+                                    "evidenceItem": {"connect": {"id": cal_finding.id}},
+                                    "pageNumber": page_num,
+                                    "x": float(dw_x0 * scale_x),
+                                    "y": float(dw_y0 * scale_y),
+                                    "width": float(dw_w_pts * scale_x),
+                                    "height": float(dw_h_pts * scale_y),
+                                    "xPts": float(dw_x0),
+                                    "yPts": float(dw_y0),
+                                    "widthPts": float(dw_w_pts),
+                                    "heightPts": float(dw_h_pts),
+                                    "label": "Invalid Date" if cal_anomaly.get("is_future") else "Holiday Date",
+                                    "color": "#dc2626" if cal_anomaly.get("is_future") else "#f59e0b",
+                                }
+                            )
+
+                            stage_findings.append({
+                                "id": cal_finding.id,
+                                "rule_id": cal_anomaly["rule_id"],
+                                "severity": cal_finding.severity,
+                                "page": page_num,
+                                "title": cal_finding.title,
+                            })
+
+                    # ── Running Balance Reconciliation via State Machine ──
+                    if len(amounts) >= 2:
+                        balance_candidate = amounts[-1][0]
+                        particulars_extracted = line_text[11:65].strip() if len(line_text) > 11 else line_text
+                        _, _, sm_finding = ledger_sm.process_transaction(
+                            page_num=page_num,
+                            date_str=date_str,
+                            particulars=particulars_extracted,
+                            balance_candidate=balance_candidate,
+                            amounts=amounts,
+                            raw_line=line_text,
+                            side=ledger_line.side,
+                            missing_reason=missing_reason,
+                        )
+
+                        if sm_finding is not None:
+                            line_bbox_x0 = min([w[0] for w in line_words])
+                            line_bbox_y0 = min([w[1] for w in line_words])
+                            line_bbox_x1 = max([w[2] for w in line_words])
+                            line_bbox_y1 = max([w[3] for w in line_words])
+
+                            tech_details = dict(sm_finding.get("technical_details", {}))
+                            s_page = page_num
+                            s_box = None
+                            is_lbl_only = False
+
+                            if sm_finding["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
+                                s_page, s_box, is_lbl_only = resolve_stated_opening_bbox(pdf_doc, summary_bboxes, stated_opening)
+                                endpoints = [
+                                    {
+                                        "role": "stated",
+                                        "page": s_page,
+                                        "bbox": [float(s_box[0]), float(s_box[1]), float(s_box[2]), float(s_box[3])],
+                                        "label": f"Stated Opening Header ({sm_finding.get('actual_value')})" if not is_lbl_only else "Stated Opening (Label)",
+                                        "relation": "intra_page" if s_page == page_num else "cross_page",
+                                    },
+                                    {
+                                        "role": "derived",
+                                        "page": page_num,
+                                        "bbox": [float(line_bbox_x0), float(line_bbox_y0), float(line_bbox_x1), float(line_bbox_y1)],
+                                        "label": f"Ledger Origin Row ({sm_finding.get('expected_value')})",
+                                        "relation": "intra_page" if s_page == page_num else "cross_page",
+                                    },
+                                ]
+                                tech_details["endpoints"] = endpoints
+                                tech_details["rule_version"] = 2
+                                if is_lbl_only:
+                                    tech_details["is_label_only"] = True
+
+                            finding = await tx.evidenceitem.create(
+                                data={
+                                    "document": {"connect": {"id": doc.id}},
+                                    "pipelineStage": {"connect": {"id": pipeline_stage_id}},
+                                    "category": sm_finding["category"],
+                                    "severity": sm_finding["severity"],
+                                    "ruleId": sm_finding["rule_id"],
+                                    "riskPoints": sm_finding["risk_points"],
+                                    "title": sm_finding["title"],
+                                    "description": sm_finding["description"],
+                                    "isDeterministic": True,
+                                    "pageNumber": page_num,
+                                    "expectedValue": sm_finding.get("expected_value"),
+                                    "actualValue": sm_finding.get("actual_value"),
+                                    "discrepancy": sm_finding.get("discrepancy"),
+                                    "technicalDetails": Json(tech_details),
+                                }
+                            )
+
+                            if sm_finding["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
+                                tracked_opening_finding = {
+                                    "id": finding.id,
+                                    "multiplier": sm_finding.get("multiplier"),
+                                    "pattern": sm_finding.get("pattern"),
+                                    "technical_details": tech_details,
+                                }
+                                if s_box:
                                     s_meta = page_meta_map.get(s_page)
                                     s_sx = (s_meta.widthPx / s_meta.widthPts) if (s_meta and s_meta.widthPts) else (150.0 / 72.0)
                                     s_sy = (s_meta.heightPx / s_meta.heightPts) if (s_meta and s_meta.heightPts) else (150.0 / 72.0)
@@ -599,375 +860,51 @@ async def process_financial(
                                         }
                                     )
 
-                                w_pts = line_bbox_x1 - line_bbox_x0
-                                h_pts = line_bbox_y1 - line_bbox_y0
-                                await tx.boundingbox.create(
-                                    data={
-                                        "evidenceItem": {"connect": {"id": finding.id}},
-                                        "pageNumber": page_num,
-                                        "x": float(line_bbox_x0 * scale_x),
-                                        "y": float(line_bbox_y0 * scale_y),
-                                        "width": float(w_pts * scale_x),
-                                        "height": float(h_pts * scale_y),
-                                        "xPts": float(line_bbox_x0),
-                                        "yPts": float(line_bbox_y0),
-                                        "widthPts": float(w_pts),
-                                        "heightPts": float(h_pts),
-                                        "label": finding_data.get("label", "Ledger Opening Row"),
-                                        "color": finding_data.get("color", "#f59e0b"),
-                                    }
-                                )
-                                stage_findings.append({
-                                    "id": finding.id,
-                                    "rule_id": finding_data["rule_id"],
-                                    "severity": finding.severity,
-                                    "page": page_num,
-                                    "title": finding.title,
-                                })
-                            continue
-
-                        # ── Check B: Balance Brought Forward Row (Top of page 2+) ──
-                        if page_num > 1 and BROUGHT_FORWARD_REGEX.search(line_text) and amounts:
-                            bf_val = amounts[-1][0]
-                            finding_data = ledger_sm.process_brought_forward(page_num, bf_val, raw_line=line_text)
-                            if finding_data:
-                                line_bbox_x0 = min([w[0] for w in line_words])
-                                line_bbox_y0 = min([w[1] for w in line_words])
-                                line_bbox_x1 = max([w[2] for w in line_words])
-                                line_bbox_y1 = max([w[3] for w in line_words])
-                                w_pts = line_bbox_x1 - line_bbox_x0
-                                h_pts = line_bbox_y1 - line_bbox_y0
-
-                                finding = await tx.evidenceitem.create(
-                                    data={
-                                        "document": {"connect": {"id": doc.id}},
-                                        "pipelineStage": {"connect": {"id": pipeline_stage_id}},
-                                        "category": finding_data["category"],
-                                        "severity": finding_data["severity"],
-                                        "ruleId": finding_data["rule_id"],
-                                        "riskPoints": finding_data["risk_points"],
-                                        "title": finding_data["title"],
-                                        "description": finding_data["description"],
-                                        "isDeterministic": True,
-                                        "pageNumber": page_num,
-                                        "expectedValue": finding_data.get("expected_value"),
-                                        "actualValue": finding_data.get("actual_value"),
-                                        "discrepancy": finding_data.get("discrepancy"),
-                                        "technicalDetails": Json(finding_data.get("technical_details", {})),
-                                    }
-                                )
-                                await tx.boundingbox.create(
-                                    data={
-                                        "evidenceItem": {"connect": {"id": finding.id}},
-                                        "pageNumber": page_num,
-                                        "x": float(line_bbox_x0 * scale_x),
-                                        "y": float(line_bbox_y0 * scale_y),
-                                        "width": float(w_pts * scale_x),
-                                        "height": float(h_pts * scale_y),
-                                        "xPts": float(line_bbox_x0),
-                                        "yPts": float(line_bbox_y0),
-                                        "widthPts": float(w_pts),
-                                        "heightPts": float(h_pts),
-                                        "label": finding_data.get("label", "Page Discontinuity"),
-                                        "color": finding_data.get("color", "#dc2626"),
-                                    }
-                                )
-                                stage_findings.append({
-                                    "id": finding.id,
-                                    "rule_id": finding_data["rule_id"],
-                                    "severity": finding.severity,
-                                    "page": page_num,
-                                    "title": finding.title,
-                                })
-                            continue
-
-                        # ── Check C: Balance Carried Forward Row (Bottom of page) ──
-                        if CARRIED_FORWARD_REGEX.search(line_text) and amounts:
-                            cf_val = amounts[-1][0]
-                            finding_data = ledger_sm.process_carried_forward(page_num, cf_val, raw_line=line_text)
-                            if finding_data:
-                                line_bbox_x0 = min([w[0] for w in line_words])
-                                line_bbox_y0 = min([w[1] for w in line_words])
-                                line_bbox_x1 = max([w[2] for w in line_words])
-                                line_bbox_y1 = max([w[3] for w in line_words])
-                                w_pts = line_bbox_x1 - line_bbox_x0
-                                h_pts = line_bbox_y1 - line_bbox_y0
-
-                                finding = await tx.evidenceitem.create(
-                                    data={
-                                        "document": {"connect": {"id": doc.id}},
-                                        "pipelineStage": {"connect": {"id": pipeline_stage_id}},
-                                        "category": finding_data["category"],
-                                        "severity": finding_data["severity"],
-                                        "ruleId": finding_data["rule_id"],
-                                        "riskPoints": finding_data["risk_points"],
-                                        "title": finding_data["title"],
-                                        "description": finding_data["description"],
-                                        "isDeterministic": True,
-                                        "pageNumber": page_num,
-                                        "expectedValue": finding_data.get("expected_value"),
-                                        "actualValue": finding_data.get("actual_value"),
-                                        "discrepancy": finding_data.get("discrepancy"),
-                                        "technicalDetails": Json(finding_data.get("technical_details", {})),
-                                    }
-                                )
-                                await tx.boundingbox.create(
-                                    data={
-                                        "evidenceItem": {"connect": {"id": finding.id}},
-                                        "pageNumber": page_num,
-                                        "x": float(line_bbox_x0 * scale_x),
-                                        "y": float(line_bbox_y0 * scale_y),
-                                        "width": float(w_pts * scale_x),
-                                        "height": float(h_pts * scale_y),
-                                        "xPts": float(line_bbox_x0),
-                                        "yPts": float(line_bbox_y0),
-                                        "widthPts": float(w_pts),
-                                        "heightPts": float(h_pts),
-                                        "label": finding_data.get("label", "Carryover Mismatch"),
-                                        "color": finding_data.get("color", "#dc2626"),
-                                    }
-                                )
-                                stage_findings.append({
-                                    "id": finding.id,
-                                    "rule_id": finding_data["rule_id"],
-                                    "severity": finding.severity,
-                                    "page": page_num,
-                                    "title": finding.title,
-                                })
-                            continue
-
-                        # ── Check D: Transaction Rows ──
-                        date_match = DATE_REGEX.search(line_text)
-                        if not date_match:
-                            continue
-
-                        # Check that the date token is in the left Date column region
-                        # (excludes secondary dates mentioned inside description/narration)
-                        date_str = date_match.group(1)
-                        is_primary_date = False
-                        for w in line_words:
-                            if (date_str in w[4] or w[4] in date_str) and w[0] <= (doc_column_geometry["date_col_max_x"] + 20):
-                                is_primary_date = True
-                                break
-
-                        if not is_primary_date:
-                            continue
-
-                        # ── Calendar Sanity: Future Dates & National Bank Holidays ──
-                        tx_date = parse_transaction_date(date_str)
-                        if tx_date is not None:
-                            cal_anomaly = evaluate_transaction_date(
-                                tx_date,
-                                narration=line_text,
-                                statement_period_end=statement_period_end,
+                            w_pts = line_bbox_x1 - line_bbox_x0
+                            h_pts = line_bbox_y1 - line_bbox_y0
+                            await tx.boundingbox.create(
+                                data={
+                                    "evidenceItem": {"connect": {"id": finding.id}},
+                                    "pageNumber": page_num,
+                                    "x": float(line_bbox_x0 * scale_x),
+                                    "y": float(line_bbox_y0 * scale_y),
+                                    "width": float(w_pts * scale_x),
+                                    "height": float(h_pts * scale_y),
+                                    "xPts": float(line_bbox_x0),
+                                    "yPts": float(line_bbox_y0),
+                                    "widthPts": float(w_pts),
+                                    "heightPts": float(h_pts),
+                                    "label": sm_finding.get("label", "Ledger Origin Row"),
+                                    "color": sm_finding.get("color", "#f59e0b"),
+                                }
                             )
-                            if cal_anomaly:
-                                date_word_bbox = None
-                                for w in line_words:
-                                    if date_str in w[4] or w[4] in date_str:
-                                        date_word_bbox = w
-                                        break
-                                if date_word_bbox is not None:
-                                    dw_x0, dw_y0, dw_x1, dw_y1 = date_word_bbox[0], date_word_bbox[1], date_word_bbox[2], date_word_bbox[3]
-                                else:
-                                    dw_x0 = min([w[0] for w in line_words])
-                                    dw_y0 = min([w[1] for w in line_words])
-                                    dw_x1 = dw_x0 + 75.0
-                                    dw_y1 = max([w[3] for w in line_words])
 
-                                dw_w_pts = dw_x1 - dw_x0
-                                dw_h_pts = dw_y1 - dw_y0
+                            stage_findings.append({
+                                "id": finding.id,
+                                "rule_id": sm_finding["rule_id"],
+                                "severity": finding.severity,
+                                "page": page_num,
+                                "title": finding.title,
+                            })
 
-                                cal_finding = await tx.evidenceitem.create(
-                                    data={
-                                        "document": {"connect": {"id": doc.id}},
-                                        "pipelineStage": {"connect": {"id": pipeline_stage_id}},
-                                        "category": cal_anomaly["category"],
-                                        "severity": cal_anomaly["severity"],
-                                        "ruleId": cal_anomaly["rule_id"],
-                                        "riskPoints": cal_anomaly["risk_points"],
-                                        "title": f"{cal_anomaly['title']} on Page {page_num}",
-                                        "description": (
-                                            f"Transaction row on Page {page_num} ('{line_text[:80]}...') "
-                                            f"{cal_anomaly['description']}"
-                                        ),
-                                        "isDeterministic": True,
-                                        "pageNumber": page_num,
-                                        "expectedValue": cal_anomaly["expected_value"],
-                                        "actualValue": cal_anomaly["actual_value"],
-                                        "discrepancy": cal_anomaly["discrepancy"],
-                                        "technicalDetails": Json({
-                                            "parsed_date": tx_date.isoformat(),
-                                            "weekday": tx_date.strftime("%A"),
-                                            "is_future": cal_anomaly.get("is_future", False),
-                                            "channel": cal_anomaly.get("channel", "GENERIC"),
-                                            "line_text": line_text[:120],
-                                            "page_number": page_num,
-                                        }),
-                                    }
-                                )
-
-                                await tx.boundingbox.create(
-                                    data={
-                                        "evidenceItem": {"connect": {"id": cal_finding.id}},
-                                        "pageNumber": page_num,
-                                        "x": float(dw_x0 * scale_x),
-                                        "y": float(dw_y0 * scale_y),
-                                        "width": float(dw_w_pts * scale_x),
-                                        "height": float(dw_h_pts * scale_y),
-                                        "xPts": float(dw_x0),
-                                        "yPts": float(dw_y0),
-                                        "widthPts": float(dw_w_pts),
-                                        "heightPts": float(dw_h_pts),
-                                        "label": "Invalid Date" if cal_anomaly.get("is_future") else "Holiday Date",
-                                        "color": "#dc2626" if cal_anomaly.get("is_future") else "#f59e0b",
-                                    }
-                                )
-
-                                stage_findings.append({
-                                    "id": cal_finding.id,
-                                    "rule_id": cal_anomaly["rule_id"],
-                                    "severity": cal_finding.severity,
-                                    "page": page_num,
-                                    "title": cal_finding.title,
-                                })
-
-                        # ── Running Balance Reconciliation via State Machine ──
-                        if len(amounts) >= 2:
-                            balance_candidate = amounts[-1][0]
-                            particulars_extracted = line_text[11:65].strip() if len(line_text) > 11 else line_text
-                            reconciled, new_bal, sm_finding = ledger_sm.process_transaction(
-                                page_num=page_num,
-                                date_str=date_str,
-                                particulars=particulars_extracted,
-                                balance_candidate=balance_candidate,
-                                amounts=amounts,
-                                raw_line=line_text,
-                            )
-                            previous_balance = new_bal
-
-                            if sm_finding is not None:
-                                line_bbox_x0 = min([w[0] for w in line_words])
-                                line_bbox_y0 = min([w[1] for w in line_words])
-                                line_bbox_x1 = max([w[2] for w in line_words])
-                                line_bbox_y1 = max([w[3] for w in line_words])
-
-                                tech_details = dict(sm_finding.get("technical_details", {}))
-                                s_page = page_num
-                                s_box = None
-                                is_lbl_only = False
-
-                                if sm_finding["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
-                                    s_page, s_box, is_lbl_only = resolve_stated_opening_bbox(pdf_doc, summary_bboxes, stated_opening)
-                                    endpoints = [
-                                        {
-                                            "role": "stated",
-                                            "page": s_page,
-                                            "bbox": [float(s_box[0]), float(s_box[1]), float(s_box[2]), float(s_box[3])],
-                                            "label": f"Stated Opening Header ({sm_finding.get('actual_value')})" if not is_lbl_only else "Stated Opening (Label)",
-                                            "relation": "intra_page" if s_page == page_num else "cross_page",
-                                        },
-                                        {
-                                            "role": "derived",
-                                            "page": page_num,
-                                            "bbox": [float(line_bbox_x0), float(line_bbox_y0), float(line_bbox_x1), float(line_bbox_y1)],
-                                            "label": f"Ledger Origin Row ({sm_finding.get('expected_value')})",
-                                            "relation": "intra_page" if s_page == page_num else "cross_page",
-                                        },
-                                    ]
-                                    tech_details["endpoints"] = endpoints
-                                    tech_details["rule_version"] = 2
-                                    if is_lbl_only:
-                                        tech_details["is_label_only"] = True
-
-                                finding = await tx.evidenceitem.create(
-                                    data={
-                                        "document": {"connect": {"id": doc.id}},
-                                        "pipelineStage": {"connect": {"id": pipeline_stage_id}},
-                                        "category": sm_finding["category"],
-                                        "severity": sm_finding["severity"],
-                                        "ruleId": sm_finding["rule_id"],
-                                        "riskPoints": sm_finding["risk_points"],
-                                        "title": sm_finding["title"],
-                                        "description": sm_finding["description"],
-                                        "isDeterministic": True,
-                                        "pageNumber": page_num,
-                                        "expectedValue": sm_finding.get("expected_value"),
-                                        "actualValue": sm_finding.get("actual_value"),
-                                        "discrepancy": sm_finding.get("discrepancy"),
-                                        "technicalDetails": Json(tech_details),
-                                    }
-                                )
-
-                                if sm_finding["rule_id"] == "RULE_PK_OPENING_BALANCE_MISMATCH":
-                                    tracked_opening_finding = {
-                                        "id": finding.id,
-                                        "multiplier": sm_finding.get("multiplier"),
-                                        "pattern": sm_finding.get("pattern"),
-                                        "technical_details": tech_details,
-                                    }
-                                    if s_box:
-                                        s_meta = page_meta_map.get(s_page)
-                                        s_sx = (s_meta.widthPx / s_meta.widthPts) if (s_meta and s_meta.widthPts) else (150.0 / 72.0)
-                                        s_sy = (s_meta.heightPx / s_meta.heightPts) if (s_meta and s_meta.heightPts) else (150.0 / 72.0)
-                                        await tx.boundingbox.create(
-                                            data={
-                                                "evidenceItem": {"connect": {"id": finding.id}},
-                                                "pageNumber": s_page,
-                                                "x": float(s_box[0] * s_sx),
-                                                "y": float(s_box[1] * s_sy),
-                                                "width": float((s_box[2] - s_box[0]) * s_sx),
-                                                "height": float((s_box[3] - s_box[1]) * s_sy),
-                                                "xPts": float(s_box[0]),
-                                                "yPts": float(s_box[1]),
-                                                "widthPts": float(s_box[2] - s_box[0]),
-                                                "heightPts": float(s_box[3] - s_box[1]),
-                                                "label": "Stated Opening (Tampered)" if not is_lbl_only else "Opening Balance (Label Only)",
-                                                "color": "#dc2626",
-                                            }
-                                        )
-
-                                w_pts = line_bbox_x1 - line_bbox_x0
-                                h_pts = line_bbox_y1 - line_bbox_y0
-                                await tx.boundingbox.create(
-                                    data={
-                                        "evidenceItem": {"connect": {"id": finding.id}},
-                                        "pageNumber": page_num,
-                                        "x": float(line_bbox_x0 * scale_x),
-                                        "y": float(line_bbox_y0 * scale_y),
-                                        "width": float(w_pts * scale_x),
-                                        "height": float(h_pts * scale_y),
-                                        "xPts": float(line_bbox_x0),
-                                        "yPts": float(line_bbox_y0),
-                                        "widthPts": float(w_pts),
-                                        "heightPts": float(h_pts),
-                                        "label": sm_finding.get("label", "Ledger Origin Row"),
-                                        "color": sm_finding.get("color", "#f59e0b"),
-                                    }
-                                )
-
-                                stage_findings.append({
-                                    "id": finding.id,
-                                    "rule_id": sm_finding["rule_id"],
-                                    "severity": finding.severity,
-                                    "page": page_num,
-                                    "title": finding.title,
-                                })
-
-                    # Record page closing balance in state machine for carryover into next page
-                    ledger_sm.end_page(page_num)
-                    last_page_closing_balance = ledger_sm.last_page_closing_balance
-                    previous_balance = ledger_sm.running_balance
+                # Record page closing balance in state machine for carryover into next page
+                if current_page is not None:
+                    ledger_sm.end_page(current_page)
+                previous_balance = ledger_sm.running_balance
+                if newest_first:
+                    # Show the rows in the order in which the statement prints them
+                    ledger_sm.all_ledger_rows.reverse()
 
                 # ─────────────────────────────────────────────────────────────
                 # 4. Document-Level Balance & Summary Identity Reconciliation
                 # ─────────────────────────────────────────────────────────────
-                # Check 1: Stated Closing Balance vs Final Ledger Balance
-                if stated_closing is not None and previous_balance is not None:
+                # Check 1: Stated Closing Balance vs Final Ledger Balance (only when transactions were read)
+                if stated_closing is not None and previous_balance is not None and ledger_sm.first_transaction_processed:
                     diff_closing = abs(stated_closing - previous_balance)
                     if diff_closing > Decimal("0.01"):
                         discrepancy = stated_closing - previous_balance
-                        last_page_num = len(pdf_doc)
+                        # The page with the last transaction
+                        last_page_num = ledger_lines[-1].page_num if newest_first else len(pdf_doc)
 
                         # Determine primary summary page for stated closing
                         s_page = 1
@@ -995,6 +932,28 @@ async def process_financial(
                             title = f"Closing Balance Tampering Detected (+{discrepancy:,.2f} PKR Discrepancy)"
                         else:
                             title = f"Closing Balance Mismatch ({discrepancy:+,.2f} PKR)"
+
+                        closing_finding = {
+                            "severity": "CRITICAL",
+                            "rule_id": "RULE_PK_CLOSING_BALANCE_MISMATCH",
+                            "risk_points": 50,
+                            "title": title,
+                            "description": (
+                                f"The document states an ending/closing balance of PKR {stated_closing:,.2f} in the statement summary (Page {s_page}), "
+                                f"but the multi-page transaction ledger concludes on Page {last_page_num} with a final balance of PKR {previous_balance:,.2f}. "
+                                f"Discrepancy: PKR {discrepancy:+,.2f}. This proves closing balance manipulation or fabricated summary totals."
+                            ),
+                        }
+                        # A closing balance that is just a longer number is an edit, whatever else is missing
+                        missing_reason = coverage.missing_after(len(pdf_doc))
+                        if missing_reason and pattern is None:
+                            closing_finding = incomplete_statement_finding(
+                                missing_reason,
+                                f"The printed closing balance is PKR {stated_closing:,.2f}, "
+                                f"but the last transaction in the file leaves PKR {previous_balance:,.2f}.",
+                                previous_balance, stated_closing, last_page_num, {},
+                            )
+                        closing_label = "Tampered" if closing_finding["severity"] == "CRITICAL" else "Not Checked"
 
                         anchors = []
                         if s_page != last_page_num:
@@ -1058,15 +1017,11 @@ async def process_financial(
                                 "document": {"connect": {"id": doc.id}},
                                 "pipelineStage": {"connect": {"id": pipeline_stage_id}},
                                 "category": "MATHEMATICAL_MISMATCH",
-                                "severity": "CRITICAL",
-                                "ruleId": "RULE_PK_CLOSING_BALANCE_MISMATCH",
-                                "riskPoints": 50,
-                                "title": title,
-                                "description": (
-                                    f"The document states an ending/closing balance of PKR {stated_closing:,.2f} in the statement summary (Page {s_page}), "
-                                    f"but the multi-page transaction ledger concludes on Page {last_page_num} with a final balance of PKR {previous_balance:,.2f}. "
-                                    f"Discrepancy: PKR {discrepancy:+,.2f}. This proves closing balance manipulation or fabricated summary totals."
-                                ),
+                                "severity": closing_finding["severity"],
+                                "ruleId": closing_finding["rule_id"],
+                                "riskPoints": closing_finding["risk_points"],
+                                "title": closing_finding["title"],
+                                "description": closing_finding["description"],
                                 "isDeterministic": True,
                                 "pageNumber": last_page_num,
                                 "expectedValue": f"PKR {previous_balance:,.2f}",
@@ -1119,7 +1074,7 @@ async def process_financial(
                                     "yPts": float(s_box[1]),
                                     "widthPts": float(s_box[2] - s_box[0]),
                                     "heightPts": float(s_box[3] - s_box[1]),
-                                    "label": f"Stated Closing (Tampered) PKR {stated_closing:,.2f}",
+                                    "label": f"Stated Closing ({closing_label}) PKR {stated_closing:,.2f}",
                                     "color": "#dc2626",
                                 }
                             )
@@ -1193,7 +1148,7 @@ async def process_financial(
 
                         stage_findings.append({
                             "id": finding.id,
-                            "rule_id": "RULE_PK_CLOSING_BALANCE_MISMATCH",
+                            "rule_id": closing_finding["rule_id"],
                             "severity": finding.severity,
                             "page": last_page_num,
                             "title": finding.title,
@@ -1452,7 +1407,7 @@ async def process_financial(
                 "findings": stage_findings,
                 "duration_ms": duration_ms,
                 "reconciled": not any(
-                    "MISMATCH" in f.get("rule_id", "") or "RECONCILIATION_FAIL" in f.get("rule_id", "")
+                    any(k in f.get("rule_id", "") for k in ("MISMATCH", "RECONCILIATION_FAIL", "INCOMPLETE"))
                     for f in stage_findings
                 ),
                 "skipped": not has_bank_statement,
@@ -1464,8 +1419,8 @@ async def process_financial(
                 "implied_opening": float(ledger_sm.implied_opening) if (ledger_sm is not None and ledger_sm.implied_opening is not None) else (float(stated_opening) if stated_opening is not None else None),
                 "opening_discrepancy": float(stated_opening - ledger_sm.implied_opening) if (ledger_sm is not None and stated_opening is not None and ledger_sm.implied_opening is not None) else None,
                 "stated_closing": float(stated_closing) if stated_closing is not None else None,
-                "implied_closing": float(ledger_sm.running_balance) if (ledger_sm is not None and ledger_sm.running_balance is not None) else None,
-                "closing_discrepancy": float(stated_closing - ledger_sm.running_balance) if (ledger_sm is not None and stated_closing is not None and ledger_sm.running_balance is not None) else None,
+                "implied_closing": float(ledger_sm.running_balance) if (ledger_sm is not None and ledger_sm.first_transaction_processed) else None,
+                "closing_discrepancy": float(stated_closing - ledger_sm.running_balance) if (ledger_sm is not None and stated_closing is not None and ledger_sm.first_transaction_processed) else None,
                 "iban": primary_iban_info,
                 "rows": ledger_sm.get_ledger_rows() if ledger_sm is not None else [],
                 "bank_template_verification": template_eval_summary,

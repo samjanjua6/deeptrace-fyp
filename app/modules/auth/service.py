@@ -21,6 +21,7 @@ from app.db.enums import AuditAction
 from app.modules.auth import schemas
 from app.modules.auth.exceptions import (
     AccountLockedError,
+    BankAccessDeniedError,
     InvalidCredentialsError,
     InvalidMfaCodeError,
     InvalidRefreshTokenError,
@@ -492,12 +493,21 @@ async def disable_mfa(
     )
 
 
+def can_switch_banks(user) -> bool:
+    """Only DeepTrace staff named in PLATFORM_ADMIN_EMAILS may enter another bank."""
+    allowed = {e.strip().lower() for e in settings.platform_admin_emails.split(",") if e.strip()}
+    return user.email.lower() in allowed
+
+
 async def list_organizations(db: Prisma, current_user) -> list[schemas.OrganizationOption]:
-    """List available banking organizations for multi-tenant switching."""
+    """List the banks this user may open: their own, or all of them for platform staff."""
+    where: dict = {"isActive": True}
+    if not can_switch_banks(current_user):
+        where["id"] = current_user.organizationId
     async with db.tx() as tx:
         await tx.execute_raw("SELECT set_config('app.is_auth', 'true', true);")
         orgs = await tx.organization.find_many(
-            where={"isActive": True},
+            where=where,
             order={"name": "asc"},
         )
         return [
@@ -520,6 +530,9 @@ async def switch_organization(
     user_agent: str | None = None,
 ) -> schemas.SwitchOrgResponse:
     """Switch user's active banking organization and issue updated JWT."""
+    if organization_id != current_user.organizationId and not can_switch_banks(current_user):
+        raise BankAccessDeniedError()
+
     async with db.tx() as tx:
         await tx.execute_raw("SELECT set_config('app.is_auth', 'true', true);")
         target_org = await tx.organization.find_unique(where={"id": organization_id})

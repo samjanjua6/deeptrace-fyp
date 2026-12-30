@@ -75,3 +75,11 @@ class OrganizationNotFoundError(HTTPException):
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"code": "ORGANIZATION_NOT_FOUND", "message": "The specified banking organization was not found."},
         )
+
+
+class BankAccessDeniedError(HTTPException):
+    def __init__(self):
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "BANK_ACCESS_DENIED", "message": "Your account does not belong to this bank."},
+        )
