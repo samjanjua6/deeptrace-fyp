@@ -40,19 +40,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex items-center gap-3 border-b border-rule pb-3">
               <AlertTriangle className="w-6 h-6 text-forensic-red shrink-0" />
               <div>
-                <span className="text-[10px] text-ink-500 uppercase tracking-widest font-bold block">
-                  System Fault • Error Boundary Activated
-                </span>
                 <h2 className="font-serif text-xl font-bold text-ink-900 tracking-tight">
-                  Application Error
+                  This page stopped working
                 </h2>
               </div>
             </div>
 
             <p className="text-xs text-ink-700 leading-relaxed">
-              An unexpected error occurred in the DeepTrace Forensic Platform.
-              This incident has been logged. You can try reloading the page to
-              recover your session.
+              Reload the page to try again.
             </p>
 
             {process.env.NODE_ENV === "development" && this.state.error && (
@@ -68,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
               className="w-full px-5 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors flex items-center justify-center gap-2 rounded-lg"
             >
               <RefreshCw className="w-4 h-4" />
-              Reload Application
+              Reload
             </button>
           </div>
         </div>

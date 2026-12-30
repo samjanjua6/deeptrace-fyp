@@ -68,7 +68,7 @@ export default function UsersAdministrationPage() {
       const data = await getOrgUsers();
       setMembers(data);
     } catch (err: any) {
-      setError(err?.message || "Failed to load organization member directory.");
+      setError(err?.message || "The list of users could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -131,23 +131,23 @@ export default function UsersAdministrationPage() {
         await updateUserStatus(confirmAction.user.id, confirmAction.nextStatus);
         const actionLabel = confirmAction.nextStatus ? "reactivated" : "suspended";
         setActionNotice(
-          `Personnel clearance for ${confirmAction.user.first_name} ${confirmAction.user.last_name} (${confirmAction.user.email}) successfully ${actionLabel}.`
+          `${confirmAction.user.first_name} ${confirmAction.user.last_name} (${confirmAction.user.email}) was ${actionLabel}.`
         );
       } else if (confirmAction.type === "unlock") {
         const res = await unlockUserAccount(confirmAction.user.id);
         setActionNotice(
-          res.message || `Account unlocked for ${confirmAction.user.email}. Authentication restrictions cleared.`
+          res.message || `${confirmAction.user.email} can sign in again.`
         );
       } else if (confirmAction.type === "reset_mfa") {
         const res = await resetUserMfa(confirmAction.user.id);
         setActionNotice(
-          res.message || `Two-factor authentication reset for ${confirmAction.user.email}. User must reconfigure 2FA upon next login.`
+          res.message || `2FA was turned off for ${confirmAction.user.email}. They can set it up again.`
         );
       }
       setConfirmAction(null);
       await fetchRoster();
     } catch (err: any) {
-      setError(err?.message || "Action execution failed. Please verify permissions.");
+      setError(err?.message || "That did not work. Check that you have permission.");
       setConfirmAction(null);
     } finally {
       setActionLoading(false);
@@ -160,7 +160,7 @@ export default function UsersAdministrationPage() {
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-8 font-mono">
         <Loader2 className="w-8 h-8 animate-spin text-ink-900 mb-3" />
         <span className="text-xs uppercase tracking-widest text-ink-600">
-          Verifying Institutional Clearance...
+          Loading…
         </span>
       </div>
     );
@@ -175,32 +175,23 @@ export default function UsersAdministrationPage() {
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-rose-700 block">
-                Access Denied [HTTP 403]
-              </span>
               <h1 className="text-lg font-bold uppercase tracking-wider text-rose-950">
-                Institutional Administrator Clearance Required
+                Only admins can open this page
               </h1>
             </div>
           </div>
 
           <div className="space-y-3 text-xs text-ink-700 leading-relaxed mb-8">
             <p>
-              Access to Personnel & Clearance Administration is strictly restricted to
-              designated Institutional Compliance Officers and System Administrators (
-              <span className="font-bold text-ink-900">ADMIN</span> or{" "}
-              <span className="font-bold text-ink-900">OWNER</span> roles).
+              You need the <span className="font-bold text-ink-900">ADMIN</span> or{" "}
+              <span className="font-bold text-ink-900">OWNER</span> role.
             </p>
             <p>
-              Your active session is authenticated as{" "}
+              You are signed in as{" "}
               <span className="font-bold text-ink-900">{user?.email || "Unknown User"}</span> with
-              assigned clearance{" "}
-              <span className="font-bold text-rose-900">[{user?.role || "UNAUTHORIZED"}]</span>.
+              the role{" "}
+              <span className="font-bold text-rose-900">{user?.role || "none"}</span>.
             </p>
-            <div className="p-3 bg-paper-2 border border-ink-900/30 text-[11px] text-ink-600 rounded-lg">
-              Under SBP Cybersecurity Guidelines (BPRD/2020), unauthorized attempts to alter user roles,
-              unlock accounts, or inspect personnel rosters are recorded in the immutable compliance audit trail.
-            </div>
           </div>
 
           <div className="flex items-center gap-4 pt-4 border-t border-ink-900/20">
@@ -209,7 +200,7 @@ export default function UsersAdministrationPage() {
               className="px-4 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 text-xs uppercase font-bold tracking-wider transition-colors inline-flex items-center gap-2 rounded-lg"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Return to Forensic Dockets</span>
+              <span>Back to cases</span>
             </Link>
           </div>
         </div>
@@ -219,25 +210,25 @@ export default function UsersAdministrationPage() {
 
   // ── Main Administrative View ─────────────────────────────────────────────
   return (
-    <div className="max-w-7xl mx-auto py-8 px-6 font-mono space-y-6">
+    <div className="w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 md:py-10 font-mono space-y-6">
       {/* Page Header */}
       <div className="border-b border-rule pb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-ink-500 mb-1">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-ink-500 mb-1">
               <Link href="/investigations" className="hover:text-ink-900 transition-colors">
                 Workspace
               </Link>
               <span>/</span>
               <span>Settings</span>
               <span>/</span>
-              <span className="text-ink-900 font-bold">Personnel & Roles</span>
+              <span className="text-ink-900 font-bold">Users</span>
             </div>
-            <h1 className="text-2xl font-serif text-ink-900 tracking-tight">
-              Personnel & Clearance Administration
+            <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900">
+              Users and roles
             </h1>
             <p className="text-xs text-ink-600 mt-1 max-w-2xl">
-              Institutional Role Delegation, Security Credentials & SBP BPRD/2020 Compliance Governance.
+              Add people, change what they can do, and suspend accounts.
             </p>
           </div>
 
@@ -248,7 +239,7 @@ export default function UsersAdministrationPage() {
               className="px-3 py-2 border border-ink-900/40 bg-paper-1 hover:bg-paper-2 text-ink-800 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 cursor-pointer rounded-lg"
             >
               <Scale className="w-4 h-4 text-ink-700" />
-              <span>Clearance Matrix</span>
+              <span>What each role can do</span>
             </button>
 
             <button
@@ -256,7 +247,7 @@ export default function UsersAdministrationPage() {
               onClick={fetchRoster}
               disabled={loading}
               className="p-2 border border-ink-900/40 hover:border-accent-400 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-lg"
-              title="Refresh Member Roster"
+              title="Refresh"
             >
               <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
@@ -267,7 +258,7 @@ export default function UsersAdministrationPage() {
               className="px-4 py-2 bg-accent-600 hover:bg-accent-700 text-paper-0 text-xs uppercase font-bold tracking-wider transition-colors flex items-center gap-2 border border-accent-600 cursor-pointer shadow-sm rounded-lg"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Onboard Personnel</span>
+              <span>Add user</span>
             </button>
           </div>
         </div>
@@ -311,91 +302,78 @@ export default function UsersAdministrationPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Members */}
         <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
-          <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
-            Total Personnel Roster
+          <span className="text-[11px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
+            Users
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-ink-900 tabular-nums">
               {totalCount}
             </span>
-            <span className="text-[10px] text-ink-500 uppercase font-semibold">
-              ({activeCount} Active)
+            <span className="text-[11px] text-ink-500 uppercase font-semibold">
+              {activeCount} active
             </span>
           </div>
-          <span className="text-[10px] text-ink-500 mt-2 block">
-            Across All Clearance Tiers
+          <span className="text-[11px] text-ink-500 mt-2 block">
+            All roles
           </span>
         </div>
 
         {/* Active Analysts */}
         <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
-          <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
-            Operational Analysts
+          <span className="text-[11px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
+            Analysts
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-ink-900 tabular-nums">
               {activeAnalysts}
             </span>
-            <span className="text-[10px] text-emerald-700 uppercase font-semibold">
-              Investigating
-            </span>
           </div>
-          <span className="text-[10px] text-ink-500 mt-2 block">
-            Authorized for Document Assessment
+          <span className="text-[11px] text-ink-500 mt-2 block">
+            Can check documents
           </span>
         </div>
 
         {/* Administrators */}
         <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
-          <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
-            Institutional Administrators
+          <span className="text-[11px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
+            Admins
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-ink-900 tabular-nums">
               {adminCount}
             </span>
-            <span className="text-[10px] text-ink-700 uppercase font-semibold">
-              Clearance Level 3+
-            </span>
           </div>
-          <span className="text-[10px] text-ink-500 mt-2 block">
-            Owner & Admin Clearance Holders
+          <span className="text-[11px] text-ink-500 mt-2 block">
+            Admins and owners
           </span>
         </div>
 
         {/* 2FA Compliance Rate */}
         <div className="p-4 bg-paper-0 border border-rule-dark shadow-sm rounded-lg">
-          <span className="text-[10px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
-            2FA Security Compliance
+          <span className="text-[11px] uppercase font-bold text-ink-500 tracking-wider block mb-1">
+            Users with 2FA
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-bold text-ink-900 tabular-nums">
               {mfaRate}%
             </span>
-            <span
-              className={`text-[10px] uppercase font-semibold ${
-                mfaRate >= 100 ? "text-emerald-700" : "text-amber-700"
-              }`}
-            >
-              {mfaRate >= 100 ? "SBP Compliant" : "Mandatory 2FA Target"}
-            </span>
           </div>
-          <span className="text-[10px] text-ink-500 mt-2 block">
-            {mfaCount} of {activeCount} active members protected
+          <span className="text-[11px] text-ink-500 mt-2 block">
+            {mfaCount} of {activeCount} active users
           </span>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink-900/30 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-ink-900/30 pb-4">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: "ALL", label: "All Personnel" },
-            { id: "ADMINS", label: "Administrators" },
+            { id: "ALL", label: "All" },
+            { id: "ADMINS", label: "Admins" },
             { id: "ANALYSTS", label: "Analysts" },
-            { id: "VIEWERS", label: "Auditors / Viewers" },
-            { id: "DEACTIVATED", label: "Deactivated" },
+            { id: "VIEWERS", label: "Viewers" },
+            { id: "DEACTIVATED", label: "Suspended" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -419,7 +397,7 @@ export default function UsersAdministrationPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter by name, email, or role..."
+            placeholder="Search by name, email or role"
             className="w-full pl-9 pr-8 py-1.5 bg-paper-0 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 font-mono rounded-lg"
           />
           {searchQuery && (
@@ -441,22 +419,22 @@ export default function UsersAdministrationPage() {
             <thead>
               <tr className="bg-paper-1 text-ink-500 border-b border-rule">
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[28%]">
-                  Personnel Identity
+                  User
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[14%]">
-                  Clearance Level
+                  Role
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[18%]">
-                  Security Status
+                  Status
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[16%]">
-                  Last Authentication
+                  Last sign-in
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-[12%]">
-                  Clearance Issued
+                  Added
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] text-right w-[12%]">
-                  Governance
+                  Actions
                 </th>
               </tr>
             </thead>
@@ -465,14 +443,14 @@ export default function UsersAdministrationPage() {
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-ink-500">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-ink-900" />
-                    <span>Retrieving institutional member roster...</span>
+                    <span>Loading users…</span>
                   </td>
                 </tr>
               ) : filteredMembers.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-ink-500">
                     <Users className="w-6 h-6 mx-auto mb-2 text-ink-400" />
-                    <span>No personnel records match the specified criteria.</span>
+                    <span>No users match.</span>
                   </td>
                 </tr>
               ) : (
@@ -499,7 +477,7 @@ export default function UsersAdministrationPage() {
                                 {member.first_name} {member.last_name}
                               </span>
                               {isSelf && (
-                                <span className="px-1.5 py-0.2 bg-paper-2 border border-ink-900/30 text-[9px] uppercase font-bold text-ink-700 rounded-md">
+                                <span className="px-1.5 py-0.2 bg-paper-2 border border-ink-900/30 text-[11px] uppercase font-bold text-ink-700 rounded-md">
                                   You
                                 </span>
                               )}
@@ -515,7 +493,7 @@ export default function UsersAdministrationPage() {
                       <td className="p-3">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${
+                            className={`inline-block px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider border ${
                               member.role === "OWNER"
                                 ? "bg-accent-600 text-paper-0 border-accent-600"
                                 : member.role === "ADMIN"
@@ -541,33 +519,33 @@ export default function UsersAdministrationPage() {
                               }`}
                             />
                             <span
-                              className={`text-[10px] uppercase font-bold ${
+                              className={`text-[11px] uppercase font-bold ${
                                 member.is_active ? "text-emerald-800" : "text-rose-800"
                               }`}
                             >
-                              {member.is_active ? "Active Clearance" : "Suspended"}
+                              {member.is_active ? "Active" : "Suspended"}
                             </span>
                           </div>
 
                           {/* Lockout Badge */}
                           {member.is_locked && (
-                            <div className="flex items-center gap-1 text-rose-700 text-[10px] font-bold">
+                            <div className="flex items-center gap-1 text-rose-700 text-[11px] font-bold">
                               <Lock className="w-3 h-3 shrink-0" />
-                              <span>Locked (Failed Attempts: {member.failed_login_count})</span>
+                              <span>Locked after {member.failed_login_count} wrong passwords</span>
                             </div>
                           )}
 
                           {/* MFA Badge */}
-                          <div className="flex items-center gap-1 text-[10px] text-ink-600">
+                          <div className="flex items-center gap-1 text-[11px] text-ink-600">
                             {member.mfa_enabled ? (
                               <>
                                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
-                                <span className="text-emerald-800">2FA Enforced</span>
+                                <span className="text-emerald-800">2FA on</span>
                               </>
                             ) : (
                               <>
                                 <AlertTriangle className="w-3 h-3 text-amber-600 shrink-0" />
-                                <span className="text-amber-700">2FA Pending</span>
+                                <span className="text-amber-700">2FA off</span>
                               </>
                             )}
                           </div>
@@ -585,7 +563,7 @@ export default function UsersAdministrationPage() {
                                 year: "numeric",
                               })}
                             </span>
-                            <span className="text-[10px] text-ink-500 block">
+                            <span className="text-[11px] text-ink-500 block">
                               {new Date(member.last_login_at).toLocaleTimeString("en-GB", {
                                 hour: "2-digit",
                                 minute: "2-digit",
@@ -593,7 +571,7 @@ export default function UsersAdministrationPage() {
                             </span>
                           </div>
                         ) : (
-                          <span className="text-ink-400 italic">Never authenticated</span>
+                          <span className="text-ink-400 italic">Never</span>
                         )}
                       </td>
 
@@ -613,8 +591,8 @@ export default function UsersAdministrationPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedMemberForRole(member)}
-                            className="px-2 py-1 border border-ink-900/30 bg-paper-1 hover:bg-paper-2 text-ink-800 text-[10px] uppercase font-bold transition-colors cursor-pointer rounded-md"
-                            title="Modify Clearance Role"
+                            className="px-2 py-1 border border-ink-900/30 bg-paper-1 hover:bg-paper-2 text-ink-800 text-[11px] uppercase font-bold transition-colors cursor-pointer rounded-md"
+                            title="Change role"
                           >
                             Role
                           </button>
@@ -629,7 +607,7 @@ export default function UsersAdministrationPage() {
                                   user: member,
                                 })
                               }
-                              className="px-2 py-1 bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
+                              className="px-2 py-1 bg-amber-100 border border-amber-400 text-amber-900 hover:bg-amber-200 text-[11px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
                               title="Unlock account login"
                             >
                               <Unlock className="w-3 h-3" />
@@ -647,7 +625,7 @@ export default function UsersAdministrationPage() {
                                   user: member,
                                 })
                               }
-                              className="px-2 py-1 border border-ink-900/20 bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-rose-800 text-[10px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
+                              className="px-2 py-1 border border-ink-900/20 bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-rose-800 text-[11px] uppercase font-bold transition-colors flex items-center gap-1 cursor-pointer rounded-md"
                               title="Reset Two-Factor Authentication"
                             >
                               <KeyRound className="w-3 h-3" />
@@ -666,7 +644,7 @@ export default function UsersAdministrationPage() {
                                   nextStatus: !member.is_active,
                                 })
                               }
-                              className={`px-2 py-1 text-[10px] uppercase font-bold border transition-colors cursor-pointer ${
+                              className={`px-2 py-1 text-[11px] uppercase font-bold border transition-colors cursor-pointer ${
                                 member.is_active
                                   ? "border-rose-300 text-rose-800 hover:bg-rose-50"
                                   : "border-emerald-300 text-emerald-800 hover:bg-emerald-50"
@@ -696,24 +674,21 @@ export default function UsersAdministrationPage() {
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 block">
-                  Security Protocol Confirmation
-                </span>
                 <h3 className="text-base font-bold uppercase tracking-wider text-ink-900">
                   {confirmAction.type === "status"
                     ? confirmAction.nextStatus
-                      ? "Reactivate Personnel Clearance"
-                      : "Suspend Personnel Clearance"
+                      ? "Reactivate this user?"
+                      : "Suspend this user?"
                     : confirmAction.type === "unlock"
-                    ? "Unlock Account Credentials"
-                    : "Reset Two-Factor Authentication"}
+                    ? "Unlock this account?"
+                    : "Turn off 2FA for this user?"}
                 </h3>
               </div>
             </div>
 
             <div className="space-y-3 text-xs text-ink-700 mb-6">
               <p>
-                Target Personnel:{" "}
+                User:{" "}
                 <strong className="text-ink-900">
                   {confirmAction.user.first_name} {confirmAction.user.last_name}
                 </strong>{" "}
@@ -722,28 +697,25 @@ export default function UsersAdministrationPage() {
 
               {confirmAction.type === "status" && !confirmAction.nextStatus && (
                 <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs rounded-lg">
-                  Suspending this clearance will immediately revoke the user's active sessions and prevent
-                  any forensic docket access. This action will be audited under SBP compliance guidelines.
+                  They are signed out and cannot open any case until you reactivate them.
                 </div>
               )}
 
               {confirmAction.type === "status" && confirmAction.nextStatus && (
                 <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs rounded-lg">
-                  Reactivating this clearance restores platform access with the user's existing permissions.
+                  They can sign in again with the same role.
                 </div>
               )}
 
               {confirmAction.type === "unlock" && (
                 <div className="p-3 bg-paper-1 border border-ink-900/30 text-ink-800 text-xs rounded-lg">
-                  This action clears the failed login attempt counter and unlocks the account immediately,
-                  allowing the user to authenticate again.
+                  They can try to sign in again straight away.
                 </div>
               )}
 
               {confirmAction.type === "reset_mfa" && (
                 <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-xs rounded-lg">
-                  This action disarms the current TOTP secret key for this personnel member. The member will be
-                  required to configure a new authenticator app upon next sign-in.
+                  They can sign in with only their password until they set up 2FA again.
                 </div>
               )}
             </div>
@@ -766,10 +738,10 @@ export default function UsersAdministrationPage() {
                 {actionLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Executing Protocol...</span>
+                    <span>Working…</span>
                   </>
                 ) : (
-                  <span>Confirm & Commit</span>
+                  <span>Confirm</span>
                 )}
               </button>
             </div>
@@ -794,7 +766,7 @@ export default function UsersAdministrationPage() {
         onClose={() => setSelectedMemberForRole(null)}
         onSuccess={() => {
           setSelectedMemberForRole(null);
-          setActionNotice("Personnel clearance role updated successfully.");
+          setActionNotice("The role was changed.");
           fetchRoster();
         }}
       />

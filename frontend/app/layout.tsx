@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary";
@@ -20,22 +20,26 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// All Urdu text (see the font stacks in globals.css)
+const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
+  variable: "--font-noto-nastaliq-urdu",
+  subsets: ["arabic"],
+});
+
 const siteUrl = "https://deeptrace.mychatbot.codes";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "DeepTrace — Explainable AI Document Forensics",
+  title: "DeepTrace: bank statement checks",
   description:
-    "Institutional document forensics, sub-pixel typography verification, and automated tamper detection for banking and regulatory compliance.",
+    "Check bank statements for signs of tampering: balances, IBAN, fonts, pasted areas and file history.",
   applicationName: "DeepTrace",
   authors: [{ name: "DeepTrace Forensics" }],
   keywords: [
     "document forensics",
-    "explainable AI",
     "financial fraud detection",
-    "sub-pixel typography",
     "tamper detection",
-    "SBP compliance",
+    "bank statement",
   ],
   icons: {
     icon: [
@@ -47,9 +51,9 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "DeepTrace — Explainable AI Document Forensics",
+    title: "DeepTrace: bank statement checks",
     description:
-      "Institutional document forensics, sub-pixel typography verification, and automated tamper detection.",
+      "Check bank statements for signs of tampering.",
     url: siteUrl,
     siteName: "DeepTrace Forensics",
     images: [
@@ -57,7 +61,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 600,
         height: 600,
-        alt: "DeepTrace — Explainable AI Document Forensics",
+        alt: "DeepTrace: bank statement checks",
       },
     ],
     locale: "en_US",
@@ -65,9 +69,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary",
-    title: "DeepTrace — Explainable AI Document Forensics",
+    title: "DeepTrace: bank statement checks",
     description:
-      "Institutional document forensics, sub-pixel typography verification, and automated tamper detection.",
+      "Check bank statements for signs of tampering.",
     images: ["/og-image.png"],
   },
 };
@@ -81,7 +85,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${newsreader.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${geistSans.variable} ${geistMono.variable} ${notoNastaliqUrdu.variable} h-full antialiased`}
     >
       <body
         suppressHydrationWarning

@@ -19,88 +19,88 @@ interface CapabilityRow {
 
 const MATRIX_DATA: CapabilityRow[] = [
   {
-    category: "Forensic Investigation",
-    capability: "Upload documents and launch automated forensics pipelines",
+    category: "Cases",
+    capability: "Upload and check documents",
     owner: true,
     admin: true,
     analyst: true,
     viewer: false,
   },
   {
-    category: "Forensic Investigation",
-    capability: "View dockets, evidence items, and chain-of-custody ledgers",
+    category: "Cases",
+    capability: "Read cases, findings and file history",
     owner: true,
     admin: true,
     analyst: true,
     viewer: true,
   },
   {
-    category: "Forensic Investigation",
-    capability: "Submit supervised analyst risk score overrides",
+    category: "Cases",
+    capability: "Change a score",
     owner: true,
     admin: true,
     analyst: true,
     viewer: false,
   },
   {
-    category: "Security & Integrations",
-    capability: "Issue and revoke enterprise REST API keys",
+    category: "Settings",
+    capability: "Create and remove API keys",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Security & Integrations",
-    capability: "Configure institutional webhook dispatch endpoints",
+    category: "Settings",
+    capability: "Set up webhooks",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Security & Integrations",
-    capability: "Inspect SBP BPRD/2020 immutable audit logs",
+    category: "Settings",
+    capability: "Read the audit log",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Identity & Access",
-    capability: "Onboard personnel and issue clearance dispatch memos",
+    category: "Users",
+    capability: "Add users",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Identity & Access",
-    capability: "Modify role assignments (Admin, Analyst, Viewer)",
+    category: "Users",
+    capability: "Change roles",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Identity & Access",
-    capability: "Unlock brute-force locked accounts and emergency 2FA reset",
+    category: "Users",
+    capability: "Unlock accounts and reset 2FA",
     owner: true,
     admin: true,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Identity & Access",
-    capability: "Promote personnel to Sovereign Organization Owner",
+    category: "Users",
+    capability: "Make someone an owner",
     owner: true,
     admin: false,
     analyst: false,
     viewer: false,
   },
   {
-    category: "Tenancy Governance",
-    capability: "Manage subscription limits, billing quotas, and upgrade tiers",
+    category: "Plan",
+    capability: "Change the plan and limits",
     owner: true,
     admin: false,
     analyst: false,
@@ -133,11 +133,11 @@ export function RolePermissionMatrixModal({
             <Scale className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 block">
-              Governance Framework
+            <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block">
+              Users
             </span>
             <h2 className="text-lg font-bold uppercase tracking-wider text-ink-900">
-              Role & Clearance Permission Matrix
+              What each role should be able to do
             </h2>
           </div>
         </div>
@@ -147,11 +147,11 @@ export function RolePermissionMatrixModal({
           <Shield className="w-4 h-4 shrink-0 text-ink-900 mt-0.5" />
           <div className="space-y-1">
             <span className="font-bold uppercase tracking-wider text-ink-900 block">
-              State Bank of Pakistan (SBP) BPRD/2020 Standard
+              This is the plan, not a guarantee
             </span>
             <p className="text-[11px] leading-relaxed text-ink-600">
-              Clearance assignments follow the principle of least privilege.
-              Administrative actions, credential resets, and clearance escalations are immutably audited with IP and user identity signatures.
+              The server does not enforce every row yet.
+              For example, it still lets viewers open new cases and change scores.
             </p>
           </div>
         </div>
@@ -162,7 +162,7 @@ export function RolePermissionMatrixModal({
             <thead>
               <tr className="bg-paper-1 text-ink-500 border-b border-rule">
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] w-1/2">
-                  System Capability / Action
+                  Action
                 </th>
                 <th className="p-3 font-bold uppercase tracking-wider text-[11px] text-center w-[12.5%]">
                   Owner
@@ -189,7 +189,7 @@ export function RolePermissionMatrixModal({
                       <tr className="bg-paper-2 border-y border-ink-900/30">
                         <td
                           colSpan={5}
-                          className="px-3 py-1.5 font-bold uppercase tracking-wider text-[10px] text-ink-600"
+                          className="px-3 py-1.5 font-bold uppercase tracking-wider text-[11px] text-ink-600"
                         >
                           {row.category}
                         </td>
@@ -250,7 +250,7 @@ export function RolePermissionMatrixModal({
             onClick={onClose}
             className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
           >
-            Acknowledge & Close
+            Close
           </button>
         </div>
       </div>

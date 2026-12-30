@@ -29,26 +29,26 @@ export interface ForensicPrompt {
 export const FORENSIC_PROMPTS: ForensicPrompt[] = [
   {
     id: "ledger",
-    category: "LEDGER",
-    shortLabel: "Reconcile Math Balance",
-    text: "Reconcile the running balance math and detail any artificial inflation.",
+    category: "Balances",
+    shortLabel: "Do they add up?",
+    text: "Do the running balances add up? If not, where is the error?",
   },
   {
     id: "typography",
-    category: "TYPOGRAPHY",
-    shortLabel: "Font Baseline Offsets",
-    text: "What sub-pixel font baseline offsets or external editor artifacts were found?",
+    category: "Fonts",
+    shortLabel: "Was any text changed?",
+    text: "Were any font or alignment problems, or signs of an editing program, found?",
   },
   {
     id: "aml",
-    category: "SBP / AML",
-    shortLabel: "AML & NACTA 4th Schedule",
-    text: "Verify SBP AML/CFT, NACTA 4th Schedule, and UNSC Sanctions screening status.",
+    category: "Names",
+    shortLabel: "Any watch-list match?",
+    text: "Was there any AML, NACTA or UN sanctions match for this account?",
   },
   {
     id: "urdu",
     category: "اردو خلاصہ",
-    shortLabel: "کریڈٹ آفیسر خلاصہ",
+    shortLabel: "مکمل خلاصہ",
     text: "اس دستاویز کی فارنزک رپورٹ کا تفصیلی خلاصہ اردو میں پیش کریں۔",
   },
 ];
@@ -77,7 +77,7 @@ export function SuggestedPrompts({
     return (
       <div
         className={cn(
-          "font-mono text-xs flex items-center justify-between py-0.5",
+          "font-sans text-xs flex items-center justify-between py-0.5",
           className
         )}
       >
@@ -85,11 +85,11 @@ export function SuggestedPrompts({
           type="button"
           onClick={() => setIsCollapsed(false)}
           className="flex items-center gap-1.5 text-ink-600 hover:text-ink-900 transition-colors cursor-pointer select-none"
-          title="Expand suggested forensic inquiries"
+          title="Show the suggested questions"
         >
           <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
-          <span className="font-bold text-[10px] uppercase tracking-wider">
-            Suggested Forensic Queries ({FORENSIC_PROMPTS.length})
+          <span className="font-bold text-[11px]">
+            Suggested questions ({FORENSIC_PROMPTS.length})
           </span>
           <ChevronUp className="w-3 h-3 text-ink-400" />
         </button>
@@ -97,9 +97,9 @@ export function SuggestedPrompts({
         <button
           type="button"
           onClick={() => setIsCollapsed(false)}
-          className="text-[9px] uppercase font-bold text-ink-500 hover:text-ink-900 underline cursor-pointer"
+          className="text-[11px] font-semibold text-ink-500 hover:text-ink-900 underline cursor-pointer"
         >
-          Expand Pills
+          Show
         </button>
       </div>
     );
@@ -107,16 +107,13 @@ export function SuggestedPrompts({
 
   // Expanded state: compact single-row horizontal pill strip
   return (
-    <div className={cn("font-mono text-xs", className)}>
+    <div className={cn("font-sans text-xs", className)}>
       {/* Header bar with controls */}
       <div className="flex items-center justify-between gap-2 text-ink-600 mb-1.5 select-none">
         <div className="flex items-center gap-1.5">
           <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
-          <span className="font-bold text-[10px] uppercase tracking-wider text-ink-800">
-            Suggested Forensic Inquiries
-          </span>
-          <span className="text-[9px] text-ink-400 hidden sm:inline">
-            &bull; Click to ask &bull; Scroll for more
+          <span className="font-bold text-[11px] text-ink-800">
+            Suggested questions
           </span>
         </div>
 
@@ -143,10 +140,10 @@ export function SuggestedPrompts({
           <button
             type="button"
             onClick={() => setIsCollapsed(true)}
-            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold uppercase text-[9px] transition-colors cursor-pointer ml-1 rounded-md"
-            title="Minimize suggested queries to maximize chat area"
+            className="flex items-center gap-1 px-1.5 py-0.5 hover:bg-paper-2 border border-rule text-ink-700 hover:text-ink-900 font-bold text-[11px] transition-colors cursor-pointer ml-1 rounded-md"
+            title="Hide the suggested questions"
           >
-            <span>Minimize</span>
+            <span>Hide</span>
             <ChevronDown className="w-3 h-3" />
           </button>
         </div>
@@ -167,13 +164,13 @@ export function SuggestedPrompts({
             disabled={disabled}
             onClick={() => onSelectPrompt(prompt.text)}
             title={prompt.text}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-paper-0 hover:bg-paper-2 border border-rule hover:border-accent-400 text-ink-800 text-[11px] font-mono transition-all whitespace-nowrap shrink-0 group disabled:opacity-50 cursor-pointer shadow-xs select-none rounded-lg"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-paper-0 hover:bg-paper-2 border border-rule hover:border-accent-400 text-ink-800 text-[11px] font-sans transition-all whitespace-nowrap shrink-0 group disabled:opacity-50 cursor-pointer shadow-xs select-none rounded-lg"
           >
             <MessageSquarePlus className="w-3 h-3 text-amber-600 group-hover:text-ink-900 transition-colors shrink-0" />
-            <span className="font-bold text-ink-900 text-[10px] uppercase tracking-wide">
+            <span className={cn("font-bold text-ink-900 text-[11px]", prompt.id === "urdu" && "urdu-label")}>
               {prompt.category}:
             </span>
-            <span className="text-ink-700 group-hover:text-ink-900 text-[10.5px]">
+            <span className={cn("text-ink-700 group-hover:text-ink-900 text-[11px]", prompt.id === "urdu" && "urdu-label")}>
               {prompt.shortLabel}
             </span>
           </button>

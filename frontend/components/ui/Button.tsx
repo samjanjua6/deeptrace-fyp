@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
       primary:
-        "bg-accent-600 text-paper-0 hover:bg-accent-700 border border-accent-600 shadow-sm disabled:bg-ink-900/50 rounded-lg",
+        "bg-accent-600 text-paper-0 hover:bg-accent-700 border border-accent-600 shadow-sm disabled:opacity-50 rounded-lg",
       secondary:
         "bg-paper-1 hover:bg-paper-2 text-ink-900 border border-rule disabled:bg-paper-1/50 rounded-lg",
       destructive:
@@ -48,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {
-      sm: "px-2.5 py-1 text-[10px]",
+      sm: "px-2.5 py-1 text-[11px]",
       md: "px-3.5 py-1.5 text-xs",
       lg: "px-5 py-2 text-sm",
       icon: "p-1.5",

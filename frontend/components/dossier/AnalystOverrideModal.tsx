@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatRecommendation } from "@/lib/types/forensics";
+import { plainTier } from "@/lib/plain";
 
 interface AnalystOverrideModalProps {
   isOpen: boolean;
@@ -53,7 +54,7 @@ export function AnalystOverrideModal({
     e.preventDefault();
     if (reason.trim().length < 10) {
       setError(
-        "A formal compliance justification of at least 10 characters is mandatory under SBP audit regulations."
+        "Please give a reason of at least 10 characters."
       );
       return;
     }
@@ -63,7 +64,7 @@ export function AnalystOverrideModal({
       await onSave(score, reason.trim());
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to commit override");
+      setError(err.message || "The new score could not be saved");
     } finally {
       setIsSubmitting(false);
     }
@@ -73,34 +74,32 @@ export function AnalystOverrideModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      category="REGULATORY COMPLIANCE OVERRIDE"
-      title="Analyst Risk Score Override"
+      title="Change the fraud risk score"
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        {/* Baseline Forensic Radar Badges */}
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
         <div className="grid grid-cols-2 gap-2 p-2.5 bg-paper-1 border border-rule rounded-lg">
           <div>
-            <span className="text-[10px] text-ink-500 uppercase block font-mono">
-              Document Authenticity
+            <span className="text-xs text-ink-600 block">
+              Signs of tampering
             </span>
             <span className="font-mono text-sm font-bold text-ink-900">
-              {authenticityScore !== undefined ? `${authenticityScore}%` : `${Math.max(0, 100 - currentScore)}%`}
+              {authenticityScore !== undefined ? 100 - authenticityScore : currentScore} / 100
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-ink-500 uppercase block font-mono">
-              Transaction & AML Risk
+            <span className="text-xs text-ink-600 block">
+              Risky transactions
             </span>
             <span className="font-mono text-sm font-bold text-ink-900">
-              {transactionRiskScore !== undefined ? `${transactionRiskScore}/100` : "0/100"}
+              {transactionRiskScore ?? 0} / 100
             </span>
           </div>
         </div>
 
         <div>
-          <label htmlFor="override-score" className="block text-ink-700 uppercase tracking-wider mb-1 font-semibold">
-            Adjusted Composite Fraud Risk Score (0 - 100):
+          <label htmlFor="override-score" className="block text-ink-800 mb-1 font-semibold">
+            New score (0 to 100)
           </label>
 
           <div className="flex items-center gap-3">
@@ -114,24 +113,24 @@ export function AnalystOverrideModal({
               className="w-24 text-base font-bold tabular-nums"
             />
             <span className="text-[11px] text-ink-500">
-              Current Engine Score:{" "}
+              Automatic score:{" "}
               <span className="font-bold text-ink-900">{currentScore}</span>
             </span>
           </div>
 
-          <div className="mt-2 p-2 bg-paper-1 border border-rule flex items-center justify-between text-[11px] font-mono rounded-lg">
-            <span className="text-ink-500">Projected Forensic Recommendation:</span>
-            <span className="font-bold text-ink-900">{projectedRecommendation} ({projectedTier})</span>
+          <div className="mt-2 p-2 bg-paper-1 border border-rule flex items-center justify-between gap-3 text-xs rounded-lg">
+            <span className="text-ink-600">This means:</span>
+            <span className="font-bold text-ink-900">{plainTier(projectedTier).label}. {projectedRecommendation}</span>
           </div>
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label htmlFor="override-reason" className="block text-ink-700 uppercase tracking-wider font-semibold">
-              Mandatory Compliance Justification:
+            <label htmlFor="override-reason" className="block text-ink-800 font-semibold">
+              Reason (required)
             </label>
-            <span className={`text-[10px] font-mono ${reason.trim().length >= 10 ? "text-forensic-green" : "text-ink-400"}`}>
-              {reason.trim().length} / 10 min chars
+            <span className={`text-[11px] ${reason.trim().length >= 10 ? "text-forensic-green" : "text-ink-400"}`}>
+              {reason.trim().length} of at least 10 characters
             </span>
           </div>
           <textarea
@@ -140,8 +139,8 @@ export function AnalystOverrideModal({
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Branch operational audit confirmed cash receipt and verified counter teller stamp directly."
-            className="w-full bg-paper-1 border border-rule p-2.5 text-ink-900 placeholder:text-ink-500 text-xs focus:outline-none focus:border-accent-500 focus:bg-paper-0 transition-colors font-mono rounded-lg"
+            placeholder="For example: the branch confirmed the cash deposit."
+            className="w-full bg-paper-1 border border-rule p-2.5 text-ink-900 placeholder:text-ink-500 text-xs focus:outline-none focus:border-accent-500 focus:bg-paper-0 transition-colors rounded-lg"
           />
         </div>
 
@@ -165,7 +164,7 @@ export function AnalystOverrideModal({
             isLoading={isSubmitting}
             disabled={reason.trim().length < 10}
           >
-            Commit SBP Audit Override
+            Save new score
           </Button>
         </div>
       </form>

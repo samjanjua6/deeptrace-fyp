@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ZoomIn, ZoomOut, Maximize2, Layers, PanelLeft } from "lucide-react";
+import { ZoomIn, ZoomOut, Maximize2, PanelLeft } from "lucide-react";
 
 interface CanvasToolbarProps {
   zoom: number;
@@ -9,10 +9,6 @@ interface CanvasToolbarProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  showELA: boolean;
-  onToggleELA: (show: boolean) => void;
-  elaOpacity: number;
-  onElaOpacityChange: (opacity: number) => void;
   showRuler: boolean;
   onToggleRuler: (show: boolean) => void;
   pinnedBaselinesCount?: number;
@@ -36,10 +32,6 @@ export function CanvasToolbar({
   currentPage,
   totalPages,
   onPageChange,
-  showELA,
-  onToggleELA,
-  elaOpacity,
-  onElaOpacityChange,
   showRuler,
   onToggleRuler,
   pinnedBaselinesCount = 0,
@@ -52,22 +44,22 @@ export function CanvasToolbar({
   flaggedPagesCount = 0,
 }: CanvasToolbarProps) {
   return (
-    <div className="w-full bg-paper-1 border-b border-rule px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-ink-700 select-none">
+    <div className="w-full bg-paper-1 border-b border-rule px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs font-sans text-ink-700 select-none">
       {/* Page Navigation & Filmstrip Toggle */}
       <div className="flex items-center gap-2">
         {onToggleThumbnails && (
           <button
             type="button"
             onClick={() => onToggleThumbnails(!showThumbnails)}
-            className={`px-2 py-1 border text-[11px] uppercase font-mono flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-2 py-1 border text-[11px] font-sans flex items-center gap-1.5 transition-colors cursor-pointer ${
               showThumbnails
                 ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
             } rounded-lg`}
-            title={showThumbnails ? "Collapse Page Overview Filmstrip" : "Open Page Overview Filmstrip"}
+            title={showThumbnails ? "Hide the page list" : "Show the page list"}
           >
             <PanelLeft className="w-3.5 h-3.5" />
-            <span>PAGES ({totalPages})</span>
+            <span className="whitespace-nowrap">Pages ({totalPages})</span>
             {flaggedPagesCount > 0 && (
               <span className="w-1.5 h-1.5 rounded-full bg-rose-600 block animate-pulse" />
             )}
@@ -82,7 +74,7 @@ export function CanvasToolbar({
           >
             ‹
           </button>
-          <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums font-semibold rounded-lg">
+          <span className="px-2 py-1 bg-paper-0 border border-rule tabular-nums font-semibold rounded-lg whitespace-nowrap">
             {currentPage} / {Math.max(1, totalPages)}
           </span>
           <button
@@ -96,11 +88,11 @@ export function CanvasToolbar({
       </div>
 
       {/* Zoom Controls */}
-      <div className="flex items-center gap-1.5 border-l border-r border-rule px-3">
+      <div className="flex items-center gap-1.5 sm:border-l sm:border-r border-rule sm:px-3">
         <button
           onClick={() => onZoomChange(Math.max(0.25, zoom - 0.15))}
           className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors rounded-lg"
-          title="Zoom Out"
+          title="Zoom out"
         >
           <ZoomOut className="w-3.5 h-3.5" />
         </button>
@@ -110,14 +102,14 @@ export function CanvasToolbar({
         <button
           onClick={() => onZoomChange(Math.min(4.0, zoom + 0.15))}
           className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors rounded-lg"
-          title="Zoom In"
+          title="Zoom in"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={() => onZoomChange(1.0)}
           className="p-1 bg-paper-0 border border-rule hover:bg-paper-2 transition-colors ml-1 rounded-lg"
-          title="Reset Zoom (100%)"
+          title="Fit the page (100%)"
         >
           <Maximize2 className="w-3.5 h-3.5" />
         </button>
@@ -125,111 +117,78 @@ export function CanvasToolbar({
 
       {/* Finding Category Filters */}
       {categoryCounts && onCategoryChange && (
-        <div className="flex items-center gap-1.5 border-r border-rule pr-3">
-          <span className="text-[11px] text-ink-700 mr-1 hidden sm:inline uppercase tracking-wider font-bold">
-            FILTER:
+        <div className="flex flex-wrap items-center gap-1.5 sm:border-r border-rule sm:pr-3 [&>button]:whitespace-nowrap">
+          <span className="text-[11px] text-ink-700 mr-1 hidden sm:inline font-semibold">
+            Show:
           </span>
           <button
             onClick={() => onCategoryChange("ALL")}
-            className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
+            className={`px-2.5 py-1 border text-[11px] font-sans transition-colors ${
               selectedCategory === "ALL"
                 ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
             } rounded-lg`}
           >
-            ALL ({categoryCounts.all})
+            All ({categoryCounts.all})
           </button>
           <button
             onClick={() => onCategoryChange("FINANCIAL")}
-            className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
+            className={`px-2.5 py-1 border text-[11px] font-sans transition-colors ${
               selectedCategory === "FINANCIAL"
                 ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
             } rounded-lg`}
-            title="Show only financial balance and ledger tampering"
+            title="Only findings about balances and the table"
           >
-            FINANCIAL ({categoryCounts.financial})
+            Balances ({categoryCounts.financial})
           </button>
           <button
             onClick={() => onCategoryChange("VISUAL")}
-            className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
+            className={`px-2.5 py-1 border text-[11px] font-sans transition-colors ${
               selectedCategory === "VISUAL"
                 ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
             } rounded-lg`}
-            title="Show image ELA and copy-move forgery"
+            title="Only findings about copied or pasted areas"
           >
-            VISUAL ({categoryCounts.visual})
+            Pasted areas ({categoryCounts.visual})
           </button>
           <button
             onClick={() => onCategoryChange("DATES")}
-            className={`px-2.5 py-1 border text-[11px] uppercase font-mono transition-colors ${
+            className={`px-2.5 py-1 border text-[11px] font-sans transition-colors ${
               selectedCategory === "DATES"
                 ? "bg-accent-600 text-paper-0 border-accent-600 font-bold"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2 font-semibold"
             } rounded-lg`}
-            title="Show bank holiday and weekend transaction dates"
+            title="Only findings about holiday and weekend dates"
           >
-            DATES ({categoryCounts.dates})
+            Dates ({categoryCounts.dates})
           </button>
         </div>
       )}
 
-      {/* Forensic Inspection Layers */}
       <div className="flex items-center gap-3">
         {/* Baseline Ruler Toggle & Pinned Clearer */}
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => onToggleRuler(!showRuler)}
-            className={`px-2.5 py-1 border transition-colors flex items-center gap-1.5 font-mono text-[11px] font-bold ${
+            className={`px-2.5 py-1 border transition-colors flex items-center gap-1.5 font-sans text-[11px] font-semibold ${
               showRuler
                 ? "bg-accent-600 text-paper-0 border-accent-600 shadow-sm"
                 : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2"
             } rounded-lg`}
-            title="Toggle interactive baseline ruler (click on document to pin lines)"
+            title="Draw a level line, to check whether text sits straight. Click the document to keep a line."
           >
-            <span>BASELINE GUIDE</span>
+            <span>Level line</span>
           </button>
           {pinnedBaselinesCount > 0 && onClearPinnedBaselines && (
             <button
               onClick={onClearPinnedBaselines}
-              className="px-2.5 py-1 bg-paper-0 text-ink-900 border border-rule hover:bg-paper-2 transition-colors text-[11px] uppercase font-mono font-bold rounded-lg"
-              title="Clear all pinned baseline guides"
+              className="px-2.5 py-1 bg-paper-0 text-ink-900 border border-rule hover:bg-paper-2 transition-colors text-[11px] font-sans font-bold rounded-lg"
+              title="Remove all kept lines"
             >
-              CLEAR ({pinnedBaselinesCount})
+              Clear ({pinnedBaselinesCount})
             </button>
-          )}
-        </div>
-
-        {/* ELA Heatmap Toggle & Slider */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => onToggleELA(!showELA)}
-            className={`px-2.5 py-1 border transition-colors flex items-center gap-1.5 font-bold text-[11px] ${
-              showELA
-                ? "bg-forensic-red text-white border-forensic-red"
-                : "bg-paper-0 text-ink-700 border-rule hover:bg-paper-2"
-            } rounded-lg`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>ELA (Q=95)</span>
-          </button>
-          {showELA && (
-            <div className="flex items-center gap-1.5 bg-paper-0 border border-rule px-2 py-0.5 rounded-md">
-              <span className="text-[11px] text-ink-700 font-bold">ALPHA:</span>
-              <input
-                type="range"
-                min="0.1"
-                max="1.0"
-                step="0.05"
-                value={elaOpacity}
-                onChange={(e) => onElaOpacityChange(parseFloat(e.target.value))}
-                className="w-16 h-1 accent-forensic-red cursor-pointer"
-              />
-              <span className="tabular-nums text-[11px] text-ink-900 font-bold w-7">
-                {Math.round(elaOpacity * 100)}%
-              </span>
-            </div>
           )}
         </div>
       </div>

@@ -13,29 +13,31 @@ export type ActionDirective =
   | (string & {});
 
 export const RECOMMENDATION_MAP: Record<string, string> = {
-  IMMEDIATE_REJECTION: "Recommend: Reject / Escalate to Fraud Unit",
-  MANDATORY_STR_AND_ACCOUNT_FREEZE: "Recommend: Mandatory STR Escalation & Freeze Review",
-  ENHANCED_TRANSACTION_MONITORING: "Recommend: Enhanced Due Diligence / Compliance Review",
-  ESCALATION_REQUIRED: "Recommend: Escalate to Senior Underwriter",
-  HUMAN_REVIEW: "Recommend: Human Review & Operational Verification",
-  SECONDARY_SCAN: "Recommend: Secondary Branch / Counterfoil Verification",
-  STRAIGHT_THROUGH_APPROVAL: "Recommend: Straight-Through Approval (Standard Underwriting)",
-  MANUAL_SUPERVISOR_REVIEW: "Recommend: Human Review & Operational Verification",
-  ENHANCED_DUE_DILIGENCE: "Recommend: Enhanced Due Diligence / Compliance Review",
+  IMMEDIATE_REJECTION: "Reject and send to the fraud team",
+  MANDATORY_STR_AND_ACCOUNT_FREEZE: "Send to compliance for a freeze and suspicious-transaction review",
+  ENHANCED_TRANSACTION_MONITORING: "Ask compliance for extra checks on the customer",
+  ESCALATION_REQUIRED: "Send to a senior reviewer",
+  HUMAN_REVIEW: "Have a person review it",
+  SECONDARY_SCAN: "Confirm the statement with the branch",
+  STRAIGHT_THROUGH_APPROVAL: "Continue with your normal approval checks",
+  MANUAL_SUPERVISOR_REVIEW: "Have a person review it",
+  ENHANCED_DUE_DILIGENCE: "Ask compliance for extra checks on the customer",
 };
 
 export function formatRecommendation(directive?: string | null, _tier?: string | null): string {
-  if (!directive) return "Recommend: Operational Verification";
+  if (!directive) return "Have a person review it";
   const norm = directive.trim().toUpperCase();
   if (RECOMMENDATION_MAP[norm]) {
     return RECOMMENDATION_MAP[norm];
   }
-  if (norm.includes("REJECT")) return "Recommend: Reject / Escalate to Fraud Unit";
-  if (norm.includes("FREEZE") || norm.includes("STR")) return "Recommend: Mandatory STR Escalation & Freeze Review";
-  if (norm.includes("MONITOR") || norm.includes("EDD")) return "Recommend: Enhanced Due Diligence / Compliance Review";
-  if (norm.includes("APPROV") || norm.includes("STRAIGHT")) return "Recommend: Straight-Through Processing (Standard Underwriting)";
-  const cleaned = norm.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-  return `Recommend: ${cleaned}`;
+  if (norm.includes("REJECT")) return "Reject and send to the fraud team";
+  if (norm.includes("FREEZE") || norm.includes("STR")) return "Send to compliance for a freeze and suspicious-transaction review";
+  if (norm.includes("MONITOR") || norm.includes("EDD")) return "Ask compliance for extra checks on the customer";
+  if (norm.includes("APPROV") || norm.includes("STRAIGHT")) return "Continue with your normal approval checks";
+  if (norm === "PROCESSING") return "Still being checked";
+  if (norm === "PENDING_ASSESSMENT") return "Not checked yet";
+  const cleaned = norm.replace(/_/g, " ").toLowerCase();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 export type PipelineStatus =

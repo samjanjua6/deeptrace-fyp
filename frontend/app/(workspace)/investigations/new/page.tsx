@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Masthead } from "@/components/editorial/Masthead";
-import { FolioTag } from "@/components/editorial/FolioTag";
 import { HairlineRule } from "@/components/editorial/HairlineRule";
 import {
   createInvestigation,
@@ -15,7 +14,7 @@ import { Upload, ShieldCheck, FileText, CheckCircle2 } from "lucide-react";
 export default function NewCaseIntakePage() {
   const router = useRouter();
   const [title, setTitle] = useState<string>(
-    "Bank Statement & Financial Ledger Forensic Audit"
+    "Bank statement check"
   );
   const [file, setFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -37,7 +36,7 @@ export default function NewCaseIntakePage() {
       const hash = await computeSHA256(selectedFile);
       setSha256(hash);
     } catch {
-      setSha256("SHA-256 computation in progress...");
+      setSha256("not available");
     }
   };
 
@@ -51,7 +50,7 @@ export default function NewCaseIntakePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("Please select a bank statement PDF for custody acquisition.");
+      setError("Please choose a bank statement first.");
       return;
     }
 
@@ -59,19 +58,19 @@ export default function NewCaseIntakePage() {
     setError(null);
 
     try {
-      setStep("1/4: Registering case docket and custody record...");
+      setStep("Step 1 of 4: opening the case…");
       const inv = await createInvestigation({
-        title: title.trim() || "Bank Statement & Financial Ledger Forensic Audit",
-        notes: "Acquired via DeepTrace Institutional Bank Statement Gateway",
+        title: title.trim() || "Bank statement check",
+        notes: "Uploaded in the web app",
       });
 
-      setStep("2/4: Uploading statement & rendering 150 DPI canvas pages...");
+      setStep("Step 2 of 4: uploading the statement…");
       const doc = await uploadDocument(inv.id, file, "BANK_STATEMENT");
 
-      setStep("3/4: Dispatching 8-stage forensic pipeline...");
+      setStep("Step 3 of 4: starting the checks…");
       await triggerPipeline(inv.id, doc.id);
 
-      setStep("4/4: Finalizing evidence ledger & opening Forensic Studio...");
+      setStep("Step 4 of 4: opening the case…");
       setTimeout(() => {
         router.push(`/investigations/${inv.id}`);
       }, 800);
@@ -80,7 +79,7 @@ export default function NewCaseIntakePage() {
       setIsProcessing(false);
       setError(
         err.message ||
-          "Failed to ingest bank statement. Please verify the backend API server is running on port 8000."
+          "The statement could not be uploaded. Check that the server is running, then try again."
       );
     }
   };
@@ -89,53 +88,23 @@ export default function NewCaseIntakePage() {
     <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
       <Masthead />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-12">
-        <FolioTag
-          section="§ 01"
-          label="CHAIN OF CUSTODY INTAKE & SEEDING PROTOCOL"
-        />
-
-        <h1 className="font-serif text-3xl md:text-5xl text-ink-900 font-normal tracking-tight mt-2 mb-3">
-          Bank Statement Intake &amp; Custody Lock
+      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 md:py-10">
+        <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900 mt-1 mb-3">
+          Check a bank statement
         </h1>
 
         <p className="text-sm md:text-base text-ink-700 leading-relaxed max-w-2xl">
-          Ingested bank statements are immediately cryptographically fingerprinted under
-          SHA-256, locked against alteration pursuant to Pakistan’s Electronic
-          Transactions Ordinance (ETO 2002), and rasterized at 150 DPI for
-          dual-anchor ledger reconciliation and sub-pixel forensic inspection.
+          Upload a statement and DeepTrace looks for signs that it was changed. A PDF from the bank
+          works best. The balances often cannot be read from a scan or a photo.
         </p>
 
         <HairlineRule className="my-8" />
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Institutional Forensic Protocol Banner (Dedicated Bank Statement Engine) */}
-          <div className="bg-paper-1 border border-rule p-4 font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg">
-            <div className="flex items-center gap-3">
-              <div className="w-2.5 h-2.5 rounded-full bg-forensic-green animate-pulse flex-shrink-0" />
-              <div>
-                <span className="font-semibold text-ink-900 block text-xs tracking-wider uppercase">
-                  Institutional Intake: Bank Statement &amp; Financial Ledger
-                </span>
-                <span className="text-[11px] text-ink-600 block mt-0.5 font-sans">
-                  Enforcing SBP clearing standards, Lakh/Crore ledger reconciliation, and IBAN checksum verification.
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 self-start sm:self-center flex-shrink-0">
-              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold rounded-md">
-                SBP ENFORCED
-              </span>
-              <span className="px-2.5 py-1 bg-paper-0 border border-rule text-ink-700 font-mono text-[10px] uppercase tracking-wider font-semibold rounded-md">
-                LEDGER ENGINE
-              </span>
-            </div>
-          </div>
-
           {/* Case Title Input */}
           <div>
-            <label htmlFor="new-case-title" className="block font-mono text-xs uppercase tracking-wider text-ink-700 mb-2">
-              Case Docket Title:
+            <label htmlFor="new-case-title" className="block text-sm font-semibold text-ink-800 mb-2">
+              Case title
             </label>
             <input
               id="new-case-title"
@@ -149,8 +118,8 @@ export default function NewCaseIntakePage() {
 
           {/* Drag & Drop Custody Area */}
           <div>
-            <label htmlFor="file-input" className="block font-mono text-xs uppercase tracking-wider text-ink-700 mb-2">
-              Forensic Evidence File (PDF, PNG, JPEG):
+            <label htmlFor="file-input" className="block text-sm font-semibold text-ink-800 mb-2">
+              Statement (PDF, PNG or JPEG)
             </label>
 
             <div
@@ -179,27 +148,24 @@ export default function NewCaseIntakePage() {
                     {file.name} ({(file.size / 1024).toFixed(1)} KB)
                   </div>
                   <div className="text-[11px] text-ink-500 break-all max-w-lg mx-auto bg-paper-0 p-2 border border-rule rounded-lg">
-                    SHA-256 FINGERPRINT:{" "}
+                    File fingerprint (SHA-256):{" "}
                     <span className="text-ink-900 font-semibold">{sha256}</span>
                   </div>
                   <label
                     htmlFor="file-input"
                     className="inline-block mt-2 text-ink-500 hover:text-ink-900 underline cursor-pointer text-[11px]"
                   >
-                    Select different document
+                    Choose another file
                   </label>
                 </div>
               ) : (
                 <label htmlFor="file-input" className="cursor-pointer block">
                   <Upload className="w-8 h-8 text-ink-500 mx-auto mb-3" />
                   <span className="font-serif text-lg text-ink-900 block mb-1">
-                    Drag and drop statement PDF here
+                    Drop the statement here
                   </span>
                   <span className="font-mono text-xs text-ink-500 block mb-3">
-                    or click to browse local files (max 50 MB)
-                  </span>
-                  <span className="inline-block px-3 py-1 bg-paper-0 border border-rule font-mono text-[10px] uppercase tracking-wider text-ink-700 rounded-md">
-                    Supports Born-Digital & Scanned Bank Statements
+                    or click to choose a file, up to 50 MB
                   </span>
                 </label>
               )}
@@ -212,10 +178,10 @@ export default function NewCaseIntakePage() {
               <ShieldCheck className="w-4 h-4 text-ink-900 flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-ink-900 block">
-                  Custody Fingerprinting
+                  File fingerprint
                 </span>
                 <span className="text-[11px] text-ink-500">
-                  Immutable SHA-256 hash sealing on acquisition.
+                  Saved on upload, so later changes can be noticed.
                 </span>
               </div>
             </div>
@@ -224,10 +190,10 @@ export default function NewCaseIntakePage() {
               <FileText className="w-4 h-4 text-ink-900 flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-ink-900 block">
-                  150 DPI Rasterization
+                  Fonts and pictures
                 </span>
                 <span className="text-[11px] text-ink-500">
-                  Sub-pixel canvas generation for baseline jitter audit.
+                  Looks for edited text and pasted areas.
                 </span>
               </div>
             </div>
@@ -236,10 +202,10 @@ export default function NewCaseIntakePage() {
               <CheckCircle2 className="w-4 h-4 text-ink-900 flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-semibold text-ink-900 block">
-                  8-Stage Pipeline
+                  Numbers and file history
                 </span>
                 <span className="text-[11px] text-ink-500">
-                  Automated math, ELA, and metadata checks.
+                  Checks the balances, the IBAN and how the file was saved.
                 </span>
               </div>
             </div>
@@ -249,10 +215,10 @@ export default function NewCaseIntakePage() {
             <div className="bg-forensic-red/10 border border-forensic-red/40 p-4 font-mono text-xs text-forensic-red flex items-start gap-3 rounded-lg">
               <div className="w-2.5 h-2.5 rounded-full bg-forensic-red mt-0.5 flex-shrink-0" />
               <div className="space-y-1">
-                <span className="font-bold tracking-wider uppercase block text-forensic-red text-xs">
+                <span className="font-semibold block text-forensic-red text-xs">
                   {error.includes("strictly accepts and analyzes Bank Statements")
-                    ? "NON-BANK STATEMENT MATERIAL REJECTED"
-                    : "INTAKE ERROR"}
+                    ? "This does not look like a bank statement"
+                    : "Upload failed"}
                 </span>
                 <p className="text-ink-800 font-sans text-xs leading-relaxed">
                   {error}
@@ -265,7 +231,7 @@ export default function NewCaseIntakePage() {
             <div className="bg-paper-1 border border-rule p-4 font-mono text-xs rounded-lg">
               <div className="flex items-center gap-2 font-semibold text-ink-900 mb-1">
                 <div className="w-2 h-2 rounded-full bg-forensic-red animate-ping" />
-                <span>FORENSIC INGESTION PROTOCOL ACTIVE:</span>
+                <span>Working…</span>
               </div>
               <p className="text-ink-700">{step}</p>
             </div>
@@ -276,9 +242,9 @@ export default function NewCaseIntakePage() {
             <button
               type="submit"
               disabled={isProcessing || !file}
-              className="px-8 py-3 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors disabled:opacity-40 rounded-lg"
+              className="px-8 py-3 bg-accent-600 hover:bg-accent-700 text-paper-0 text-sm font-semibold transition-colors disabled:opacity-40 rounded-lg"
             >
-              {isProcessing ? "Processing Custody Lock..." : "Seal & Analyze Statement →"}
+              {isProcessing ? "Working…" : "Check statement"}
             </button>
           </div>
         </form>

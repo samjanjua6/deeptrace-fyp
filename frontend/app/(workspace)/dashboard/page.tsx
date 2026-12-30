@@ -13,7 +13,7 @@ import {
   Building2,
   ChevronRight,
   Clock,
-  Cpu,
+  Calculator,
   FileText,
   Fingerprint,
   GraduationCap,
@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 
 type Vertical = "banking" | "credential" | "academic";
-type CaseStatus = "Critical" | "Review" | "Verified" | "Pending";
+type CaseStatus = "Critical" | "Review" | "Low risk" | "Not scored";
 
 interface CaseRow {
   id: string;
@@ -54,15 +54,15 @@ const VERTICALS: {
   {
     id: "banking",
     name: "Bank Statements",
-    desc: "Ledger maths, IBAN and AML checks",
+    desc: "Balances, IBAN, fonts and file history",
     icon: Building2,
     live: true,
-    dropText: "Drop a bank statement to start a forensic case",
+    dropText: "Add a bank statement to start a case",
   },
   {
     id: "credential",
     name: "Digital Credentials",
-    desc: "Issuer URL and QR verification",
+    desc: "Not available yet",
     icon: Award,
     live: false,
     dropText: "Drop a certificate (Coursera, edX, Credly) for verification",
@@ -70,7 +70,7 @@ const VERTICALS: {
   {
     id: "academic",
     name: "BISE Academic Results",
-    desc: "Gazette record validation",
+    desc: "Not available yet",
     icon: GraduationCap,
     live: false,
     dropText: "Drop a BISE Matric or Intermediate result card",
@@ -78,10 +78,10 @@ const VERTICALS: {
 ];
 
 const PIPELINE = [
-  { name: "Custody hash", desc: "SHA-256 + RFC 3161 timestamp", icon: Fingerprint },
-  { name: "OCR extraction", desc: "Text with page coordinates", icon: FileText },
-  { name: "Visual forensics", desc: "ELA, fonts, copy-move", icon: ScanEye },
-  { name: "Agent explanation", desc: "Evidence-cited summary", icon: Cpu },
+  { name: "Save a fingerprint", desc: "So later changes can be noticed", icon: Fingerprint },
+  { name: "Read the document", desc: "Text and transaction table", icon: FileText },
+  { name: "Look for changes", desc: "Fonts, pasted areas, file history", icon: ScanEye },
+  { name: "Check the numbers", desc: "Balances, IBAN, then a score", icon: Calculator },
 ];
 
 const STATUS_STYLES: Record<CaseStatus, { chip: string; dot: string; bar: string; text: string }> = {
@@ -89,21 +89,21 @@ const STATUS_STYLES: Record<CaseStatus, { chip: string; dot: string; bar: string
     chip: "bg-red-50 text-red-700 ring-red-200",
     dot: "bg-red-500",
     bar: "bg-red-500",
-    text: "text-red-600",
+    text: "text-red-700",
   },
   Review: {
     chip: "bg-amber-50 text-amber-700 ring-amber-200",
     dot: "bg-amber-500",
     bar: "bg-amber-500",
-    text: "text-amber-600",
+    text: "text-amber-700",
   },
-  Verified: {
+  "Low risk": {
     chip: "bg-emerald-50 text-emerald-700 ring-emerald-200",
     dot: "bg-emerald-500",
     bar: "bg-emerald-500",
-    text: "text-emerald-600",
+    text: "text-emerald-700",
   },
-  Pending: {
+  "Not scored": {
     chip: "bg-paper-1 text-ink-500 ring-rule",
     dot: "bg-ink-300",
     bar: "bg-ink-300",
@@ -114,8 +114,8 @@ const STATUS_STYLES: Record<CaseStatus, { chip: string; dot: string; bar: string
 function toRow(inv: Investigation): CaseRow {
   const ra = inv.riskAssessment;
   const score = ra ? ra.overriddenScore ?? ra.overallScore ?? null : null;
-  let status: CaseStatus = "Pending";
-  if (score !== null) status = score > 70 ? "Critical" : score < 25 ? "Verified" : "Review";
+  let status: CaseStatus = "Not scored";
+  if (score !== null) status = score > 70 ? "Critical" : score < 25 ? "Low risk" : "Review";
 
   const lower = (inv.title || "").toLowerCase();
   let category = "Bank statement";
@@ -166,7 +166,7 @@ function StatCard({
   return (
     <div className="group bg-paper-0 border border-rule rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
       <div className="flex items-start justify-between">
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-500 font-semibold">
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-500 font-semibold">
           {label}
         </span>
         <span className={`w-9 h-9 rounded-xl ring-1 flex items-center justify-center ${tones[tone]}`}>
@@ -244,10 +244,10 @@ export default function DashboardPage() {
               Overview
             </div>
             <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900 mt-1">
-              {isAuthenticated && firstName ? `${greeting}, ${firstName}` : "Case Intelligence"}
+              {isAuthenticated && firstName ? `${greeting}, ${firstName}` : "Dashboard"}
             </h1>
             <p className="text-sm text-ink-500 mt-2 max-w-2xl leading-relaxed">
-              Check document integrity, triage risky cases and start a new forensic review.
+              See the latest cases, or check a new bank statement.
             </p>
           </div>
 
@@ -266,7 +266,7 @@ export default function DashboardPage() {
               className="h-10 px-4 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-2 shadow-sm shadow-accent-600/30 transition-colors"
             >
               <Plus className="w-4 h-4" />
-              New investigation
+              New case
             </Link>
           </div>
         </div>
@@ -274,37 +274,37 @@ export default function DashboardPage() {
         {/* Stats */}
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            label="Documents audited"
+            label="Documents checked"
             value={loading && !metrics ? "…" : totalDocs.toLocaleString()}
             hint={metrics ? `${metrics.total_scanned.month_to_date} this month` : "All cases in your organisation"}
             icon={FileText}
             tone="accent"
           />
           <StatCard
-            label="High-risk tampering"
+            label="High-risk cases"
             value={loading && !metrics ? "…" : String(highRisk)}
             hint={
               metrics
-                ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}% detection rate`
+                ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}% of all cases`
                 : "Cases scored above 70"
             }
             icon={ShieldAlert}
             tone="red"
           />
           <StatCard
-            label="Verification time"
+            label="Time to check"
             value={metrics?.verification_latency.p50_formatted || "—"}
-            hint="Median time per document"
+            hint="Typical time per document"
             icon={Clock}
             tone="sky"
           />
           <StatCard
-            label="Fraud prevented"
+            label="Balance differences"
             value={metrics?.financial_exposure.total_prevented_short || "—"}
             hint={
               metrics
-                ? `${metrics.financial_exposure.flagged_cases_count} flagged cases`
-                : "Inflated balances caught"
+                ? `Found in ${metrics.financial_exposure.flagged_cases_count} ${metrics.financial_exposure.flagged_cases_count === 1 ? "case" : "cases"}`
+                : "Printed against calculated balances"
             }
             icon={Wallet}
             tone="emerald"
@@ -315,14 +315,11 @@ export default function DashboardPage() {
         <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm p-6 md:p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold">
-                Step 1 · Intake
-              </span>
-              <h2 className="font-serif text-2xl text-ink-900 tracking-tight">Submit evidence for analysis</h2>
+              <h2 className="font-serif text-2xl text-ink-900 tracking-tight">Check a document</h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 px-3 py-1 rounded-full">
+            <span className="inline-flex self-start sm:self-auto items-center gap-1.5 font-mono text-[11px] text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 px-3 py-1 rounded-full">
               <ShieldCheck className="w-3.5 h-3.5" />
-              SHA-256 chain of custody
+              File fingerprint saved
             </span>
           </div>
 
@@ -353,7 +350,7 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-ink-900">{v.name}</span>
                         {!v.live && (
-                          <span className="font-mono text-[9px] uppercase tracking-wider text-ink-500 bg-paper-2 px-1.5 py-0.5 rounded">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-500 bg-paper-2 px-1.5 py-0.5 rounded">
                             Soon
                           </span>
                         )}
@@ -394,7 +391,7 @@ export default function DashboardPage() {
             <p className="text-sm text-ink-500 mt-1">
               or <span className="text-accent-600 font-medium underline-offset-2 group-hover:underline">browse your files</span>
             </p>
-            <div className="flex items-center justify-center gap-2 mt-5 font-mono text-[10px] text-ink-500">
+            <div className="flex items-center justify-center gap-2 mt-5 font-mono text-[11px] text-ink-500">
               {["PDF", "PNG", "JPEG"].map((t) => (
                 <span key={t} className="bg-paper-0 border border-rule px-2 py-0.5 rounded-md">
                   {t}
@@ -406,17 +403,17 @@ export default function DashboardPage() {
           </div>
 
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold mb-3">
-              Analysis pipeline
+            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-400 font-semibold mb-3">
+              What happens next
             </div>
-            <ol className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {PIPELINE.map((p, i) => {
                 const Icon = p.icon;
                 return (
                   <li key={p.name} className="flex items-center gap-3 rounded-xl border border-rule bg-paper-0 p-3">
                     <span className="relative w-9 h-9 rounded-lg bg-accent-50 text-accent-600 flex items-center justify-center shrink-0">
                       <Icon className="w-[18px] h-[18px]" />
-                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-accent-600 text-white text-[9px] font-mono font-bold flex items-center justify-center">
+                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-accent-600 text-white text-[11px] font-mono font-bold flex items-center justify-center">
                         {i + 1}
                       </span>
                     </span>
@@ -435,11 +432,8 @@ export default function DashboardPage() {
         <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm overflow-hidden">
           <div className="p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-rule">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400 font-semibold">
-                Step 2 · Triage
-              </span>
               <h2 className="font-serif text-2xl text-ink-900 tracking-tight flex items-center gap-2">
-                Recent investigations
+                Latest cases
                 <span className="font-mono text-xs text-ink-500 bg-paper-1 border border-rule px-2 py-0.5 rounded-full">
                   {visible.length}
                 </span>
@@ -448,7 +442,7 @@ export default function DashboardPage() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex items-center bg-paper-1 border border-rule rounded-lg p-0.5 font-mono text-[11px]">
-                {(["All", "Critical", "Review", "Verified"] as const).map((f) => (
+                {(["All", "Critical", "Review", "Low risk"] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
@@ -486,7 +480,7 @@ export default function DashboardPage() {
                 <Inbox className="w-6 h-6" />
               </div>
               <div className="font-medium text-ink-900">
-                {loading ? "Loading cases..." : cases.length ? "No cases match this filter" : "No investigations yet"}
+                {loading ? "Loading cases..." : cases.length ? "No cases match this filter" : "No cases yet"}
               </div>
               {!loading && !cases.length && (
                 <p className="text-sm text-ink-500 mt-1">
@@ -498,7 +492,7 @@ export default function DashboardPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="bg-paper-1/70 text-[10px] font-mono uppercase tracking-wider text-ink-500">
+                  <tr className="bg-paper-1/70 text-[11px] font-mono uppercase tracking-wider text-ink-500">
                     <th className="py-3 px-6 font-semibold">Case</th>
                     <th className="py-3 px-6 font-semibold">Document</th>
                     <th className="py-3 px-6 font-semibold">Category</th>
@@ -521,7 +515,7 @@ export default function DashboardPage() {
                           {row.caseId}
                         </td>
                         <td className="py-4 px-6">
-                          <div className="font-medium text-ink-900 group-hover:text-accent-700 transition-colors truncate max-w-xs">
+                          <div className="font-medium text-ink-900 group-hover:text-accent-700 transition-colors truncate max-w-[14rem] sm:max-w-sm">
                             {row.title}
                           </div>
                           {row.fileName && (

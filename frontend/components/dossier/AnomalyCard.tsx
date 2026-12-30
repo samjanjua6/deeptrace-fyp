@@ -1,14 +1,8 @@
 "use client";
 
 import React from "react";
-import {
-  AlertOctagon,
-  AlertTriangle,
-  AlertCircle,
-  Info,
-  CheckCircle2,
-} from "lucide-react";
 import { EvidenceItem } from "@/lib/types/forensics";
+import { plainFinding } from "@/lib/plain";
 
 interface AnomalyCardProps {
   item: EvidenceItem;
@@ -18,6 +12,14 @@ interface AnomalyCardProps {
   onFocusCanvas?: (pageNumber: number) => void;
 }
 
+const BADGES: Record<string, { label: string; badge: string; dot: string }> = {
+  INFO: { label: "Nothing to report", badge: "bg-emerald-50 text-emerald-900 border-emerald-700/40", dot: "bg-emerald-700" },
+  CRITICAL: { label: "Critical", badge: "bg-rose-50 text-rose-900 border-rose-700/50", dot: "bg-rose-700" },
+  HIGH: { label: "High", badge: "bg-amber-50 text-amber-950 border-amber-700/50", dot: "bg-amber-700" },
+  MEDIUM: { label: "Medium", badge: "bg-yellow-50 text-yellow-950 border-yellow-700/50", dot: "bg-yellow-700" },
+  LOW: { label: "Low", badge: "bg-sky-50 text-sky-950 border-sky-700/50", dot: "bg-sky-700" },
+};
+
 export function AnomalyCard({
   item,
   findingNumber,
@@ -26,284 +28,107 @@ export function AnomalyCard({
   onFocusCanvas,
 }: AnomalyCardProps) {
   const isInfo = item.severity === "INFO" || item.ruleId.endsWith("_VERIFIED");
+  const style = BADGES[isInfo ? "INFO" : item.severity] ?? BADGES.LOW;
+  const text = plainFinding(item);
+  const details = item.technicalDetails;
 
-  const renderSeverityBadge = (sev: string) => {
-    if (isInfo) {
-      return (
-        <span className="text-xs font-bold px-2.5 py-1 border border-emerald-700/80 bg-emerald-100 text-emerald-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 stroke-[2.5]" />
-          VERIFIED AUTHENTIC
-        </span>
-      );
-    }
-    switch (sev) {
-      case "CRITICAL":
-        return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-rose-700/80 bg-rose-100 text-rose-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-            <AlertOctagon className="w-3.5 h-3.5 text-rose-700 shrink-0 stroke-[2.5]" />
-            CRITICAL
-          </span>
-        );
-      case "HIGH":
-        return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-amber-700/80 bg-amber-100 text-amber-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-800 shrink-0 stroke-[2.5]" />
-            HIGH RISK
-          </span>
-        );
-      case "MEDIUM":
-        return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-yellow-700/80 bg-yellow-100 text-yellow-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-            <AlertCircle className="w-3.5 h-3.5 text-yellow-800 shrink-0 stroke-[2.5]" />
-            MEDIUM RISK
-          </span>
-        );
-      case "LOW":
-        return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-sky-700/80 bg-sky-100 text-sky-950 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-            <Info className="w-3.5 h-3.5 text-sky-700 shrink-0 stroke-[2.5]" />
-            LOW RISK
-          </span>
-        );
-      default:
-        return (
-          <span className="text-xs font-bold px-2.5 py-1 border border-rule-dark bg-paper-1 text-ink-800 uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg">
-            <Info className="w-3.5 h-3.5 text-ink-700 shrink-0 stroke-[2.5]" />
-            {sev}
-          </span>
-        );
-    }
-  };
+  // Places on the document that this finding points to
+  const places: { label: string; page?: number }[] = details?.endpoints?.length
+    ? details.endpoints.map((ep: any) => ({ label: ep.label || `Page ${ep.page}`, page: ep.page }))
+    : details?.anchor_type === "MULTI_PAGE_SPAN" && details?.anchors?.length
+    ? details.anchors.map((a: any) => ({ label: a.label || `Page ${a.pageNumber}`, page: a.pageNumber }))
+    : item.pageNumber
+    ? [
+        {
+          label: details?.row_number
+            ? `Page ${item.pageNumber}, row ${details.row_number}`
+            : `Page ${item.pageNumber}`,
+          page: item.pageNumber,
+        },
+      ]
+    : [];
+
+  const values = text.hideValues
+    ? []
+    : [
+        { label: "Expected", value: item.expectedValue, strong: false },
+        { label: "Found", value: item.actualValue, strong: true },
+        { label: "Difference", value: item.discrepancy, strong: true },
+      ].filter((v) => v.value);
 
   return (
     <div
       id={`finding-card-${item.id}`}
       onClick={() => onSelect(isSelected ? null : item.id)}
       onMouseEnter={() => onSelect(item.id)}
-      className={`p-4 border transition-all cursor-pointer font-mono select-none ${
-        isSelected
-          ? "border-accent-600 bg-paper-0 shadow-sm ring-1 ring-accent-500"
-          : isInfo
-          ? "border-emerald-500/30 bg-paper-0 hover:bg-emerald-50/20"
-          : "border-rule bg-paper-0 hover:bg-paper-1/60"
-      } rounded-lg`}
+      className={`p-4 border transition-all cursor-pointer font-sans select-none rounded-lg bg-paper-0 ${
+        isSelected ? "border-accent-600 shadow-sm ring-1 ring-accent-500" : "border-rule hover:bg-paper-1/60"
+      }`}
     >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {findingNumber !== undefined && (
-            <span
-              className={`w-6 h-6 rounded-full font-mono font-bold text-xs flex items-center justify-center shrink-0 shadow-xs ${
-                item.severity === "CRITICAL"
-                  ? "bg-rose-700 text-white"
-                  : item.severity === "HIGH"
-                  ? "bg-amber-700 text-white"
-                  : isInfo
-                  ? "bg-emerald-700 text-white"
-                  : "bg-ink-800 text-white"
-              }`}
-              title={`Finding #${findingNumber}`}
-            >
-              {findingNumber}
-            </span>
-          )}
-          {renderSeverityBadge(item.severity)}
-          {item.technicalDetails?.pattern === "magnitude_inflation" && (
-            <span className="text-[11px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-600 text-amber-950 uppercase rounded-md">
-              MAGNITUDE ({item.technicalDetails.multiplier ? `${item.technicalDetails.multiplier}×` : "1000×"})
-            </span>
-          )}
-          {item.technicalDetails?.corroborated_with && (
-            <span className="text-[11px] font-bold px-2 py-0.5 bg-blue-100 border border-blue-600 text-blue-950 uppercase rounded-md">
-              CORROBORATED
-            </span>
-          )}
-        </div>
-        <span className="text-[11px] text-ink-700 font-bold tracking-wider uppercase">
-          {item.ruleId}
+      <div className="flex items-start gap-3">
+        {findingNumber !== undefined && (
+          <span
+            className={`w-6 h-6 rounded-full font-semibold text-xs text-white flex items-center justify-center shrink-0 ${style.dot}`}
+            title={`Number ${findingNumber} on the document`}
+          >
+            {findingNumber}
+          </span>
+        )}
+        <h3 className="flex-1 min-w-0 text-sm font-semibold text-ink-900 leading-6">{text.title}</h3>
+        <span className={`text-xs font-semibold px-2 py-0.5 border rounded-md whitespace-nowrap ${style.badge}`}>
+          {style.label}
         </span>
       </div>
 
-      <h3 className="font-serif text-base text-ink-900 font-medium mb-1 tracking-tight">
-        {item.title}
-      </h3>
+      <p className="mt-2 text-xs text-ink-700 leading-relaxed break-words">{text.description}</p>
 
-      <p className="text-xs text-ink-700 leading-relaxed mb-3">
-        {item.description}
-      </p>
-
-      {/* Expected vs Actual Metric Chips */}
-      {(item.expectedValue || item.actualValue || item.discrepancy) && (
-        <div className="bg-paper-1 border border-rule p-3 space-y-2 text-xs rounded-lg">
-          {item.expectedValue && (
-            <div className="flex justify-between items-center">
-              <span className="text-ink-700 uppercase text-[11px] font-bold tracking-wider">
-                Expected Value:
-              </span>
-              <span className="font-bold text-ink-900 tabular-nums">
-                {item.expectedValue}
-              </span>
-            </div>
-          )}
-          {item.actualValue && (
-            <div className="flex justify-between items-center">
-              <span className="text-ink-700 uppercase text-[11px] font-bold tracking-wider">
-                {isInfo ? "Observed Value:" : "Detected Value:"}
-              </span>
-              <span
-                className={`font-bold tabular-nums ${
-                  isInfo ? "text-emerald-700" : "text-forensic-red"
+      {values.length > 0 && (
+        <dl className="mt-3 bg-paper-1 border border-rule p-3 space-y-1.5 text-xs rounded-lg">
+          {values.map((v) => (
+            <div key={v.label} className="flex justify-between items-start gap-4">
+              <dt className="text-ink-600 shrink-0">{v.label}</dt>
+              <dd
+                className={`text-right tabular-nums break-words min-w-0 font-semibold ${
+                  v.strong && !isInfo ? "text-forensic-red" : "text-ink-900"
                 }`}
               >
-                {item.actualValue}
-              </span>
+                {v.value}
+              </dd>
             </div>
-          )}
-          {item.discrepancy && (
-            <div className="flex justify-between items-center pt-1.5 border-t border-rule/60">
-              <span className="text-ink-700 uppercase text-[11px] font-bold tracking-wider">
-                {isInfo ? "Verification Status:" : "Forensic Discrepancy:"}
-              </span>
-              <span
-                className={`font-bold tabular-nums text-xs ${
-                  isInfo ? "text-emerald-700" : "text-forensic-red"
-                }`}
-              >
-                {item.discrepancy}
-              </span>
-            </div>
-          )}
-        </div>
+          ))}
+        </dl>
       )}
 
-      {/* Typography / Font Irregularity Chip if detected */}
-      {(item.technicalDetails?.font_detected || item.description?.match(/([A-Za-z0-9_-]+)\s+instead/i)) && (
-        <div className="mt-2 text-[11px] text-ink-800 font-mono">
-          <span className="bg-purple-500/15 border border-purple-500/30 text-purple-950 px-2 py-0.5 inline-block font-medium rounded-md">
-            Font: <strong>{item.technicalDetails?.font_detected || item.description?.match(/([A-Za-z0-9_-]+)\s+instead/i)?.[1]}</strong>
-            {item.technicalDetails?.expected_font ? ` vs ${item.technicalDetails.expected_font}` : ""}
-          </span>
-        </div>
+      {details?.font_detected && (
+        <p className="mt-2 text-xs text-ink-700">
+          Font found: <strong className="text-ink-900">{details.font_detected}</strong>
+          {details.expected_font ? `, expected ${details.expected_font}` : ""}
+        </p>
       )}
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-700 pt-2 border-t border-rule/50">
-        {/* Anchor Location Display */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5 flex-wrap">
-          {item.technicalDetails?.anchor_type === "DOCUMENT_METADATA" || (!item.pageNumber && !item.technicalDetails?.row_number) ? (
-            <span className="bg-accent-600 text-paper-0 px-2 py-0.5 font-bold text-[11px] rounded-lg">
-              DOC METADATA
-            </span>
-          ) : (item.technicalDetails?.endpoints && item.technicalDetails.endpoints.length > 0) ? (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px] rounded-lg">
-                P.{item.technicalDetails.page_start || 1}–{item.pageNumber || 23} SPAN
-              </span>
-              {item.technicalDetails.endpoints.map((ep: any, epIdx: number) => (
-                <button
-                  key={epIdx}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(item.id);
-                    if (ep.page) onFocusCanvas?.(ep.page);
-                  }}
-                  className="px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-ink-900/30 rounded-none transition-colors text-[11px] font-bold cursor-pointer"
-                  title={`Jump to ${ep.label || ep.role}`}
-                >
-                  {ep.label || ep.role} ↗
-                </button>
-              ))}
-            </div>
-          ) : item.technicalDetails?.anchor_type === "MULTI_PAGE_SPAN" ? (
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="bg-forensic-red text-white px-2 py-0.5 font-bold text-[11px] rounded-lg">
-                P.1–{item.pageNumber || 23} LEDGER
-              </span>
-              {item.technicalDetails?.anchors?.map((anc: any, aIdx: number) => (
-                <button
-                  key={aIdx}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(item.id);
-                    if (anc.pageNumber) onFocusCanvas?.(anc.pageNumber);
-                  }}
-                  className="px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-ink-900/30 rounded-none transition-colors text-[11px] font-bold cursor-pointer"
-                  title={`Jump to ${anc.label}`}
-                >
-                  {anc.label} ↗
-                </button>
-              )) || (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelect(item.id);
-                      onFocusCanvas?.(1);
-                    }}
-                    className="px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-ink-900/30 rounded-none transition-colors text-[11px] font-bold cursor-pointer"
-                  >
-                    P.1 Summary ↗
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelect(item.id);
-                      onFocusCanvas?.(item.pageNumber || 23);
-                    }}
-                    className="px-2 py-0.5 bg-paper-2 hover:bg-ink-900 hover:text-white text-ink-900 border border-ink-900/30 rounded-none transition-colors text-[11px] font-bold cursor-pointer"
-                  >
-                    P.{item.pageNumber || 23} Ledger ↗
-                  </button>
-                </>
-              )}
-            </div>
-          ) : item.technicalDetails?.row_number ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item.id);
-                if (item.pageNumber) onFocusCanvas?.(item.pageNumber);
-              }}
-              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
-            >
-              Page {item.pageNumber}, Row {item.technicalDetails.row_number} ↗
-            </button>
-          ) : item.technicalDetails?.anchor_type === "DOCUMENT_HEADER" ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item.id);
-                if (item.pageNumber) onFocusCanvas?.(item.pageNumber);
-              }}
-              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
-            >
-              Page {item.pageNumber} Header ↗
-            </button>
-          ) : item.pageNumber ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(item.id);
-                onFocusCanvas?.(item.pageNumber!);
-              }}
-              className="bg-accent-600 hover:bg-forensic-blue text-paper-0 px-2 py-0.5 font-bold transition-colors cursor-pointer text-[11px] rounded-lg"
-            >
-              Page {item.pageNumber} ↗
-            </button>
+          {places.length > 0 ? (
+            places.map((place, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(item.id);
+                  if (place.page) onFocusCanvas?.(place.page);
+                }}
+                className="px-2 py-1 border border-accent-600/40 text-accent-700 bg-accent-50 hover:bg-accent-100 font-semibold transition-colors cursor-pointer rounded-md"
+              >
+                Show {place.label.charAt(0).toLowerCase() + place.label.slice(1)}
+              </button>
+            ))
           ) : (
-            <span className="bg-ink-800 text-paper-0 px-2 py-0.5 font-bold text-[11px]">
-              DOC METADATA
-            </span>
+            <span className="text-ink-600">About the whole file</span>
           )}
         </div>
-
-        <span className="text-ink-900 font-bold hover:underline text-[11px]">
-          {isSelected ? "● Synchronized with Canvas" : "Click to Inspect ↗"}
+        <span className="text-[11px] text-ink-500 break-all" title="Name of the rule that made this finding">
+          {item.ruleId}
         </span>
       </div>
     </div>

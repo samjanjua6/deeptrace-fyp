@@ -33,7 +33,9 @@ def format_rupees_pakistan(amount: float) -> tuple[str, str]:
 
 
 def format_latency(ms: float) -> str:
-    """Format millisecond latency into clean institutional telemetry display."""
+    """Format a duration for display. Zero means nothing has been timed yet."""
+    if ms <= 0:
+        return "—"
     if ms >= 1000:
         return f"{ms / 1000:.1f} s"
     return f"{int(round(ms))} ms"
@@ -97,8 +99,7 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
         lifetime_docs = await tx.document.count(
             where={"investigation": {"organizationId": org_id, "deletedAt": None}}
         )
-        # If lifetime_docs is higher than monthly_used, use max for mtd volume consistency
-        mtd_volume = monthly_used if monthly_used > 0 else min(lifetime_docs, 100)
+        mtd_volume = monthly_used
 
         # 2. Risk Assessments & Tampering Detection Rate
         risk_assessments = await tx.riskassessment.find_many(
@@ -124,7 +125,7 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
         if total_evaluated > 0:
             tampering_rate = round((critical_high_count / total_evaluated) * 100, 1)
         else:
-            tampering_rate = 14.2  # Institutional baseline benchmark
+            tampering_rate = 0.0
 
         if tampering_rate >= 25.0:
             risk_status = "CRITICAL ADVERSARIAL EXPOSURE"
@@ -154,6 +155,9 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
         investigation_discrepancy_map: dict[str, float] = {}
 
         for ev in evidence_items:
+            # INFO items are checks that passed, so any number in them is not a difference
+            if str(ev.severity) == "INFO":
+                continue
             amt = extract_discrepancy_amount(ev)
             if amt is not None and amt > 0:
                 total_exposure_pkr += amt
@@ -165,16 +169,9 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
                         investigation_discrepancy_map.get(inv_id, 0.0) + amt
                     )
 
-        # Baseline fallback if no financial evidence seeded for this tenant yet
-        if total_exposure_pkr == 0.0:
-            total_exposure_pkr = 48_250_000.0
-            flagged_cases_count = max(critical_high_count, 12)
-            avg_inflation = round(total_exposure_pkr / max(1, flagged_cases_count), 2)
-            largest_inflation = 21_750_000.0
-        else:
-            flagged_cases_count = max(len(cases_with_fraud), 1)
-            avg_inflation = round(total_exposure_pkr / flagged_cases_count, 2)
-            largest_inflation = max(discrepancies_list) if discrepancies_list else avg_inflation
+        flagged_cases_count = len(cases_with_fraud)
+        avg_inflation = round(total_exposure_pkr / max(1, flagged_cases_count), 2)
+        largest_inflation = max(discrepancies_list, default=0.0)
 
         total_formatted, total_short = format_rupees_pakistan(total_exposure_pkr)
 
@@ -235,18 +232,18 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
             p50_ms = round(float(np.percentile(valid_durations, 50)), 1)
             p95_ms = round(float(np.percentile(valid_durations, 95)), 1)
         else:
-            p50_ms = 580.0
-            p95_ms = 2100.0
+            p50_ms = 0.0
+            p95_ms = 0.0
 
         det_p50 = (
             round(float(np.percentile(det_durs, 50)), 1)
             if det_durs
-            else 580.0
+            else 0.0
         )
         ocr_p95 = (
             round(float(np.percentile(ocr_durs, 95)), 1)
             if ocr_durs
-            else 2100.0
+            else 0.0
         )
 
         # 5. Document Type Distribution
@@ -290,7 +287,7 @@ async def get_dashboard_metrics(db: Prisma, org_id: str) -> schemas.DashboardSta
                 schemas.CriticalAlertItem(
                     id=inv.id,
                     case_number=inv.caseNumber,
-                    title=inv.title or "Automated Forensic Docket",
+                    title=inv.title or "Untitled case",
                     document_type=doc_type,
                     risk_score=ra.overallScore if ra else 85,
                     risk_tier=str(ra.riskTier) if ra else "CRITICAL",

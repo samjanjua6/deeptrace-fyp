@@ -120,17 +120,13 @@ async def invite_user(
             logger.error("Failed to record USER_CREATED audit log: %s", exc)
 
     dispatch_memo = (
-        f"================================================================================\n"
-        f"DEEPTRACE FORENSICS — INSTITUTIONAL CREDENTIAL CLEARANCE\n"
-        f"State Bank of Pakistan (SBP) Framework for Risk Management in Outsourcing\n"
-        f"================================================================================\n"
-        f"Member:         {payload.first_name} {payload.last_name}\n"
-        f"Clearance Role: [{payload.role.value}]\n"
-        f"Username/Email: {clean_email}\n"
-        f"Temp Password:  {temp_pwd}\n"
-        f"Login Gateway:  http://localhost:3000/login\n"
-        f"Security:       Requires 2FA Enrollment upon first administrative session.\n"
-        f"================================================================================"
+        f"Your DeepTrace account is ready.\n\n"
+        f"Name:               {payload.first_name} {payload.last_name}\n"
+        f"Role:               {payload.role.value}\n"
+        f"Email:              {clean_email}\n"
+        f"Temporary password: {temp_pwd}\n"
+        f"Sign in at:         http://localhost:3000/login\n\n"
+        f"Please turn on two-factor sign-in (2FA) after you sign in."
     )
 
     return {

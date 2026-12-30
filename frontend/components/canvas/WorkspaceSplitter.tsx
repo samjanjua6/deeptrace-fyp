@@ -40,7 +40,7 @@ export function WorkspaceSplitter({
         onPointerDown={onPointerDown}
         onDoubleClick={onDoubleClick}
         onKeyDown={onKeyDown}
-        className={`w-2.5 -mx-1.25 h-full relative z-30 cursor-col-resize select-none flex items-center justify-center group outline-none transition-colors shrink-0 ${
+        className={`w-2.5 -mx-1.25 h-full relative z-30 cursor-col-resize select-none hidden lg:flex items-center justify-center group outline-none transition-colors shrink-0 ${
           isDragging
             ? "bg-ink-900/10"
             : "hover:bg-ink-900/5 active:bg-ink-900/15"
@@ -73,7 +73,7 @@ export function WorkspaceSplitter({
 
         {/* Live HUD Tooltip during active drag */}
         {isDragging && (
-          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-50 bg-accent-600 text-paper-0 px-2.5 py-1 font-mono text-[10px] font-bold shadow-xl border border-ink-700 whitespace-nowrap pointer-events-none flex items-center gap-2 rounded-md">
+          <div className="absolute top-10 left-1/2 -translate-x-1/2 z-50 bg-accent-600 text-paper-0 px-2.5 py-1 font-mono text-[11px] font-bold shadow-xl border border-ink-700 whitespace-nowrap pointer-events-none flex items-center gap-2 rounded-md">
             <span>VIEWER {Math.round(splitRatio)}%</span>
             <span className="text-ink-500">•</span>
             <span>EXPLANATION {100 - Math.round(splitRatio)}%</span>

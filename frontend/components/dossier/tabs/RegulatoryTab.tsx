@@ -28,7 +28,6 @@ export function RegulatoryTab({
           accountNo={financialData?.iban?.account_number}
           checkDigits={financialData?.iban?.check_digits}
           bankCode={financialData?.iban?.bank_code}
-          validationReason={financialData?.iban?.validation_reason}
           evidence={evidence}
         />
         <SBPAmlCddCard

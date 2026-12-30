@@ -154,7 +154,7 @@ function LoginFormContent() {
 
     // Default Central Clearance Enclave
     return {
-      name: "DeepTrace Forensic Platform",
+      name: "DeepTrace",
       slug: "platform-default",
       domain: "central.deeptrace.internal",
       tier: "CENTRAL",
@@ -170,11 +170,11 @@ function LoginFormContent() {
     if (type === "analyst") {
       setEmail("analyst@meezan.pk");
       setPassword("Analyst@12345");
-      setPresetNotice("Loaded Meezan Analyst");
+      setPresetNotice("Filled in");
     } else if (type === "admin") {
       setEmail("admin@deeptrace.test");
       setPassword("Admin@12345");
-      setPresetNotice("Loaded Platform Admin");
+      setPresetNotice("Filled in");
     }
     setTimeout(() => setPresetNotice(null), 3000);
   };
@@ -182,7 +182,7 @@ function LoginFormContent() {
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !EMAIL_REGEX.test(email.trim())) {
-      setError("Please provide a valid institutional email address.");
+      setError("Please enter a valid email address.");
       return;
     }
     if (!password) {
@@ -203,7 +203,7 @@ function LoginFormContent() {
         router.push(redirectUrl);
       }
     } catch (err: any) {
-      setError(err.message || "Authentication failed. Please verify credentials.");
+      setError(err.message || "Sign-in failed. Check your email and password.");
     } finally {
       setLoading(false);
     }
@@ -257,26 +257,23 @@ function LoginFormContent() {
       await verifyMfa(tempToken, fullCode, rememberDevice);
       router.push(redirectUrl);
     } catch (err: any) {
-      setError(err.message || "Invalid two-factor code. Please verify your authenticator app.");
+      setError(err.message || "That code is not right. Check your authenticator app.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[100dvh] app-canvas text-ink-900 flex flex-col font-mono selection:bg-accent-200 selection:text-ink-900">
+    <div className="min-h-[100dvh] app-canvas text-ink-900 flex flex-col font-sans selection:bg-accent-200 selection:text-ink-900">
       {/* Top Compliance Folio */}
       <div className="w-full border-b border-rule bg-paper-0/80 backdrop-blur">
         <div className="flex items-center justify-between px-6 py-2 text-[11px] font-mono text-ink-500">
           <div className="flex items-center gap-3">
             <span className="font-bold text-ink-900 tracking-wider">
-              DEEPTRACE FORENSICS
+              DeepTrace
             </span>
-            <span className="text-rule-dark">|</span>
-            <span className="hidden sm:inline">SBP BPRD ALIGNED ACCESS GATEWAY</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline text-ink-600">PKT TIME</span>
             <span className="tabular-nums font-semibold text-ink-900">
               {timeStr || "—"}
             </span>
@@ -293,7 +290,7 @@ function LoginFormContent() {
           {/* Quick Presets */}
           <div className="mb-5">
             <div className="flex items-center justify-between text-[11px] mb-1.5 font-mono">
-              <span className="text-ink-500 font-medium">Quick Presets:</span>
+              <span className="text-ink-500 font-medium">Demo accounts</span>
               {presetNotice && (
                 <span className="text-forensic-green font-semibold">
                   {presetNotice}
@@ -310,7 +307,7 @@ function LoginFormContent() {
                     : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
                 } rounded-lg`}
               >
-                Meezan Analyst
+                Analyst
               </button>
               <button
                 type="button"
@@ -321,7 +318,7 @@ function LoginFormContent() {
                     : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
                 } rounded-lg`}
               >
-                Platform Admin
+                Admin
               </button>
             </div>
           </div>
@@ -341,9 +338,9 @@ function LoginFormContent() {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-[11px] font-bold text-ink-700 uppercase tracking-wider mb-1"
+                  className="block text-xs font-semibold text-ink-700 mb-1"
                 >
-                  Institutional Email
+                  Email
                 </label>
                 <Input
                   id="login-email"
@@ -360,7 +357,7 @@ function LoginFormContent() {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-[11px] font-bold text-ink-700 uppercase tracking-wider mb-1"
+                  className="block text-xs font-semibold text-ink-700 mb-1"
                 >
                   Password
                 </label>
@@ -382,7 +379,7 @@ function LoginFormContent() {
                     type="checkbox"
                     checked={rememberDevice}
                     onChange={(e) => setRememberDevice(e.target.checked)}
-                    className="w-4 h-4 rounded-none accent-ink-900 cursor-pointer"
+                    className="w-4 h-4 rounded accent-accent-600 cursor-pointer"
                   />
                   <span className="text-xs text-ink-600 font-sans">
                     Remember this device for 30 days
@@ -410,7 +407,7 @@ function LoginFormContent() {
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-rule" />
                   </div>
-                  <span className="relative bg-paper-0 px-2 text-[10px] uppercase tracking-widest text-ink-400 font-mono">
+                  <span className="relative bg-paper-0 px-2 text-[11px] uppercase tracking-widest text-ink-400 font-mono">
                     or
                   </span>
                 </div>
@@ -421,10 +418,10 @@ function LoginFormContent() {
                   size="md"
                   onClick={() => setIsSsoModalOpen(true)}
                   className="w-full flex items-center justify-center gap-2 py-2 text-xs font-mono"
-                  aria-label="Sign in with Institutional SSO"
+                  aria-label="Single sign-on"
                 >
                   <KeyRound className="w-3.5 h-3.5 text-ink-600 shrink-0" />
-                  <span>Institutional SSO (SAML / Azure AD)</span>
+                  <span>Single sign-on</span>
                 </Button>
               </div>
             </form>
@@ -434,10 +431,10 @@ function LoginFormContent() {
               <div className="p-3 bg-paper-1 border border-rule text-ink-700 space-y-1 rounded-lg">
                 <div className="flex items-center gap-2 font-bold text-ink-900 text-xs uppercase">
                   <ShieldCheck className="w-4 h-4 text-forensic-green" />
-                  <span>Two-Factor Authentication</span>
+                  <span>Two-factor sign-in</span>
                 </div>
                 <p className="text-[11px] text-ink-600 leading-relaxed font-sans">
-                  Enter the 6-digit verification code from your authenticator app (Google Authenticator, Microsoft Authenticator, or security token).
+                  Enter the 6-digit code from your authenticator app.
                 </p>
               </div>
 
@@ -447,7 +444,7 @@ function LoginFormContent() {
                   htmlFor="mfa-digit-0"
                   className="block text-[11px] font-bold text-ink-700 uppercase tracking-wider mb-2.5 text-center"
                 >
-                  6-Digit Authenticator Code
+                  6-digit code
                 </label>
                 <div className="flex justify-center gap-2">
                   {mfaCode.map((digit, idx) => (
@@ -481,7 +478,7 @@ function LoginFormContent() {
                     }}
                     className="text-[11px] text-ink-600 hover:text-ink-900 underline decoration-dotted font-mono cursor-pointer"
                   >
-                    [Auto-Fill Demo TOTP Token]
+                    Fill in a demo code
                   </button>
                 </div>
               )}
@@ -517,10 +514,6 @@ function LoginFormContent() {
             </form>
           )}
 
-          {/* Footer Notice */}
-          <div className="border-t border-rule mt-5 pt-3 text-[11px] font-mono text-ink-400 text-center leading-normal">
-            Protected under State Bank of Pakistan Cybersecurity Framework
-          </div>
         </div>
       </main>
 
@@ -528,7 +521,6 @@ function LoginFormContent() {
       <SsoFederationModal
         isOpen={isSsoModalOpen}
         onClose={() => setIsSsoModalOpen(false)}
-        defaultDomain={detectedTenant?.domain}
       />
     </div>
   );
@@ -539,7 +531,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen app-canvas flex items-center justify-center font-mono text-xs text-ink-500">
-          Loading institutional clearance gateway...
+          Loading…
         </div>
       }
     >

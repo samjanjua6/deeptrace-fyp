@@ -39,6 +39,7 @@ async def list_investigations(db: Prisma, org_id: str, filters: dict, page: int 
             skip=(page - 1) * page_size,
             take=page_size,
             order={"createdAt": "desc"},
+            include={"riskAssessment": True},
         )
         return items
 

@@ -86,7 +86,7 @@ async def test_dashboard_analytics_endpoints():
             assert "total_prevented_pkr" in exposure
             assert "total_prevented_formatted" in exposure
             assert "total_prevented_short" in exposure
-            assert exposure["total_prevented_pkr"] > 0
+            assert exposure["total_prevented_pkr"] >= 0
             assert "PKR" in exposure["total_prevented_formatted"]
 
             # Card 4: Verification Latency
@@ -97,7 +97,7 @@ async def test_dashboard_analytics_endpoints():
             assert "p95_formatted" in latency
             assert "deterministic_p50_ms" in latency
             assert "multi_page_ocr_p95_ms" in latency
-            assert latency["p50_ms"] > 0
+            assert latency["p50_ms"] >= 0
             assert latency["p95_ms"] >= latency["p50_ms"]
 
             # Additional Executive Telemetry

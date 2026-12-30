@@ -56,7 +56,7 @@ export default function WorkspaceLayout({
               <ShieldAlert className="w-5 h-5 text-forensic-amber" />
             </div>
             <div>
-              <span className="text-[10px] text-ink-500 uppercase tracking-widest font-bold block">
+              <span className="text-[11px] text-ink-500 uppercase tracking-widest font-bold block">
                 Access restricted
               </span>
               <h2 className="font-serif text-2xl text-ink-900 tracking-tight">
@@ -66,8 +66,7 @@ export default function WorkspaceLayout({
           </div>
 
           <p className="font-sans text-sm text-ink-600 leading-relaxed">
-            Document intake and case registers are only available to signed-in analysts
-            of your institution.
+            Cases are only shown to people who are signed in.
           </p>
 
           <Link href={loginUrl} className="w-full block">

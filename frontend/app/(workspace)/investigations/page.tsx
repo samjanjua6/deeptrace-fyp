@@ -3,11 +3,11 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Masthead } from "@/components/editorial/Masthead";
-import { FolioTag } from "@/components/editorial/FolioTag";
 import { HairlineRule } from "@/components/editorial/HairlineRule";
 import { getInvestigations } from "@/lib/api/client";
 import { formatDatePKT } from "@/lib/formatters";
 import { formatRecommendation } from "@/lib/types/forensics";
+import { plainTier } from "@/lib/plain";
 import {
   RotateCcw,
   FileText,
@@ -22,8 +22,6 @@ interface DocketItem {
   title: string;
   status: string;
   riskScore: number | null;
-  authenticityScore: number | null;
-  transactionRiskScore: number | null;
   riskTier: string;
   directive: string;
   isOverridden?: boolean;
@@ -49,12 +47,6 @@ export default function InvestigationsDocketPage() {
         title: inv.title,
         status: inv.status,
         riskScore: inv.riskAssessment?.overriddenScore ?? inv.riskAssessment?.overallScore ?? null,
-        authenticityScore:
-          inv.riskAssessment?.authenticityScore ??
-          (inv.riskAssessment?.overallScore !== undefined && inv.riskAssessment?.overallScore !== null
-            ? Math.max(0, 100 - inv.riskAssessment.overallScore)
-            : null),
-        transactionRiskScore: inv.riskAssessment?.transactionRiskScore ?? 0,
         riskTier: inv.riskAssessment?.overriddenTier ?? inv.riskAssessment?.riskTier ?? "PENDING",
         directive:
           inv.riskAssessment?.actionDirective ??
@@ -74,7 +66,7 @@ export default function InvestigationsDocketPage() {
     } catch (err: any) {
       setError(
         err?.message ||
-          "Failed to establish communication with DeepTrace forensic repository."
+          "The cases could not be loaded."
       );
       setInvestigations([]);
     } finally {
@@ -98,15 +90,11 @@ export default function InvestigationsDocketPage() {
     <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
       <Masthead />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto p-6 md:p-12">
-        <div className="flex items-baseline justify-between flex-wrap gap-4">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 md:py-10">
+        <div className="flex items-end justify-between flex-wrap gap-4">
           <div>
-            <FolioTag
-              section="§ 02"
-              label="INSTITUTIONAL CASE REGISTER & RISK DOCKET"
-            />
-            <h1 className="font-serif text-3xl md:text-5xl text-ink-900 font-normal tracking-tight mt-2">
-              Case Docket
+            <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900">
+              Cases
             </h1>
           </div>
 
@@ -115,8 +103,8 @@ export default function InvestigationsDocketPage() {
               type="button"
               onClick={loadInvestigations}
               disabled={loading}
-              className="p-2.5 border border-rule hover:border-accent-400 bg-paper-1 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-lg"
-              title="Refresh Case Registry"
+              className="p-2.5 border border-rule hover:border-accent-400 bg-paper-0 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-lg"
+              title="Refresh"
             >
               <RotateCcw
                 className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
@@ -127,7 +115,7 @@ export default function InvestigationsDocketPage() {
               className="px-6 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors inline-flex items-center gap-2 rounded-lg"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Intake New Document</span>
+              <span>New case</span>
             </Link>
           </div>
         </div>
@@ -139,7 +127,7 @@ export default function InvestigationsDocketPage() {
           <div className="bg-paper-1 border border-rule p-12 text-center font-mono text-xs text-ink-600 flex flex-col items-center justify-center space-y-3 rounded-lg">
             <Loader2 className="w-6 h-6 animate-spin text-ink-900" />
             <span className="uppercase tracking-widest text-[11px] font-semibold">
-              Querying Institutional Forensics Repository...
+              Loading cases…
             </span>
           </div>
         )}
@@ -150,27 +138,19 @@ export default function InvestigationsDocketPage() {
             <div className="flex items-center gap-3 border-b border-rose-900/40 pb-3 text-rose-950">
               <ShieldAlert className="w-6 h-6 text-rose-700 shrink-0" />
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-rose-700 block">
-                  Communication Failure
-                </span>
                 <h2 className="text-sm font-bold uppercase tracking-wider">
-                  Forensic Repository Connectivity Error
+                  The cases could not be loaded
                 </h2>
               </div>
             </div>
 
             <div className="text-xs text-ink-700 space-y-2">
               <p>
-                The DeepTrace client was unable to retrieve active case dockets
-                from the backend repository.
+                Check that the server is running, then try again.
               </p>
               <div className="p-3 bg-paper-1 border border-rose-300 text-rose-900 font-mono text-[11px] rounded-lg">
                 {error}
               </div>
-              <p className="text-[11px] text-ink-500">
-                Under SBP BPRD/2020 regulatory standards, offline or failed
-                repository queries are never masked with simulated sample data.
-              </p>
             </div>
 
             <div className="pt-2">
@@ -180,7 +160,7 @@ export default function InvestigationsDocketPage() {
                 className="px-4 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2 cursor-pointer rounded-lg"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Retry Connection</span>
+                <span>Try again</span>
               </button>
             </div>
           </div>
@@ -194,12 +174,10 @@ export default function InvestigationsDocketPage() {
             </div>
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-ink-900">
-                No Forensic Dockets Found
+                No cases yet
               </h3>
               <p className="text-xs text-ink-600 mt-1 max-w-md mx-auto">
-                This institutional tenancy currently contains zero active case
-                dockets. Ingest a financial or statutory document to initiate
-                forensic examination.
+                Upload a bank statement to open your first case.
               </p>
             </div>
             <div className="pt-2">
@@ -208,7 +186,7 @@ export default function InvestigationsDocketPage() {
                 className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-mono text-xs uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-2 rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Intake First Document</span>
+                <span>Check a document</span>
               </Link>
             </div>
           </div>
@@ -218,8 +196,8 @@ export default function InvestigationsDocketPage() {
         {!loading && !error && investigations.length > 0 && (
           <>
             {/* Filter Bar */}
-            <div className="flex items-center justify-between mb-4 font-mono text-xs">
-              <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 font-mono text-xs">
+              <div className="flex flex-wrap gap-2">
                 {["ALL", "CRITICAL", "HIGH", "LOW"].map((f) => {
                   const count =
                     f === "ALL"
@@ -229,34 +207,30 @@ export default function InvestigationsDocketPage() {
                     <button
                       key={f}
                       onClick={() => setFilter(f)}
-                      className={`px-3 py-1 border transition-colors uppercase cursor-pointer ${
+                      className={`px-3 py-1 border transition-colors cursor-pointer ${
                         filter === f
                           ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
                           : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
                       } rounded-lg`}
                     >
-                      {f} ({count})
+                      {f === "ALL" ? "All" : f.charAt(0) + f.slice(1).toLowerCase()} ({count})
                     </button>
                   );
                 })}
               </div>
-
-              <span className="text-ink-500 text-[11px]">
-                ACTIVE TENANT: SBP REGULATED ENTITY
-              </span>
             </div>
 
             {/* Docket Broadside Table */}
-            <div className="bg-paper-0 border border-rule overflow-hidden rounded-lg">
-              <table className="w-full text-left font-mono text-xs border-collapse">
+            <div className="bg-paper-0 border border-rule overflow-x-auto rounded-lg">
+              <table className="w-full min-w-[900px] text-left font-mono text-xs border-collapse">
                 <thead>
-                  <tr className="bg-paper-1 border-b border-rule text-[10px] text-ink-500 uppercase tracking-wider">
-                    <th className="py-3 px-4">Case Docket No.</th>
-                    <th className="py-3 px-4">Entity & Investigation Title</th>
+                  <tr className="bg-paper-1 border-b border-rule text-[11px] text-ink-500 uppercase tracking-wider">
+                    <th className="py-3 px-4">Case</th>
+                    <th className="py-3 px-4">Title</th>
                     <th className="py-3 px-4 text-center">Score</th>
-                    <th className="py-3 px-4 text-center">Risk Tier</th>
-                    <th className="py-3 px-4">Forensic Recommendation</th>
-                    <th className="py-3 px-4">Acquired Date (PKT)</th>
+                    <th className="py-3 px-4 text-center">Risk</th>
+                    <th className="py-3 px-4">Suggested next step</th>
+                    <th className="py-3 px-4">Added</th>
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
@@ -267,7 +241,7 @@ export default function InvestigationsDocketPage() {
                         colSpan={7}
                         className="py-8 text-center text-ink-500 text-xs"
                       >
-                        No case dockets match the selected &quot;{filter}&quot; filter.
+                        No cases match this filter.
                       </td>
                     </tr>
                   ) : (
@@ -291,21 +265,12 @@ export default function InvestigationsDocketPage() {
                                 </span>
                                 {inv.isOverridden && (
                                   <span
-                                    title="Score Overridden by Compliance Auditor"
-                                    className="px-1 py-0.2 bg-amber-500/10 border border-amber-500/40 text-amber-700 text-[8px] font-mono font-bold tracking-tight rounded-md"
+                                    title="A reviewer changed the automatic score"
+                                    className="px-1 py-0.2 bg-amber-500/10 border border-amber-500/40 text-amber-700 text-[11px] font-mono font-bold tracking-tight rounded-md"
                                   >
-                                    ADJUDICATED
+                                    Changed
                                   </span>
                                 )}
-                              </div>
-                              <div className="flex items-center gap-1 text-[9px] font-mono text-ink-500">
-                                <span title="Document Authenticity" className="text-emerald-700 font-semibold">
-                                  A:{inv.authenticityScore ?? "—"}%
-                                </span>
-                                <span>|</span>
-                                <span title="Transaction AML Risk" className="text-amber-700 font-semibold">
-                                  T:{inv.transactionRiskScore ?? 0}
-                                </span>
                               </div>
                             </div>
                           ) : (
@@ -314,20 +279,20 @@ export default function InvestigationsDocketPage() {
                         </td>
                         <td className="py-3.5 px-4 text-center">
                           <span
-                            className={`inline-block px-2 py-0.5 border text-[9px] font-bold uppercase tracking-wider ${
+                            className={`inline-block px-2 py-0.5 border text-[11px] font-semibold whitespace-nowrap ${
                               inv.riskTier === "CRITICAL"
                                 ? "bg-forensic-red/10 text-forensic-red border-forensic-red"
-                                : inv.riskTier === "HIGH"
+                                : ["HIGH", "ELEVATED", "MODERATE"].includes(inv.riskTier)
                                 ? "bg-forensic-amber/10 text-forensic-amber border-forensic-amber"
                                 : inv.riskTier === "LOW"
                                 ? "bg-forensic-green/10 text-forensic-green border-forensic-green"
                                 : "bg-paper-2 text-ink-600 border-rule"
                             } rounded-md`}
                           >
-                            {inv.riskTier}
+                            {plainTier(inv.riskTier).label}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-ink-700 text-[10px] font-sans font-medium">
+                        <td className="py-3.5 px-4 text-ink-700 text-[11px] font-sans font-medium">
                           {formatRecommendation(inv.directive, inv.riskTier)}
                         </td>
                         <td className="py-3.5 px-4 tabular-nums text-ink-500 whitespace-nowrap">
@@ -336,9 +301,9 @@ export default function InvestigationsDocketPage() {
                         <td className="py-3.5 px-4 text-right">
                           <Link
                             href={`/investigations/${inv.id}`}
-                            className="px-3 py-1 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-semibold uppercase text-[10px] tracking-wider transition-colors inline-block rounded-md whitespace-nowrap hover:border-accent-300 hover:text-accent-700"
+                            className="px-3 py-1 bg-paper-1 hover:bg-paper-2 border border-rule text-ink-900 font-semibold uppercase text-[11px] tracking-wider transition-colors inline-block rounded-md whitespace-nowrap hover:border-accent-300 hover:text-accent-700"
                           >
-                            Open Studio →
+                            Open
                           </Link>
                         </td>
                       </tr>

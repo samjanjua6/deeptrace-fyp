@@ -23,31 +23,31 @@ const ROLE_DEFINITIONS: {
 }[] = [
   {
     role: "OWNER",
-    title: "Institutional Sovereign (Owner)",
+    title: "Owner",
     badge: "bg-accent-600 text-paper-0",
     description:
-      "Full sovereign governance: Subscription & quota management, organization lifecycle, and clearance delegation.",
+      "Can do everything, including plan and limits.",
   },
   {
     role: "ADMIN",
-    title: "Institutional Administrator",
+    title: "Admin",
     badge: "bg-ink-800 text-paper-0",
     description:
-      "Operational control: User onboarding & role assignments, API keys, webhook integrations, and audit trail inspection.",
+      "Can manage users, API keys and other settings.",
   },
   {
     role: "ANALYST",
-    title: "Forensic Investigator (Analyst)",
-    badge: "bg-ink-100 text-ink-900 border border-ink-900/30 rounded-lg",
+    title: "Analyst",
+    badge: "bg-paper-2 text-ink-900 border border-ink-900/30 rounded-lg",
     description:
-      "Document processing: Pipeline execution, evidence item inspection, and supervised risk score overrides.",
+      "Can check documents and change scores.",
   },
   {
     role: "VIEWER",
-    title: "Auditor / Compliance Observer (Viewer)",
+    title: "Viewer",
     badge: "bg-paper-2 text-ink-600 border border-ink-900/20 rounded-lg",
     description:
-      "Read-only visibility: Forensic docket inspection, chain-of-custody verification, and report exports.",
+      "Meant for people who only read cases and reports.",
   },
 ];
 
@@ -101,7 +101,7 @@ export function ChangeRoleModal({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err?.message || "Failed to update member clearance tier.");
+      setError(err?.message || "The role could not be changed.");
     } finally {
       setLoading(false);
     }
@@ -112,7 +112,7 @@ export function ChangeRoleModal({
       ref={containerRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Modify Clearance Level"
+      aria-label="Change role"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono"
       onClick={onClose}
     >
@@ -137,11 +137,11 @@ export function ChangeRoleModal({
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 block">
-              Clearance Governance
+            <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block">
+              Users
             </span>
             <h2 className="text-lg font-bold uppercase tracking-wider text-ink-900">
-              Modify Clearance Level
+              Change role
             </h2>
           </div>
         </div>
@@ -149,15 +149,15 @@ export function ChangeRoleModal({
         {/* Target Member Banner */}
         <div className="p-3 bg-paper-1 border border-ink-900/30 mb-4 flex items-center justify-between rounded-lg">
           <div>
-            <span className="text-[10px] uppercase font-bold text-ink-500 block">Personnel</span>
+            <span className="text-[11px] uppercase font-bold text-ink-500 block">User</span>
             <span className="font-bold text-sm text-ink-900">
               {member.first_name} {member.last_name}
             </span>
             <span className="text-xs text-ink-600 block">{member.email}</span>
           </div>
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-ink-500 block">Current Clearance</span>
-            <span className="inline-block px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] font-bold uppercase tracking-wider rounded-lg">
+            <span className="text-[11px] uppercase font-bold text-ink-500 block">Current role</span>
+            <span className="inline-block px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-bold uppercase tracking-wider rounded-lg">
               {member.role}
             </span>
           </div>
@@ -174,9 +174,9 @@ export function ChangeRoleModal({
           <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2 mb-4 rounded-lg">
             <ShieldAlert className="w-4 h-4 shrink-0 text-amber-800 mt-0.5" />
             <div>
-              <span className="font-bold uppercase tracking-wider block mb-0.5">Sole Owner Protection</span>
+              <span className="font-bold uppercase tracking-wider block mb-0.5">Only one owner</span>
               <span>
-                Demoting an Owner will be blocked by the server if this user is the sole institutional owner.
+                The last owner cannot be given another role.
               </span>
             </div>
           </div>
@@ -186,9 +186,9 @@ export function ChangeRoleModal({
           <div className="p-3 bg-paper-2 border border-ink-900/40 text-ink-800 text-xs flex items-start gap-2 mb-4 rounded-lg">
             <AlertCircle className="w-4 h-4 shrink-0 text-ink-800 mt-0.5" />
             <div>
-              <span className="font-bold uppercase tracking-wider block mb-0.5">Self-Modification Notice</span>
+              <span className="font-bold uppercase tracking-wider block mb-0.5">This is your own account</span>
               <span>
-                You are modifying your own clearance level. Demoting yourself may revoke your administrative access immediately.
+                If you give yourself a lower role, you may lose access to this page at once.
               </span>
             </div>
           </div>
@@ -198,7 +198,7 @@ export function ChangeRoleModal({
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="space-y-2">
             <label className="block font-bold uppercase tracking-wider text-ink-800">
-              Select Target Clearance Level
+              New role
             </label>
 
             <div className="space-y-2">
@@ -229,7 +229,7 @@ export function ChangeRoleModal({
                         </span>
                       </div>
                       {isCurrent && (
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-ink-500 bg-paper-0 px-2 py-0.5 border border-ink-900/20 rounded-md">
+                        <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 bg-paper-0 px-2 py-0.5 border border-ink-900/20 rounded-md">
                           Current
                         </span>
                       )}
@@ -259,12 +259,12 @@ export function ChangeRoleModal({
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Updating Clearance...</span>
+                  <span>Saving…</span>
                 </>
               ) : (
                 <>
                   <UserCheck className="w-4 h-4" />
-                  <span>Commit Clearance Change</span>
+                  <span>Save role</span>
                 </>
               )}
             </button>

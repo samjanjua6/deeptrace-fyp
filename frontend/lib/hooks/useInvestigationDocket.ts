@@ -32,9 +32,9 @@ const SAMPLE_EXHIBIT_PAGES: DocumentPage[] = [
     heightPx: 1755,
     widthPts: 595,
     heightPts: 842,
-    imageStoragePath: "documents/sample/pages/page_1.png",
+    imageStoragePath: "samples/statement-page-1.png",
     renderedImageUrl:
-      "/api/v1/storage/deeptrace-documents/documents/sample/pages/page_1.png",
+      "/samples/statement-page-1.png",
   },
 ];
 
@@ -52,9 +52,9 @@ const SAMPLE_EXHIBIT_EVIDENCE: EvidenceItem[] = [
       "Recorded row balance diverges from mathematical ledger reconciliation. Net artificial balance inflation of +PKR 21,75,000.00 detected.",
     isDeterministic: true,
     pageNumber: 1,
-    expectedValue: "PKR 2,50,000.00",
+    expectedValue: "PKR 3,25,000.00",
     actualValue: "PKR 25,00,000.00",
-    discrepancy: "+PKR 21,75,000.00 (+870.0%)",
+    discrepancy: "+PKR 21,75,000.00 (+669.2%)",
     createdAt: new Date().toISOString(),
     boundingBoxes: [
       {
@@ -316,14 +316,9 @@ export function useInvestigationDocket(investigationId: string) {
             id: "clean",
             investigationId,
             overallScore: 0,
-            authenticityScore: 100,
-            tamperScore: 0,
-            authenticityTier: "VERIFIED_AUTHENTIC",
-            transactionRiskScore: 0,
-            transactionRiskTier: "CLEAN",
             riskTier: "LOW",
-            actionDirective: "STRAIGHT_THROUGH_APPROVAL",
-            confidenceScore: 1.0,
+            actionDirective: "HUMAN_REVIEW",
+            confidenceScore: 0,
             isDeterministicOverride: false,
             computedAt: new Date().toISOString(),
             riskSignals: [],
@@ -332,16 +327,11 @@ export function useInvestigationDocket(investigationId: string) {
           setRisk({
             id: "failed",
             investigationId,
-            overallScore: 100,
-            authenticityScore: 0,
-            tamperScore: 100,
-            authenticityTier: "FORGERY_DETECTED",
-            transactionRiskScore: 100,
-            transactionRiskTier: "CRITICAL_PROSCRIBED",
-            riskTier: "CRITICAL",
-            actionDirective: "IMMEDIATE_REJECTION",
-            confidenceScore: 1.0,
-            isDeterministicOverride: true,
+            overallScore: 0,
+            riskTier: "LOW",
+            actionDirective: "HUMAN_REVIEW",
+            confidenceScore: 0,
+            isDeterministicOverride: false,
             computedAt: new Date().toISOString(),
             riskSignals: [],
           });
@@ -364,7 +354,7 @@ export function useInvestigationDocket(investigationId: string) {
       } catch (err) {
         console.error("Failed to load investigation data:", err);
         if (isInitial) {
-          setFetchError("Error querying forensic pipeline data.");
+          setFetchError("The case data could not be loaded.");
         } else {
           isStillRunning = true;
         }
@@ -449,7 +439,7 @@ export function useInvestigationDocket(investigationId: string) {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
       } catch (err) {
-        alert("Could not download RFC 3161 token: " + err);
+        alert("Could not download the time stamp file: " + err);
       }
     },
     [investigationId]
@@ -457,14 +447,14 @@ export function useInvestigationDocket(investigationId: string) {
 
   const caseNumber = useMemo(() => {
     return isSample
-      ? "EXHIBIT-DEMO-001"
+      ? "Example"
       : investigation?.caseNumber || "DT-2026-CASE";
   }, [isSample, investigation?.caseNumber]);
 
   const caseTitle = useMemo(() => {
     return isSample
-      ? "Sample Tampered Bank Statement Exhibit (Pre-computed Demo)"
-      : investigation?.title || "Document Forensics Verification Docket";
+      ? "Example: a changed bank statement"
+      : investigation?.title || "";
   }, [isSample, investigation?.title]);
 
   const isFinancial = useMemo(() => {

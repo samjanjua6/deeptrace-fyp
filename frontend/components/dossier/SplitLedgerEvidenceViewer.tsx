@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { formatPKR } from "@/lib/formatters";
 import { EvidenceItem, LedgerRow } from "@/lib/types/forensics";
+import { plainFinding } from "@/lib/plain";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -184,30 +185,30 @@ export function SplitLedgerEvidenceViewer({
       {/* Top Header: Invariant Health & Forensic Audit Summary          */}
       {/* ───────────────────────────────────────────────────────────── */}
       <div className="p-3 bg-paper-1 border-b border-rule flex flex-col gap-2 select-none">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Calculator className="w-4 h-4 text-ink-700" />
             <span className="font-bold text-xs uppercase tracking-wider text-ink-900">
-              MATHEMATICAL LEDGER AUDIT
+              Running balance check
             </span>
           </div>
           <div className="flex items-center gap-2">
             {displayRows.length === 0 ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-paper-2 border border-rule text-ink-500 text-[10px] font-bold uppercase tracking-wider rounded-md">
-                No Transactions
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-paper-2 border border-rule text-ink-500 text-[11px] font-bold uppercase tracking-wider rounded-md">
+                No transactions read
               </span>
             ) : isReconciled ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-green/10 border border-forensic-green/30 text-forensic-green text-[10px] font-bold uppercase tracking-wider rounded-md">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-green/10 border border-forensic-green/30 text-forensic-green text-[11px] font-bold uppercase tracking-wider rounded-md">
                 <CheckCircle2 className="w-3 h-3" />
-                Continuity Reconciled
+                All rows add up
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-red text-white text-[10px] font-bold uppercase tracking-wider animate-pulse rounded-lg">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-forensic-red text-white text-[11px] font-bold uppercase tracking-wider animate-pulse rounded-lg">
                 <AlertTriangle className="w-3 h-3" />
-                {inconsistentCount} Inconsistent Row{inconsistentCount === 1 ? "" : "s"}
+                {inconsistentCount} row{inconsistentCount === 1 ? "" : "s"} do{inconsistentCount === 1 ? "es" : ""} not add up
               </span>
             )}
-            <span className="text-[10px] text-ink-500 border border-rule px-1.5 py-0.5 bg-paper-0 rounded-md">
+            <span className="text-[11px] text-ink-500 border border-rule px-1.5 py-0.5 bg-paper-0 rounded-md">
               {displayRows.length} Total Rows
             </span>
           </div>
@@ -216,21 +217,21 @@ export function SplitLedgerEvidenceViewer({
         {/* Financial Continuity Metrics Pill Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-1">
           <div className="bg-paper-0 p-2 border border-rule rounded-lg">
-            <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Stated Opening</span>
+            <span className="text-ink-700 block text-[11px] font-semibold">Opening, as printed</span>
             <span className="font-bold text-ink-900 tabular-nums text-xs">
               {statedOpening !== undefined && statedOpening !== null ? formatPKR(statedOpening) : "—"}
             </span>
           </div>
 
           <div className="bg-paper-0 p-2 border border-rule rounded-lg">
-            <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Stated Closing</span>
+            <span className="text-ink-700 block text-[11px] font-semibold">Closing, as printed</span>
             <span className="font-bold text-ink-900 tabular-nums text-xs">
               {statedClosing !== undefined && statedClosing !== null ? formatPKR(statedClosing) : "—"}
             </span>
           </div>
 
           <div className="bg-paper-0 p-2 border border-rule rounded-lg">
-            <span className="text-ink-700 block uppercase text-[11px] font-bold tracking-wider">Calculated Running</span>
+            <span className="text-ink-700 block text-[11px] font-semibold">Closing, calculated</span>
             <span
               className={`font-bold tabular-nums text-xs ${
                 closingDiscrepancy ? "text-forensic-red" : "text-forensic-green"
@@ -247,7 +248,7 @@ export function SplitLedgerEvidenceViewer({
                 : "bg-emerald-50 border-emerald-700/60 text-emerald-950 font-bold"
             } rounded-lg`}
           >
-            <span className="block uppercase text-[11px] font-bold tracking-wider">Discrepancy</span>
+            <span className="block text-[11px] font-semibold">Difference</span>
             <span className="font-bold tabular-nums text-xs">
               {closingDiscrepancy
                 ? `${closingDiscrepancy > 0 ? "+" : ""}${formatPKR(closingDiscrepancy)}`
@@ -264,7 +265,7 @@ export function SplitLedgerEvidenceViewer({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setFilterMode("ALL")}
-            className={`px-2 py-1 text-[10px] uppercase font-bold border transition-colors cursor-pointer ${
+            className={`px-2 py-1 text-[11px] uppercase font-bold border transition-colors cursor-pointer ${
               filterMode === "ALL"
                 ? "bg-accent-600 text-paper-0 border-accent-600"
                 : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
@@ -275,7 +276,7 @@ export function SplitLedgerEvidenceViewer({
 
           <button
             onClick={() => setFilterMode("INCONSISTENT")}
-            className={`px-2 py-1 text-[10px] uppercase font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
+            className={`px-2 py-1 text-[11px] uppercase font-bold border transition-colors cursor-pointer flex items-center gap-1 ${
               filterMode === "INCONSISTENT"
                 ? "bg-forensic-red text-white border-forensic-red"
                 : inconsistentCount > 0
@@ -291,7 +292,7 @@ export function SplitLedgerEvidenceViewer({
             <select
               value={pageFilter}
               onChange={(e) => setPageFilter(e.target.value === "ALL" ? "ALL" : Number(e.target.value))}
-              className="px-2 py-1 text-[10px] uppercase font-mono border border-rule bg-paper-1 text-ink-800 cursor-pointer rounded-md"
+              className="px-2 py-1 text-[11px] uppercase font-mono border border-rule bg-paper-1 text-ink-800 cursor-pointer rounded-md"
             >
               <option value="ALL">All Pages</option>
               {availablePages.map((p) => (
@@ -311,7 +312,7 @@ export function SplitLedgerEvidenceViewer({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search description or PKR..."
-            className="pl-7 pr-2 py-1 text-[10px] font-mono border border-rule bg-paper-1 text-ink-900 placeholder:text-ink-400 w-36 sm:w-48 focus:outline-none focus:border-accent-500 rounded-md"
+            className="pl-7 pr-2 py-1 text-[11px] font-mono border border-rule bg-paper-1 text-ink-900 placeholder:text-ink-400 w-36 sm:w-48 focus:outline-none focus:border-accent-500 rounded-md"
           />
         </div>
       </div>
@@ -328,7 +329,7 @@ export function SplitLedgerEvidenceViewer({
               <th className="py-2.5 px-3">Description / Narration</th>
               <th className="py-2.5 px-2.5 text-right w-24">Debit (PKR)</th>
               <th className="py-2.5 px-2.5 text-right w-24">Credit (PKR)</th>
-              <th className="py-2.5 px-2.5 text-right w-28">Stated Balance</th>
+              <th className="py-2.5 px-2.5 text-right w-28">Balance (PKR)</th>
               <th className="py-2.5 px-2 text-center w-20">Status</th>
             </tr>
           </thead>
@@ -337,10 +338,10 @@ export function SplitLedgerEvidenceViewer({
               <tr>
                 <td colSpan={7} className="p-12 text-center text-xs text-ink-700 font-mono space-y-2">
                   <div className="font-bold uppercase tracking-wider text-ink-900">
-                    No Tabular Ledger Rows Detected
+                    No transactions could be read
                   </div>
                   <div className="text-[11px] text-ink-700 max-w-sm mx-auto">
-                    The document extraction engine did not locate tabular financial ledger columns in this document. Running balance mathematical verification applies to structured bank statements.
+                    No table was found in this file, so the balances were not checked. This often happens with scans and photos.
                   </div>
                 </td>
               </tr>
@@ -348,7 +349,7 @@ export function SplitLedgerEvidenceViewer({
               <tr>
                 <td colSpan={7} className="p-8 text-center text-xs text-ink-600">
                   {filterMode === "INCONSISTENT"
-                    ? "No mathematical ledger inconsistencies detected. All rows reconcile."
+                    ? "Every row adds up."
                     : "No transactions match the selected filter."}
                 </td>
               </tr>
@@ -397,24 +398,24 @@ export function SplitLedgerEvidenceViewer({
                       </div>
                     </td>
 
-                    <td className="py-2 px-2.5 text-right tabular-nums text-ink-900 font-medium">
-                      {r.debit ? formatPKR(r.debit) : "—"}
+                    <td className="py-2 px-2.5 text-right tabular-nums text-ink-900 font-medium whitespace-nowrap">
+                      {r.debit ? formatPKR(r.debit).replace("PKR ", "") : "—"}
                     </td>
 
-                    <td className="py-2 px-2.5 text-right tabular-nums text-ink-900 font-medium">
-                      {r.credit ? formatPKR(r.credit) : "—"}
+                    <td className="py-2 px-2.5 text-right tabular-nums text-ink-900 font-medium whitespace-nowrap">
+                      {r.credit ? formatPKR(r.credit).replace("PKR ", "") : "—"}
                     </td>
 
-                    <td className="py-2 px-2.5 text-right tabular-nums font-semibold">
+                    <td className="py-2 px-2.5 text-right tabular-nums font-semibold whitespace-nowrap">
                       <span className={r.isTampered ? "text-forensic-red font-bold" : "text-ink-900"}>
-                        {formatPKR(r.recordedBalance)}
+                        {formatPKR(r.recordedBalance).replace("PKR ", "")}
                       </span>
                     </td>
 
-                    <td className="py-2 px-2 text-center">
+                    <td className="py-2 px-2 text-center whitespace-nowrap">
                       {r.isTampered ? (
                         <span className="inline-block bg-forensic-red text-white text-[11px] px-2 py-0.5 uppercase tracking-wider font-bold shadow-xs rounded-lg">
-                          MISMATCH
+                          Wrong
                         </span>
                       ) : (
                         <span className="text-forensic-green text-[11px] font-bold">
@@ -438,15 +439,15 @@ export function SplitLedgerEvidenceViewer({
           <div className="flex items-center justify-between border-b border-rule pb-1.5">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-ink-800">
-                ROW #{selectedIndex !== null ? selectedIndex + 1 : 1} FORENSIC INSPECTOR
+                Row {selectedIndex !== null ? selectedIndex + 1 : 1}
               </span>
               {selectedRow.isTampered ? (
                 <span className="bg-forensic-red text-white text-[11px] font-bold px-2 py-0.5 uppercase rounded-lg">
-                  UNRECONCILED DISCREPANCY
+                  Does not add up
                 </span>
               ) : (
                 <span className="text-forensic-green text-[11px] font-bold">
-                  ✓ MATHEMATICALLY VALID
+                  ✓ Adds up
                 </span>
               )}
             </div>
@@ -454,10 +455,10 @@ export function SplitLedgerEvidenceViewer({
             {selectedRow.pageNumber && (
               <button
                 onClick={() => onFocusCanvas?.(selectedRow.pageNumber!)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] font-bold uppercase hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
+                className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-bold uppercase hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
               >
                 <Crosshair className="w-3 h-3" />
-                Focus Canvas (Page {selectedRow.pageNumber})
+                Show page {selectedRow.pageNumber}
               </button>
             )}
           </div>
@@ -471,33 +472,33 @@ export function SplitLedgerEvidenceViewer({
                   : "bg-paper-0 border-rule"
               } rounded-lg`}
             >
-              <div className="flex items-center gap-1.5 font-bold uppercase text-[10px]">
+              <div className="flex items-center gap-1.5 font-bold uppercase text-[11px]">
                 <Calculator
                   className={`w-3.5 h-3.5 ${
                     selectedRow.isTampered ? "text-forensic-red" : "text-forensic-green"
                   }`}
                 />
                 <span className={selectedRow.isTampered ? "text-forensic-red" : "text-ink-800"}>
-                  Mathematical Continuity Proof
+                  Balance
                 </span>
               </div>
 
-              <div className="space-y-1 pt-1 border-t border-rule/40 text-[10px]">
+              <div className="space-y-1 pt-1 border-t border-rule/40 text-[11px]">
                 <div className="flex justify-between">
-                  <span className="text-ink-500">Stated Balance on PDF:</span>
+                  <span className="text-ink-500">Printed on the statement:</span>
                   <span className="font-bold tabular-nums">
                     {formatPKR(selectedRow.recordedBalance)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-ink-500">Expected Formula Balance:</span>
+                  <span className="text-ink-500">Calculated:</span>
                   <span className="font-bold tabular-nums text-forensic-green">
                     {formatPKR(selectedRow.expectedBalance)}
                   </span>
                 </div>
                 {selectedRow.isTampered && (
                   <div className="flex justify-between pt-1 border-t border-forensic-red/30 text-forensic-red font-bold">
-                    <span>Unreconciled Variance:</span>
+                    <span>Difference:</span>
                     <span className="tabular-nums">
                       {selectedRow.discrepancy > 0 ? "+" : ""}
                       {formatPKR(selectedRow.discrepancy)}
@@ -515,44 +516,32 @@ export function SplitLedgerEvidenceViewer({
                   : "bg-paper-0 border-rule"
               } rounded-lg`}
             >
-              <div className="flex items-center gap-1.5 font-bold uppercase text-[10px]">
+              <div className="flex items-center gap-1.5 font-bold uppercase text-[11px]">
                 <Type className="w-3.5 h-3.5 text-forensic-amber" />
-                <span className="text-ink-800">Typography & Font Forensics</span>
+                <span className="text-ink-800">Fonts and alignment</span>
               </div>
 
-              <div className="space-y-1 pt-1 border-t border-rule/40 text-[10px]">
+              <div className="space-y-1 pt-1 border-t border-rule/40 text-[11px]">
                 {selectedRowTypography ? (
                   <>
                     <div className="flex justify-between">
-                      <span className="text-ink-500">Rule Triggered:</span>
-                      <span className="font-bold text-ink-900">{selectedRowTypography.ruleId}</span>
+                      <span className="text-ink-500">Finding:</span>
+                      <span className="font-bold text-ink-900">{plainFinding(selectedRowTypography).title}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-ink-500">Baseline Jump:</span>
+                      <span className="text-ink-500">Out of line by:</span>
                       <span className="font-bold text-forensic-red tabular-nums">
-                        {selectedRowTypography.discrepancy || "+2.50 pt offset"}
+                        {selectedRowTypography.discrepancy || "not measured"}
                       </span>
                     </div>
-                    <p className="text-[9px] text-ink-700 italic pt-0.5 leading-snug">
+                    <p className="text-[11px] text-ink-700 italic pt-0.5 leading-snug">
                       {selectedRowTypography.description}
                     </p>
                   </>
                 ) : (
                   <>
-                    <div className="flex justify-between">
-                      <span className="text-ink-500">Font Integrity:</span>
-                      <span className="font-semibold text-forensic-green">
-                        Uniform Subsets Verified
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-ink-500">Baseline Deviation:</span>
-                      <span className="tabular-nums font-semibold text-ink-900">
-                        &lt; 0.10 pt (Nominal)
-                      </span>
-                    </div>
-                    <p className="text-[9px] text-ink-500 pt-0.5">
-                      Character bounding boxes adhere to Core Banking System PostScript font metrics.
+                    <p className="text-[11px] text-ink-600">
+                      No font or alignment finding on this page.
                     </p>
                   </>
                 )}

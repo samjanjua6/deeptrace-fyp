@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Sparkles, RefreshCw } from "lucide-react";
+import { MessageCircleQuestion, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +10,7 @@ interface DossierActionRibbonProps {
   onSelectTab: (tab: string) => void;
   evidenceCount: number;
   isFinancial: boolean;
-  isChatDrawerOpen: boolean;
-  onToggleChatDrawer: () => void;
+  onOpenChat: () => void;
   isSample: boolean;
   isAnalyzing: boolean;
   onReanalyze: () => void;
@@ -22,180 +21,74 @@ export function DossierActionRibbon({
   onSelectTab,
   evidenceCount,
   isFinancial,
-  isChatDrawerOpen,
-  onToggleChatDrawer,
+  onOpenChat,
   isSample,
   isAnalyzing,
   onReanalyze,
 }: DossierActionRibbonProps) {
+  const tabs: { id: string; label: string; count?: number }[] = [
+    { id: "findings", label: "Findings", count: evidenceCount },
+    ...(isFinancial
+      ? [
+          { id: "ledger", label: "Balances" },
+          { id: "iban", label: "IBAN and names" },
+        ]
+      : []),
+    { id: "custody", label: "File history" },
+  ];
+
   return (
-    <div className="space-y-2.5 font-mono border-b border-rule pb-3">
-      {/* Top Utility Bar: Section Identifier & Global Action Controls */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-ink-700 whitespace-nowrap">
-            § 03 / Forensic Dossier
-          </span>
-          {evidenceCount > 0 ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-rose-100 text-rose-950 border border-rose-700/80 whitespace-nowrap rounded-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-700 animate-pulse shrink-0" />
-              {evidenceCount} {evidenceCount === 1 ? "Anomaly" : "Anomalies"}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-950 border border-emerald-700/80 whitespace-nowrap rounded-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-700 shrink-0" />
-              Clean Record
-            </span>
-          )}
-        </div>
-
-        {/* Global Action Buttons */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleChatDrawer}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 border cursor-pointer select-none focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-              isChatDrawerOpen
-                ? "bg-accent-600 text-paper-0 border-accent-600 shadow-sm ring-1 ring-accent-500"
-                : "bg-amber-500/10 hover:bg-amber-500/20 text-ink-900 border-amber-600/30 hover:border-amber-600/50 shadow-xs"
-            )}
-            title="Toggle interactive Lead Investigator Q&A drawer"
+    <div className="font-sans space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-xl text-ink-900 tracking-tight">Details</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onOpenChat}
+            leftIcon={<MessageCircleQuestion className="w-3.5 h-3.5" />}
+            className="whitespace-nowrap"
           >
-            <Sparkles
-              className={cn(
-                "w-3.5 h-3.5 shrink-0",
-                isChatDrawerOpen
-                  ? "text-amber-400 animate-pulse"
-                  : "text-amber-600"
-              )}
-            />
-            <span>Ask Investigator</span>
-            {isChatDrawerOpen && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 ml-0.5" />
-            )}
-          </button>
-
+            Ask a question
+          </Button>
           {!isSample && (
             <Button
               variant="secondary"
               size="sm"
               onClick={onReanalyze}
               isLoading={isAnalyzing}
-              leftIcon={
-                !isAnalyzing ? <RefreshCw className="w-3.5 h-3.5" /> : undefined
-              }
-              className="whitespace-nowrap shrink-0 text-xs py-1.5 px-3 h-auto"
+              leftIcon={!isAnalyzing ? <RefreshCw className="w-3.5 h-3.5" /> : undefined}
+              className="whitespace-nowrap"
             >
-              Re-Analyze
+              Check again
             </Button>
           )}
         </div>
       </div>
 
-      {/* Domain-Aware Tab Navigation Strip */}
-      <div
-        role="tablist"
-        aria-label="Forensic Dossier Tabs"
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "findings"}
-          onClick={() => onSelectTab("findings")}
-          className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-            activeTab === "findings"
-              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
-              : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
-          )}
-        >
-          <span>Findings</span>
-          <span
+      <div role="tablist" aria-label="Case details" className="flex items-center gap-1 border-b border-rule overflow-x-auto no-scrollbar">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => onSelectTab(tab.id)}
             className={cn(
-              "px-1.5 py-0.2 text-[10px] font-bold tabular-nums leading-none",
-              activeTab === "findings"
-                ? "bg-paper-0 text-ink-900"
-                : evidenceCount > 0
-                ? "bg-forensic-red text-white"
-                : "bg-paper-2 text-ink-600 border border-rule rounded-lg"
+              "px-3 py-2 -mb-px border-b-2 text-sm transition-colors flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 rounded-t-md",
+              activeTab === tab.id
+                ? "border-accent-600 text-accent-700 font-semibold"
+                : "border-transparent text-ink-600 hover:text-ink-900 hover:border-rule-dark"
             )}
           >
-            {evidenceCount}
-          </span>
-        </button>
-
-        {isFinancial && (
-          <>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "ledger"}
-              onClick={() => onSelectTab("ledger")}
-              className={cn(
-                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-                activeTab === "ledger"
-                  ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
-                  : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
-              )}
-            >
-              Math Ledger
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "iban"}
-              onClick={() => onSelectTab("iban")}
-              className={cn(
-                "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-                activeTab === "iban"
-                  ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
-                  : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
-              )}
-            >
-              SBP IBAN & AML
-            </button>
-          </>
-        )}
-
-
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "custody"}
-          onClick={() => onSelectTab("custody")}
-          className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-            activeTab === "custody"
-              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
-              : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
-          )}
-        >
-          Custody Chain
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "swarm"}
-          onClick={() => onSelectTab("swarm")}
-          className={cn(
-            "px-3 py-1.5 border text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap focus:outline-none focus:ring-1 focus:ring-accent-500/40 rounded-lg",
-            activeTab === "swarm"
-              ? "bg-accent-600 text-paper-0 border-accent-600 font-bold shadow-xs"
-              : "bg-paper-1 hover:bg-paper-2 text-ink-700 hover:text-ink-900 border-rule hover:border-ink-500 font-medium"
-          )}
-        >
-          <Sparkles
-            className={cn(
-              "w-3.5 h-3.5 shrink-0",
-              activeTab === "swarm" ? "text-amber-400" : "text-amber-600"
+            {tab.label}
+            {tab.count !== undefined && (
+              <span className="px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none rounded-full bg-paper-2 text-ink-700">
+                {tab.count}
+              </span>
             )}
-          />
-          <span>Agent Swarm</span>
-        </button>
+          </button>
+        ))}
       </div>
     </div>
   );

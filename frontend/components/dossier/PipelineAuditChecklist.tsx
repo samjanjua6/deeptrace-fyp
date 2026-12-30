@@ -8,325 +8,129 @@ interface PipelineAuditChecklistProps {
   custodyEvents: CustodyEvent[];
   evidence: EvidenceItem[];
   isFinancial: boolean;
-  riskScore: number;
+  /** No transaction rows could be read from the file */
+  tableMissing: boolean;
+  /** False when the checks were never started for this case */
+  hasRun: boolean;
 }
 
+type Result = { text: string; tone: "good" | "warn" | "bad" | "muted" };
+
+const TONES: Record<Result["tone"], string> = {
+  good: "text-forensic-green",
+  warn: "text-forensic-amber",
+  bad: "text-forensic-red",
+  muted: "text-ink-600",
+};
+
+/** What each step of the analysis did, in plain words. */
 export function PipelineAuditChecklist({
   getStageStatus,
   custodyEvents,
   evidence,
   isFinancial,
-  riskScore,
+  tableMissing,
+  hasRun,
 }: PipelineAuditChecklistProps) {
+  if (!hasRun) {
+    return <p className="text-sm text-ink-700">The checks have not been run for this case.</p>;
+  }
+
+  const adverse = evidence.filter((e) => e.severity !== "INFO");
+  const count = (...words: string[]) =>
+    adverse.filter((e) =>
+      words.some((w) => (e.ruleId || "").includes(w) || (e.category || "").includes(w))
+    ).length;
+
+  const found = (n: number): Result =>
+    n > 0
+      ? { text: n === 1 ? "1 finding" : `${n} findings`, tone: "bad" }
+      : { text: "Nothing found", tone: "good" };
+
+  const hasTimeStamp = custodyEvents.some(
+    (e) =>
+      e.metadata?.rfc3161?.status === "SEALED" || e.payload?.rfc3161?.status === "SEALED"
+  );
+
+  const steps: { stage: string; name: string; result: Result }[] = [
+    {
+      stage: "CUSTODY_LOCK",
+      name: "File fingerprint saved",
+      result: hasTimeStamp
+        ? { text: "Saved and time-stamped", tone: "good" }
+        : { text: "Saved, no time stamp", tone: "muted" },
+    },
+    {
+      stage: "PDF_STRUCTURE",
+      name: "How the PDF was made and saved",
+      result: found(count("PDF_", "METADATA", "WHITEOUT")),
+    },
+    {
+      stage: "FONT_GLYPH_ANALYSIS",
+      name: "Fonts and text alignment",
+      result: found(count("FONT")),
+    },
+    {
+      stage: "VISION_ELA",
+      name: "Copied or pasted areas",
+      result: found(count("COPY_MOVE", "ELA_", "TRUFOR", "IMAGE")),
+    },
+    {
+      stage: "OCR_EXTRACTION",
+      name: "Reading the text and the table",
+      result: tableMissing
+        ? { text: "Text read, no table found", tone: "warn" }
+        : { text: "Done", tone: "good" },
+    },
+    {
+      stage: "FINANCIAL_VERIFICATION",
+      name: "Balances, IBAN and watch lists",
+      result: !isFinancial
+        ? { text: "Not needed", tone: "muted" }
+        : tableMissing
+        ? { text: "Balances not checked", tone: "warn" }
+        : found(count("MATH", "BALANCE", "LEDGER", "HOLIDAY", "IBAN", "AML")),
+    },
+    {
+      stage: "EVIDENCE_FUSION",
+      name: "Working out the score",
+      result: { text: "Done", tone: "good" },
+    },
+    {
+      stage: "REPORT_GENERATION",
+      name: "Saving the result",
+      result: { text: "Done", tone: "good" },
+    },
+  ];
+
+  const resultFor = (stage: string, result: Result): Result => {
+    switch (getStageStatus(stage)) {
+      case "PENDING":
+        return { text: "Waiting", tone: "muted" };
+      case "RUNNING":
+        return { text: "Running…", tone: "warn" };
+      case "FAILED":
+        return { text: "Failed", tone: "bad" };
+      case "SKIPPED":
+        return { text: "Skipped", tone: "muted" };
+      default:
+        return result;
+    }
+  };
+
   return (
-    <div className="bg-paper-1 border border-rule p-4 font-mono text-xs rounded-lg">
-      <span className="font-bold text-ink-900 uppercase tracking-wider block mb-2 text-[11px]">
-        § 04 / 8-STAGE FORENSIC PIPELINE EXECUTION AUDIT
-      </span>
-      <div className="space-y-1.5 text-[11px]">
-        {/* 1. Custody Lock & RFC 3161 Seal */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>1. Custody Fingerprint & RFC 3161 TSA Lock</span>
-          {(() => {
-            const st = getStageStatus("CUSTODY_LOCK");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● SEALING...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            const hasRfcSeal = custodyEvents.some(
-              (e) =>
-                e.metadata?.rfc3161?.status === "SEALED" ||
-                e.eventType === "CUSTODY_SEAL_RFC3161"
-            );
-            return (
-              <span className="text-forensic-green font-bold">
-                {hasRfcSeal
-                  ? "✓ RFC 3161 SEALED (PECA 2016)"
-                  : "✓ VERIFIED (ETO 2002)"}
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 2. PDF Structure & Digital Signatures */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>2. Structure, Incremental %%EOF & ETO 2002 Signatures</span>
-          {(() => {
-            const st = getStageStatus("PDF_STRUCTURE");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● PARSING...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            const hasSigInvalid = evidence.some(
-              (e) =>
-                (e.ruleId || "").includes("SIGNATURE_INVALIDATED") ||
-                (e.ruleId || "").includes("SIGNATURE_POST_SIGNING")
-            );
-            const hasSigValid = evidence.some((e) =>
-              (e.ruleId || "").includes("SIGNATURE_VALID")
-            );
-            const hasPdfAnom = evidence.some(
-              (e) =>
-                (e.ruleId || "").includes("PDF") ||
-                (e.ruleId || "").includes("METADATA")
-            );
-            if (hasSigInvalid) {
-              return (
-                <span className="text-forensic-red font-bold">
-                  ✕ SIGNATURE INVALIDATED (ETO 2002 §29)
-                </span>
-              );
-            }
-            if (hasSigValid) {
-              return (
-                <span className="text-forensic-green font-bold">
-                  ✓ PKI SIGNATURE VERIFIED (ETO 2002 §29)
-                </span>
-              );
-            }
-            return (
-              <span
-                className={
-                  hasPdfAnom ? "text-forensic-amber" : "text-forensic-green"
-                }
-              >
-                {hasPdfAnom
-                  ? "▲ REVISIONS / SKEW FLAGGED"
-                  : "✓ CLEAN SINGLE REVISION"}
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 3. Font & Baseline */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>3. Sub-Pixel Baseline Typography</span>
-          {(() => {
-            const st = getStageStatus("FONT_GLYPH_ANALYSIS");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● MEASURING...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            const hasFontAnom = evidence.some(
-              (e) => (e.ruleId || "").includes("FONT") && e.severity !== "INFO"
-            );
-            return (
-              <span
-                className={
-                  hasFontAnom ? "text-forensic-red" : "text-forensic-green"
-                }
-              >
-                {hasFontAnom
-                  ? "✕ BASELINE JITTER DETECTED"
-                  : "✓ 0.00 PT VARIANCE"}
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 4. Computer Vision Multi-Scale ELA & CMFD */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>4. Computer Vision Multi-Scale ELA & CMFD</span>
-          {(() => {
-            const st = getStageStatus("VISION_ELA");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● NEURAL SCAN...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            const visualCount = evidence.filter(
-              (e) =>
-                (e.ruleId || "").includes("COPY_MOVE") ||
-                (e.ruleId || "").includes("ELA") ||
-                (e.ruleId || "").includes("TRUFOR") ||
-                (e.category || "").includes("IMAGE")
-            ).length;
-            return (
-              <span
-                className={
-                  visualCount > 0 ? "text-forensic-red" : "text-forensic-green"
-                }
-              >
-                {visualCount > 0
-                  ? `✕ MANIPULATION DETECTED (${visualCount})`
-                  : "✓ CONTOUR SCAN COMPLETE"}
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 5. Semantic OCR & Table Columnizer */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>5. Semantic OCR & Table Columnizer</span>
-          {(() => {
-            const st = getStageStatus("OCR_EXTRACTION");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● EXTRACTING...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            return (
-              <span className="text-forensic-green">
-                ✓ TEXT & TABLES EXTRACTED
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 6. Financial Math & Regulatory Alignment (SBP) */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>6. Financial Math & Regulatory Alignment (SBP)</span>
-          {(() => {
-            if (!isFinancial)
-              return (
-                <span className="text-ink-500 font-normal">
-                  — NOT APPLICABLE
-                </span>
-              );
-            const st = getStageStatus("FINANCIAL_VERIFICATION");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● AUDITING...
-                </span>
-              );
-            if (st === "FAILED")
-              return (
-                <span className="text-forensic-red">✕ VERIFICATION FAILED</span>
-              );
-            const hasNactaOrUnsc = evidence.some(
-              (e) =>
-                (e.ruleId || "").includes("AML_NACTA") ||
-                (e.ruleId || "").includes("AML_UNSC")
-            );
-            if (hasNactaOrUnsc) {
-              return (
-                <span className="text-forensic-red font-bold">
-                  ✕ PROSCRIBED MATCH (NACTA / UNSC)
-                </span>
-              );
-            }
-            const hasPep = evidence.some((e) =>
-              (e.ruleId || "").includes("AML_PEP")
-            );
-            if (hasPep) {
-              return (
-                <span className="text-amber-800 font-bold">
-                  ▲ PEP IDENTIFIED (EDD REQUIRED)
-                </span>
-              );
-            }
-            const hasMathAnom = evidence.some(
-              (e) =>
-                e.severity !== "INFO" &&
-                (e.category === "MATHEMATICAL_MISMATCH" ||
-                  e.category === "MATH_RECONCILIATION_FAIL" ||
-                  (e.ruleId || "").includes("MATH") ||
-                  (e.ruleId || "").includes("BALANCE") ||
-                  (e.ruleId || "").includes("LEDGER") ||
-                  (e.ruleId || "").includes("HOLIDAY"))
-            );
-            if (hasMathAnom) {
-              return (
-                <span className="text-forensic-red font-bold">
-                  ✕ RECONCILIATION MISMATCH
-                </span>
-              );
-            }
-            const hasBankTemplateVerified = evidence.some((e) =>
-              (e.ruleId || "").includes("RULE_BANK_TEMPLATE_VERIFIED")
-            );
-            if (hasBankTemplateVerified && isFinancial) {
-              return (
-                <span className="text-forensic-green">
-                  ✓ CBS TEMPLATE &amp; CDD ALIGNED
-                </span>
-              );
-            }
-            return (
-              <span className="text-forensic-green">
-                ✓ RECONCILED &amp; CDD ALIGNED
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 7. Multi-Signal Evidence Fusion */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>7. Multi-Signal Evidence Fusion</span>
-          {(() => {
-            const st = getStageStatus("EVIDENCE_FUSION");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● FUSING SIGNALS...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            return (
-              <span
-                className={
-                  riskScore > 30 ? "text-forensic-red" : "text-forensic-green"
-                }
-              >
-                {`SCORE: ${riskScore} / 100`}
-              </span>
-            );
-          })()}
-        </div>
-
-        {/* 8. Forensic Audit Dossier Generation (Designed to Support Admissibility) */}
-        <div className="flex justify-between items-center font-semibold">
-          <span>8. Forensic Audit Dossier Generation (Designed to Support Admissibility)</span>
-          {(() => {
-            const st = getStageStatus("REPORT_GENERATION");
-            if (st === "PENDING")
-              return <span className="text-ink-400 font-normal">○ PENDING</span>;
-            if (st === "RUNNING")
-              return (
-                <span className="text-forensic-amber animate-pulse">
-                  ● GENERATING...
-                </span>
-              );
-            if (st === "FAILED")
-              return <span className="text-forensic-red">✕ FAILED</span>;
-            return <span className="text-ink-900">✓ SEALED</span>;
-          })()}
-        </div>
-      </div>
-    </div>
+    <ol className="font-sans text-sm divide-y divide-rule border border-rule rounded-lg">
+      {steps.map((step, i) => {
+        const result = resultFor(step.stage, step.result);
+        return (
+          <li key={step.stage} className="flex items-center justify-between gap-4 px-3 py-2">
+            <span className="text-ink-800">
+              {i + 1}. {step.name}
+            </span>
+            <span className={`text-xs font-semibold text-right ${TONES[result.tone]}`}>{result.text}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

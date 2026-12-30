@@ -180,8 +180,8 @@ export function ThumbnailStrip({
           <div className="flex items-center gap-1.5 overflow-hidden">
             <Layers className="w-3.5 h-3.5 text-ink-900 flex-shrink-0" />
             {density === "expanded" && (
-              <span className="font-mono text-[11px] font-bold tracking-wider text-ink-900 uppercase truncate">
-                FOLIO ({pages.length})
+              <span className="font-mono text-[11px] font-bold tracking-wider text-ink-900 truncate">
+                Pages ({pages.length})
               </span>
             )}
           </div>
@@ -189,16 +189,16 @@ export function ThumbnailStrip({
             <button
               onClick={onToggleDensity}
               className="p-1 text-ink-500 hover:text-ink-900 hover:bg-paper-2 rounded-xs transition-colors cursor-pointer"
-              title={density === "expanded" ? "Switch to Compact View" : "Expand Filmstrip"}
+              title={density === "expanded" ? "Make the page list narrow" : "Make the page list wide"}
             >
-              <span className="font-mono text-[10px] font-bold">
+              <span className="font-mono text-[11px] font-bold">
                 {density === "expanded" ? "⇥" : "⇤"}
               </span>
             </button>
             <button
               onClick={onToggleOpen}
               className="p-1 text-ink-500 hover:text-ink-900 hover:bg-paper-2 rounded-xs transition-colors cursor-pointer"
-              title="Close Filmstrip"
+              title="Hide the page list"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
             </button>
@@ -207,22 +207,22 @@ export function ThumbnailStrip({
 
         {/* Triage Filter Toggle (Expanded Mode Only) */}
         {density === "expanded" && (
-          <div className="grid grid-cols-2 gap-1 font-mono text-[10px] pt-0.5">
+          <div className="grid grid-cols-[2fr_3fr] gap-1 font-mono text-[11px] pt-0.5">
             <button
               type="button"
               onClick={() => setFilterMode("ALL")}
-              className={`py-1 px-1.5 text-center font-semibold uppercase border transition-colors cursor-pointer ${
+              className={`py-1 px-1.5 text-center font-semibold border transition-colors cursor-pointer ${
                 filterMode === "ALL"
                   ? "bg-accent-600 text-paper-0 border-accent-600"
                   : "bg-paper-0 text-ink-600 border-rule hover:bg-paper-2"
               } rounded-md`}
             >
-              ALL ({pages.length})
+              All
             </button>
             <button
               type="button"
               onClick={() => setFilterMode("FLAGGED")}
-              className={`py-1 px-1.5 text-center font-semibold uppercase border transition-colors flex items-center justify-center gap-1 cursor-pointer ${
+              className={`py-1 px-0.5 text-center font-semibold border transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                 filterMode === "FLAGGED"
                   ? "bg-rose-700 text-paper-0 border-rose-700"
                   : flaggedPageNumbers.length > 0
@@ -231,9 +231,9 @@ export function ThumbnailStrip({
               } rounded-md`}
               disabled={flaggedPageNumbers.length === 0}
             >
-              <span>FLAGGED</span>
+              <span>Flagged</span>
               {flaggedPageNumbers.length > 0 && (
-                <span className="inline-block px-1 rounded-full text-[9px] bg-rose-600 text-white leading-tight">
+                <span className="inline-block px-1 rounded-full text-[11px] bg-rose-600 text-white leading-tight">
                   {flaggedPageNumbers.length}
                 </span>
               )}
@@ -247,7 +247,7 @@ export function ThumbnailStrip({
         {visiblePages.length === 0 ? (
           <div className="text-center py-8 px-2 font-mono text-[11px] text-ink-500">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto mb-1.5" />
-            <span>NO FLAGGED PAGES</span>
+            <span>No flagged pages</span>
           </div>
         ) : (
           visiblePages.map((page) => {
@@ -306,7 +306,7 @@ export function ThumbnailStrip({
                       className="w-full h-full object-cover select-none pointer-events-none"
                     />
                   ) : (
-                    <div className="w-full h-full bg-paper-1 flex items-center justify-center font-mono text-[10px] text-ink-400">
+                    <div className="w-full h-full bg-paper-1 flex items-center justify-center font-mono text-[11px] text-ink-400">
                       P.{page.pageNumber}
                     </div>
                   )}
@@ -349,7 +349,7 @@ export function ThumbnailStrip({
                   {findingCount > 0 && (
                     <div className="absolute top-1 right-1 z-20">
                       <span
-                        className={`inline-flex items-center justify-center font-mono text-[9px] font-bold px-1.5 py-0.5 rounded-xs shadow-sm text-white ${
+                        className={`inline-flex items-center justify-center font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-xs shadow-sm text-white ${
                           maxSeverity === "CRITICAL"
                             ? "bg-rose-700"
                             : maxSeverity === "HIGH"
@@ -377,7 +377,7 @@ export function ThumbnailStrip({
 
                 {/* Expanded Mode Card Footer */}
                 {density === "expanded" && (
-                  <div className="pt-1 px-0.5 flex flex-col gap-0.5 font-mono text-[10px]">
+                  <div className="pt-1 px-0.5 flex flex-col gap-0.5 font-mono text-[11px]">
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-semibold ${
@@ -388,7 +388,7 @@ export function ThumbnailStrip({
                       </span>
                       {findingCount > 0 ? (
                         <span
-                          className={`font-semibold uppercase tracking-wider text-[9px] ${
+                          className={`font-semibold uppercase tracking-wider text-[11px] ${
                             maxSeverity === "CRITICAL"
                               ? "text-rose-700"
                               : maxSeverity === "HIGH"
@@ -396,11 +396,11 @@ export function ThumbnailStrip({
                               : "text-ink-600"
                           }`}
                         >
-                          {findingCount} {findingCount === 1 ? "FLAG" : "FLAGS"}
+                          {findingCount} {findingCount === 1 ? "finding" : "findings"}
                         </span>
                       ) : (
-                        <span className="text-emerald-700 text-[9px] flex items-center gap-0.5">
-                          ✓ CLEAN
+                        <span className="text-emerald-700 text-[11px] flex items-center gap-0.5">
+                          ✓ No findings
                         </span>
                       )}
                     </div>
@@ -411,7 +411,7 @@ export function ThumbnailStrip({
                         {Array.from(telem.categories).map((cat) => (
                           <span
                             key={cat}
-                            className="px-1 py-0.2 bg-paper-2 border border-rule text-[8px] font-semibold text-ink-700 uppercase rounded-md"
+                            className="px-1 py-0.2 bg-paper-2 border border-rule text-[11px] font-semibold text-ink-700 uppercase rounded-md"
                           >
                             {cat}
                           </span>
@@ -423,7 +423,7 @@ export function ThumbnailStrip({
 
                 {/* Compact Mode Card Footer (Page Number Only) */}
                 {density === "compact" && (
-                  <div className="text-center pt-0.5 font-mono text-[9px] font-bold text-ink-800">
+                  <div className="text-center pt-0.5 font-mono text-[11px] font-bold text-ink-800">
                     {page.pageNumber}
                   </div>
                 )}
@@ -436,7 +436,7 @@ export function ThumbnailStrip({
                         PAGE {page.pageNumber} AUDIT
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 text-[9px] font-bold uppercase text-white ${
+                        className={`px-1.5 py-0.5 text-[11px] font-bold uppercase text-white ${
                           maxSeverity === "CRITICAL"
                             ? "bg-rose-700"
                             : maxSeverity === "HIGH"
@@ -450,19 +450,19 @@ export function ThumbnailStrip({
 
                     <div className="space-y-1.5 max-h-40 overflow-hidden">
                       {telem.items.slice(0, 3).map((item, i) => (
-                        <div key={item.id || i} className="text-[10px] leading-tight">
+                        <div key={item.id || i} className="text-[11px] leading-tight">
                           <span className="font-bold text-ink-900 block truncate">
                             • {item.title || item.ruleId}
                           </span>
                           {item.discrepancy && (
-                            <span className="text-rose-700 font-semibold block text-[9px] pl-2 font-mono">
+                            <span className="text-rose-700 font-semibold block text-[11px] pl-2 font-mono">
                               {item.discrepancy}
                             </span>
                           )}
                         </div>
                       ))}
                       {telem.items.length > 3 && (
-                        <span className="text-[9px] text-ink-500 italic block pt-0.5">
+                        <span className="text-[11px] text-ink-500 italic block pt-0.5">
                           +{telem.items.length - 3} more finding(s)...
                         </span>
                       )}
@@ -476,16 +476,16 @@ export function ThumbnailStrip({
       </div>
 
       {/* Filmstrip Footer */}
-      <div className="p-2 border-t border-rule bg-paper-0/80 font-mono text-[9px] text-ink-500 flex flex-col gap-0.5 flex-shrink-0">
+      <div className="p-2 border-t border-rule bg-paper-0/80 font-mono text-[11px] text-ink-500 flex flex-col gap-0.5 flex-shrink-0">
         <div className="flex justify-between items-center">
-          <span className="uppercase">TOTAL ANOMALIES:</span>
+          <span>All findings</span>
           <span className="font-bold text-rose-700 tabular-nums">
             {totalAnomalies}
           </span>
         </div>
         {density === "expanded" && (
-          <span className="text-[8px] text-ink-400 truncate">
-            Press [ / ] to navigate • Shift+[ / ] for flags
+          <span className="text-[11px] text-ink-400 truncate">
+            Keys [ ] turn pages
           </span>
         )}
       </div>

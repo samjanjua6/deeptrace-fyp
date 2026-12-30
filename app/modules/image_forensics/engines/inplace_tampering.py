@@ -242,46 +242,58 @@ def detect_whiteout_patch(page: Any, page_num: int) -> list[dict[str, Any]]:
 
 def detect_incremental_revision_diff(file_bytes: bytes) -> list[dict[str, Any]]:
     """
-    Detect and diff true incremental PDF revisions using the /Prev cross-reference chain.
-    Linearized PDFs have 2 %%EOF markers legitimately; true incremental revisions contain
-    a /Prev trailer pointer linking back to the previous XREF offset.
+    Detect PDFs that were saved again by appending a new revision (incremental save).
+
+    Each save ends with its own "startxref <offset> %%EOF" marker, and an appended revision
+    has a /Prev trailer pointer back to the previous cross-reference section.
+    An unedited linearized ("fast web view") PDF already has two such markers and one /Prev,
+    because its cross-reference table is split in two, so one marker is discounted for it.
     """
     findings = []
     try:
-        is_linearized = b"/Linearized" in file_bytes[:4096]
+        # The linearization dictionary must sit within the first 1024 bytes of the file
+        is_linearized = b"/Linearized" in file_bytes[:1024]
         eof_count = file_bytes.count(b"%%EOF")
 
-        # Find all /Prev pointers in trailers
-        prev_matches = list(re.finditer(rb"/Prev\s+(\d+)", file_bytes))
-        
-        # If no /Prev, this is clean single-version export (even if 2 %%EOF from linearization)
-        if not prev_matches:
+        # Trailer /Prev pointers only; bookmarks use "/Prev 12 0 R", which is an object reference
+        prev_offsets = [
+            int(m.group(1))
+            for m in re.finditer(rb"/Prev\s+(\d+)\b(?!\s+\d+\s+R\b)", file_bytes)
+        ]
+
+        save_markers = len(re.findall(rb"startxref\s+\d+\s+%%EOF", file_bytes))
+        revision_count = save_markers - 1 if is_linearized else save_markers
+
+        if not prev_offsets or revision_count < 2:
             return []
 
-        # True incremental save detected
-        prev_offsets = [int(m.group(1)) for m in prev_matches]
+        # Later revisions are appended, so their pointers come last. This leaves out the
+        # pointer that belongs to linearization itself.
+        added_revisions = revision_count - 1
+        prev_offsets = prev_offsets[-added_revisions:]
         findings.append({
             "category": "PDF_OBJECT_ANOMALY",
             "severity": "CRITICAL",
             "rule_id": "RULE_PDF_INCREMENTAL_REVISION_PREV",
             "risk_points": 35,
-            "title": f"Incremental PDF Trailer Revision Chain Detected ({len(prev_offsets) + 1} Revisions)",
+            "title": f"Incremental PDF Trailer Revision Chain Detected ({revision_count} Revisions)",
             "description": (
                 f"The PDF contains an incremental modification trailer chain with /Prev cross-reference offset(s): {prev_offsets}. "
                 "Official bank statements are compiled in a single export pass by core banking systems. "
-                "A /Prev revision pointer proves the file was re-saved and modified after generation."
+                "This indicates the file was saved again after it was first generated."
             ),
             "is_deterministic": True,
             "confidence": 1.0,
             "page_number": None,
-            "expected_value": "1 monolithic revision (no /Prev pointers)",
-            "actual_value": f"{len(prev_offsets) + 1} revisions with /Prev chain",
-            "discrepancy": f"+{len(prev_offsets)} unauthorized incremental revision(s)",
+            "expected_value": "1 revision (no appended saves)",
+            "actual_value": f"{revision_count} revisions with /Prev chain",
+            "discrepancy": f"+{added_revisions} incremental revision(s) after the original export",
             "technical_details": {
                 "prev_offsets": prev_offsets,
                 "eof_count": eof_count,
                 "is_linearized": is_linearized,
-                "rule_version": 2,
+                "revision_count": revision_count,
+                "rule_version": 3,
             },
         })
     except Exception as e:
@@ -410,7 +422,7 @@ def detect_slot_width_overflow(page: Any, page_num: int, bank_code: str = "MEEZA
                                 "description": (
                                     f"Text span '{txt}' on Page {page_num} has a rendered width of {w_pts:.1f} pt, "
                                     "encroaching on the Meezan Bank statement header slot margin (nominal slot width ≤ 42.0 pt). "
-                                    "This physical boundary encroachment is a direct byproduct of appending digits to inflate balances."
+                                    "Appended digits can cause this, but genuinely large amounts can too, so check it against other evidence."
                                 ),
                                 "is_deterministic": False,
                                 "confidence": 0.70,

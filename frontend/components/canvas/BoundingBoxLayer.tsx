@@ -363,9 +363,7 @@ export function BoundingBoxLayer({
                   fontFamily="monospace"
                   fontWeight="bold"
                 >
-                  {ev.pattern
-                    ? `PROOF: ${ev.pattern.replace(/_/g, " ").toUpperCase()}`
-                    : "RECONCILIATION ↔"}
+                  Do not match
                 </text>
               </g>
             </g>

@@ -328,7 +328,7 @@ async def upload_document(
             data={
                 "investigationId": investigation.id,
                 "eventType": "ACQUISITION",
-                "description": f"Document '{filename}' acquired, SHA-256 fingerprinted, dual custody clones locked, and RFC 3161 sealed (PECA 2016).",
+                "description": f"'{filename}' was uploaded and its fingerprint (SHA-256) was saved.",
                 "sha256Hash": sha256,
                 "actorId": actor_id,
                 "actorType": "user" if actor_id else "system",

@@ -107,7 +107,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
   const handleDisable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!disablePassword || disableCode.length !== 6) {
-      setError("Both clearance password and current 6-digit code are required.");
+      setError("Enter your password and the 6-digit code.");
       return;
     }
     setError(null);
@@ -144,11 +144,11 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
               <KeyRound className="w-5 h-5 text-ink-900" />
             </div>
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-widest text-ink-500">
-                Institutional Security Protocol
+              <div className="text-[11px] font-mono uppercase tracking-widest text-ink-500">
+                Your account
               </div>
               <h2 className="font-serif text-2xl text-ink-900 font-normal">
-                Two-Factor Authentication (2FA)
+                Two-factor sign-in (2FA)
               </h2>
             </div>
           </div>
@@ -182,29 +182,29 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
             <div className="p-4 border border-rule bg-paper-1 flex items-start justify-between gap-4 rounded-lg">
               <div>
                 <div className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-500 mb-1">
-                  Current Status
+                  Status
                 </div>
                 <div className="flex items-center gap-2">
                   {isEnabled ? (
                     <>
                       <span className="w-2.5 h-2.5 rounded-full bg-forensic-green inline-block animate-pulse" />
                       <span className="font-mono text-sm font-bold text-forensic-green tracking-wider uppercase">
-                        Active & Enforced (RFC 6238)
+                        On
                       </span>
                     </>
                   ) : (
                     <>
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
                       <span className="font-mono text-sm font-bold text-ink-700 tracking-wider uppercase">
-                        Disabled (Single Factor Only)
+                        Off
                       </span>
                     </>
                   )}
                 </div>
                 <p className="text-xs text-ink-600 mt-2 font-sans">
                   {isEnabled
-                    ? "Your analyst account is protected by hardware/software authenticator verification conforming to State Bank of Pakistan cybersecurity guidelines."
-                    : "Protect your case dockets and documents with an authenticator app (Google Authenticator, Microsoft Authenticator, or 1Password)."}
+                    ? "You need a code from your authenticator app each time you sign in."
+                    : "Add a code from an authenticator app, such as Google Authenticator, to protect your account."}
                 </p>
               </div>
             </div>
@@ -220,12 +220,12 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                   {loading ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>Preparing Key...</span>
+                      <span>Getting ready…</span>
                     </>
                   ) : (
                     <>
                       <Smartphone className="w-3.5 h-3.5" />
-                      <span>Setup 2FA with Phone</span>
+                      <span>Set up 2FA</span>
                     </>
                   )}
                 </button>
@@ -235,7 +235,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                   onClick={() => setStep("disable")}
                   className="px-4 py-2 border border-rule hover:border-forensic-red text-ink-700 hover:text-forensic-red font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer rounded-lg"
                 >
-                  Disable 2FA
+                  Turn off 2FA
                 </button>
               )}
               <button
@@ -253,7 +253,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
         {step === "enroll" && setupData && (
           <form onSubmit={handleActivate} className="space-y-5">
             <div className="text-xs text-ink-700 leading-relaxed font-sans">
-              Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, or Apple Passwords):
+              Scan this code with your authenticator app:
             </div>
 
             {/* QR Display */}
@@ -268,16 +268,16 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
               </div>
               <div className="flex-1 min-w-0 w-full space-y-3 font-mono text-xs">
                 <div>
-                  <span className="text-[10px] text-ink-500 uppercase tracking-wider block mb-0.5">
-                    Account Identity:
+                  <span className="text-[11px] text-ink-500 uppercase tracking-wider block mb-0.5">
+                    Account
                   </span>
                   <span className="font-semibold text-ink-900 text-xs truncate block" title={user.email}>
                     {user.email}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-ink-500 uppercase tracking-wider block mb-1">
-                    Manual Base32 Secret Key:
+                  <span className="text-[11px] text-ink-500 uppercase tracking-wider block mb-1">
+                    Key
                   </span>
                   <div className="flex items-center gap-1.5 p-1.5 bg-paper-0 border border-rule w-full rounded-lg">
                     <code className="px-1.5 py-0.5 text-ink-900 font-mono font-bold text-[11px] tracking-wider break-all select-all flex-1 min-w-0">
@@ -286,7 +286,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                     <button
                       type="button"
                       onClick={handleCopySecret}
-                      className="px-2 py-1 border border-rule hover:border-accent-400 bg-paper-1 text-ink-700 hover:text-ink-900 transition-colors shrink-0 flex items-center gap-1 text-[10px] font-mono uppercase cursor-pointer rounded-md"
+                      className="px-2 py-1 border border-rule hover:border-accent-400 bg-paper-1 text-ink-700 hover:text-ink-900 transition-colors shrink-0 flex items-center gap-1 text-[11px] font-mono uppercase cursor-pointer rounded-md"
                       title="Copy secret key"
                     >
                       {copied ? (
@@ -302,8 +302,8 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                       )}
                     </button>
                   </div>
-                  <span className="text-[10px] text-ink-500 block mt-1 font-sans">
-                    Enter this key manually if unable to scan the barcode.
+                  <span className="text-[11px] text-ink-500 block mt-1 font-sans">
+                    Type this key if you cannot scan the code.
                   </span>
                 </div>
               </div>
@@ -312,7 +312,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
             {/* Confirmation input */}
             <div>
               <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1.5">
-                Confirmation: Enter 6-digit code from phone
+                Enter the 6-digit code from the app
               </label>
               <input
                 type="text"
@@ -335,12 +335,12 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 {loading ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Activating...</span>
+                    <span>Turning on…</span>
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Verify & Activate 2FA</span>
+                    <span>Turn on 2FA</span>
                   </>
                 )}
               </button>
@@ -359,12 +359,12 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
         {step === "disable" && (
           <form onSubmit={handleDisable} className="space-y-4">
             <div className="p-3 bg-red-50 border-l-4 border-forensic-red font-mono text-xs text-red-900">
-              Disabling 2FA will lower your workstation compliance status to single factor. Password confirmation is required.
+              Without 2FA, your password alone is enough to sign in. Enter your password to confirm.
             </div>
 
             <div>
               <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1">
-                Account Password
+                Password
               </label>
               <input
                 type="password"
@@ -378,7 +378,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
 
             <div>
               <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1">
-                Current 6-Digit Authenticator Code
+                6-digit code from the app
               </label>
               <input
                 type="text"
@@ -399,7 +399,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 className="px-5 py-2.5 bg-forensic-red hover:bg-red-800 text-white font-mono text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-lg"
               >
                 {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                <span>Confirm & Disable 2FA</span>
+                <span>Turn off 2FA</span>
               </button>
               <button
                 type="button"

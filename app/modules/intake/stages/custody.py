@@ -114,9 +114,9 @@ async def process_custody_lock(
 
                 # 5. Append Verification CustodyEvent with RFC 3161 Seal
                 custody_desc = (
-                    f"Cryptographic integrity verified and RFC 3161 Timestamp Seal registered from '{rfc3161_meta.get('tsa_provider', 'Local TSA')}' (PECA 2016 §33/§34)."
+                    f"The file still matches its saved fingerprint. Time stamp from {rfc3161_meta.get('tsa_provider', 'Local TSA')}."
                     if rfc3161_meta and rfc3161_meta.get("status") == "SEALED"
-                    else "Cryptographic integrity verified prior to forensic pipeline execution."
+                    else "The file still matches its saved fingerprint. No time stamp could be obtained."
                 )
                 await tx.custodyevent.create(
                     data={

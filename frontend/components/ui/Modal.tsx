@@ -72,7 +72,7 @@ export function Modal({
           <div className="flex items-start justify-between border-b border-rule pb-3 mb-4">
             <div>
               {category && (
-                <span className="text-[10px] text-ink-500 uppercase tracking-widest block font-semibold">
+                <span className="text-[11px] text-ink-500 uppercase tracking-widest block font-semibold">
                   {category}
                 </span>
               )}

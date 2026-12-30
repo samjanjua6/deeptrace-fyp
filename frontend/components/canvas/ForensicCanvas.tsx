@@ -85,8 +85,6 @@ export function ForensicCanvas({
   }, [currentPage, flaggedPageNumbers, pages.length]);
 
   const [zoom, setZoom] = useState<number>(1.0);
-  const [showELA, setShowELA] = useState<boolean>(false);
-  const [elaOpacity, setElaOpacity] = useState<number>(0.45);
   const [showRuler, setShowRuler] = useState<boolean>(true);
   const [pinnedBaselines, setPinnedBaselines] = useState<number[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -148,6 +146,23 @@ export function ForensicCanvas({
   const activePage = pages.find((p) => p.pageNumber === currentPage) || pages[0];
   const widthPx = activePage?.widthPx || 1240;
   const heightPx = activePage?.heightPx || 1755;
+
+  // 100% zoom means "page fits the panel width", up to the original 0.65 scale
+  const [viewportWidth, setViewportWidth] = useState<number>(0);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let isFirstMeasure = true;
+    const observer = new ResizeObserver(([entry]) => {
+      // Collapse the page strip on phones, where it would cover half of the viewer
+      if (isFirstMeasure && window.innerWidth < 640) setShowThumbnails(false);
+      isFirstMeasure = false;
+      setViewportWidth(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const baseScale = viewportWidth > 0 ? Math.min(0.65, viewportWidth / widthPx) : 0.65;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return; // Left mouse only
@@ -254,10 +269,6 @@ export function ForensicCanvas({
         currentPage={currentPage}
         totalPages={pages.length || 1}
         onPageChange={setCurrentPage}
-        showELA={showELA}
-        onToggleELA={setShowELA}
-        elaOpacity={elaOpacity}
-        onElaOpacityChange={setElaOpacity}
         showRuler={showRuler}
         onToggleRuler={setShowRuler}
         pinnedBaselinesCount={pinnedBaselines.length}
@@ -292,7 +303,7 @@ export function ForensicCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
-        className={`flex-1 overflow-hidden relative flex items-center justify-center p-6 bg-paper-1 ${
+        className={`flex-1 overflow-hidden relative flex items-start justify-center p-4 bg-paper-1 touch-none ${
           isDragging
             ? "cursor-grabbing"
             : showRuler
@@ -304,19 +315,19 @@ export function ForensicCanvas({
         {showRuler && mousePos && (
           <div className="absolute top-4 left-4 bg-paper-0/95 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-900 flex items-center gap-2 shadow-sm select-none z-30">
             <span className="w-1.5 h-1.5 bg-accent-600" />
-            <span className="font-semibold uppercase tracking-wider text-ink-900">BASELINE GUIDE:</span>
+            <span className="font-semibold text-ink-900">Level line</span>
             <span className="tabular-nums font-semibold">
-              Y = {(mousePos.y * (72 / 150)).toFixed(1)} PT ({Math.round(mousePos.y)} PX)
+              {(mousePos.y * (72 / 150)).toFixed(1)} pt from the top
             </span>
             <span className="text-ink-300">|</span>
             <button
               type="button"
               onClick={pinCurrentBaseline}
-              className="px-2 py-0.5 bg-accent-600 text-paper-0 text-[10px] uppercase font-bold hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
+              className="px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-semibold hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
             >
-              Pin Baseline
+              Keep line
             </button>
-            <span className="text-ink-400 text-[9px] uppercase hidden sm:inline">(or Double-Click Sheet)</span>
+            <span className="text-ink-500 text-[11px] hidden sm:inline">or double-click the page</span>
           </div>
         )}
 
@@ -324,21 +335,25 @@ export function ForensicCanvas({
         <div
           style={{
             transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: "center center",
+            transformOrigin: "top center",
             transition: isDragging ? "none" : "transform 0.1s ease-out",
           }}
-          className="relative shadow-2xl bg-white border border-rule"
+          className="relative shadow-2xl bg-white border border-rule shrink-0"
         >
           <div
             ref={sheetRef}
             onDoubleClick={handleSheetDoubleClick}
-            style={{ width: `${widthPx * 0.65}px`, height: `${heightPx * 0.65}px` }}
+            style={{ width: `${widthPx * baseScale}px`, height: `${heightPx * baseScale}px` }}
             className="relative overflow-hidden bg-white"
           >
             {imageUrl && !imgError ? (
               /* Layer 0: Original Rendered Canvas Image */
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
+                ref={(img) => {
+                  // The image can fail before React attaches onError
+                  if (img?.complete && img.naturalWidth === 0) setImgError(true);
+                }}
                 src={imageUrl}
                 alt={`Page ${currentPage}`}
                 draggable={false}
@@ -346,53 +361,18 @@ export function ForensicCanvas({
                 className="w-full h-full object-contain pointer-events-none select-none"
               />
             ) : (
-              /* High-End Vector Document Sheet Fallback */
-              <div className="w-full h-full p-10 flex flex-col justify-between border-8 border-paper-1 bg-white text-ink-700 font-mono">
-                <div className="border-b border-rule pb-4 flex justify-between items-center text-xs">
-                  <div>
-                    <span className="font-bold text-sm text-ink-900 block font-serif">
-                      Document Page Exhibit {currentPage}
-                    </span>
-                    <span className="text-[10px] text-ink-500">
-                      Raster Geometry: {widthPx} × {heightPx} PX (150 DPI)
-                    </span>
-                  </div>
-                  <span className="bg-paper-1 border border-rule px-2 py-0.5 text-[10px] text-ink-700 font-semibold uppercase">
-                    CANVAS SHEET ACTIVE
-                  </span>
-                </div>
-
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-                  <div className="w-12 h-12 rounded-full border border-rule flex items-center justify-center mb-3 bg-paper-0">
-                    <span className="font-serif text-lg font-bold text-ink-900">
-                      {currentPage}
-                    </span>
-                  </div>
-                  <span className="font-serif text-base text-ink-900 block mb-1">
-                    Document Page Raster Sealed
-                  </span>
-                  <p className="text-[11px] text-ink-500 max-w-xs leading-relaxed">
-                    High-resolution 150 DPI canvas layer. All vector bounding boxes
-                    and sub-pixel typography guidelines remain active.
-                  </p>
-                </div>
-
-                <div className="border-t border-rule pt-3 flex justify-between text-[10px] text-ink-500">
-                  <span>ALIGNED WITH NIST SP 800-86 GUIDELINES</span>
-                  <span>PAGE {currentPage} OF {pages.length || 1}</span>
-                </div>
+              /* The page picture is missing or could not be loaded */
+              <div className="w-full h-full p-10 flex flex-col items-center justify-center text-center bg-white text-ink-700">
+                <span className="text-lg font-semibold text-ink-900">Page {currentPage}</span>
+                <p className="mt-1 text-sm max-w-xs leading-relaxed">
+                  {pages.length === 0
+                    ? "No document has been uploaded for this case."
+                    : "The picture of this page could not be loaded. The marks below still show where the findings are."}
+                </p>
               </div>
             )}
 
-            {/* Layer 1: ELA Error Level Analysis Heatmap Blend */}
-            {showELA && (
-              <div
-                style={{ opacity: elaOpacity }}
-                className="absolute inset-0 mix-blend-difference pointer-events-none bg-forensic-red/35"
-              />
-            )}
-
-            {/* Layer 2: Vector Bounding Boxes & Sub-pixel Baseline Guides */}
+            {/* Layer 1: Vector Bounding Boxes & Sub-pixel Baseline Guides */}
             <BoundingBoxLayer
               evidence={evidence}
               currentPage={currentPage}
@@ -410,12 +390,8 @@ export function ForensicCanvas({
         </div>
 
         {/* Viewport Floating Indicator */}
-        <div className="absolute bottom-4 left-4 bg-paper-0/90 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-700 pointer-events-none flex items-center gap-3">
-          <span>
-            CANVAS: {widthPx} × {heightPx} PX (150 DPI)
-          </span>
-          <span>•</span>
-          <span className="tabular-nums">ZOOM: {Math.round(zoom * 100)}%</span>
+        <div className="absolute bottom-4 left-4 right-4 w-fit rounded-md bg-paper-0/90 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-700 pointer-events-none flex items-center gap-3">
+          <span className="tabular-nums">Zoom {Math.round(zoom * 100)}%</span>
         </div>
       </div>
     </div>

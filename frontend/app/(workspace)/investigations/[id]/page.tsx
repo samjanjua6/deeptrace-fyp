@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useParams } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 import { ForensicCanvas } from "@/components/canvas/ForensicCanvas";
 import { RiskGaugeBlock } from "@/components/dossier/RiskGaugeBlock";
 import { LedgerMathTable } from "@/components/dossier/LedgerMathTable";
@@ -21,6 +22,27 @@ import { CustodyTab } from "@/components/dossier/tabs/CustodyTab";
 import { RegulatoryTab } from "@/components/dossier/tabs/RegulatoryTab";
 import { WorkspaceSplitter } from "@/components/canvas/WorkspaceSplitter";
 import { useInvestigationDocket } from "@/lib/hooks/useInvestigationDocket";
+
+function DetailSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group">
+      <summary className="flex items-center gap-2 px-4 py-3 cursor-pointer list-none select-none text-sm text-ink-900 hover:bg-paper-1 rounded-xl [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="w-4 h-4 text-ink-500 transition-transform group-open:rotate-90" />
+        <span className="font-semibold">{title}</span>
+        <span className="text-xs text-ink-500">{hint}</span>
+      </summary>
+      <div className="px-4 pb-4 pt-1">{children}</div>
+    </details>
+  );
+}
 
 export default function InvestigationWorkspacePage() {
   const params = useParams();
@@ -59,6 +81,7 @@ export default function InvestigationWorkspacePage() {
     caseNumber,
     caseTitle,
     isFinancial,
+    stage6,
     financialData,
     stage0Classifier,
     getStageStatus,
@@ -68,6 +91,35 @@ export default function InvestigationWorkspacePage() {
     () => evidence.filter((e) => e.severity !== "INFO").length,
     [evidence]
   );
+
+  // Worst first, for the "Main reasons" list
+  const rankedFindings = React.useMemo(() => {
+    const rank: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+    return evidence
+      .filter((e) => e.severity !== "INFO")
+      .sort((a, b) => (rank[a.severity] ?? 4) - (rank[b.severity] ?? 4));
+  }, [evidence]);
+
+  const isRunning =
+    isAnalyzing || pipelineRun?.status === "RUNNING" || investigation?.status === "PROCESSING";
+
+  // The checks finished, but no transaction rows could be read (usually a scan or a photo)
+  const tableMissing =
+    !isSample && isFinancial && stage6?.status === "COMPLETED" && !financialData?.rows?.length;
+
+  const showEvidence = (id: string) => {
+    setActiveEvidenceId(id);
+    const ev = evidence.find((e) => e.id === id);
+    if (ev && ev.pageNumber) setFocusedPageNumber(ev.pageNumber);
+  };
+
+  const openFinding = (id: string) => {
+    setActiveTab("findings");
+    showEvidence(id);
+  };
+
+  // Findings that the risk engine recorded but gave no weight to (overall score is 0)
+  const findingsUnscored = adverseEvidenceCount > 0 && risk?.overallScore === 0;
 
   // ── Adjustable Workbench Division State (Viewer vs. Explanation) ──────────
   const workbenchRef = React.useRef<HTMLDivElement>(null);
@@ -186,9 +238,19 @@ export default function InvestigationWorkspacePage() {
     );
   }
 
+  const verdictCard = (
+    <RiskGaugeBlock
+      assessment={risk}
+      findings={rankedFindings}
+      onSelectFinding={openFinding}
+      isCalculating={isRunning}
+      tableMissing={tableMissing}
+      onOpenOverride={isSample ? undefined : () => setIsOverrideOpen(true)}
+    />
+  );
+
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-paper-0 text-ink-900">
-      {/* Studio Header (Masthead, Benchmark Demo Warning, Workbench Ribbon) */}
+    <div className="flex flex-col min-h-screen lg:h-screen w-full lg:overflow-hidden bg-paper-0 text-ink-900">
       <StudioHeader
         caseNumber={caseNumber}
         caseTitle={caseTitle}
@@ -199,12 +261,15 @@ export default function InvestigationWorkspacePage() {
         onViewModeChange={setViewMode}
       />
 
-      {/* Asymmetric 2-Column Split Workbench */}
-      <div ref={workbenchRef} className="flex flex-1 overflow-hidden relative">
+      {/* On phones and tablets the result comes before the document */}
+      <div className="lg:hidden p-4 sm:p-6 border-b border-rule">{verdictCard}</div>
+
+      {/* Asymmetric split workbench: side by side on desktop, stacked on phones and tablets */}
+      <div ref={workbenchRef} className="flex flex-col lg:flex-row flex-1 lg:overflow-hidden relative">
         {/* Column 1: Sticky Left Forensic Canvas (Viewer Window) */}
         <div
-          style={{ width: `${splitRatio}%` }}
-          className="h-full flex flex-col relative border-r border-rule shrink-0 overflow-hidden"
+          style={{ "--pane": `${splitRatio}%` } as React.CSSProperties}
+          className="w-full lg:w-[var(--pane)] h-[70vh] lg:h-full flex flex-col relative border-b lg:border-b-0 lg:border-r border-rule shrink-0 overflow-hidden"
         >
           <ForensicCanvas
             pages={pages}
@@ -235,8 +300,8 @@ export default function InvestigationWorkspacePage() {
         {/* Column 2: Right Interactive Pane (Split Ledger or Full Dossier Explanation Window) */}
         {viewMode === "split" && isFinancial ? (
           <div
-            style={{ width: `${100 - splitRatio}%` }}
-            className="flex-1 h-full flex flex-col overflow-hidden bg-paper-0 min-w-0"
+            style={{ "--pane": `${100 - splitRatio}%` } as React.CSSProperties}
+            className="w-full lg:w-[var(--pane)] h-[85vh] lg:h-full lg:flex-1 flex flex-col overflow-hidden bg-paper-0 min-w-0"
           >
             <SplitLedgerEvidenceViewer
               rows={financialData?.rows}
@@ -276,74 +341,24 @@ export default function InvestigationWorkspacePage() {
           </div>
         ) : (
           <div
-            style={{ width: `${100 - splitRatio}%` }}
-            className="flex-1 h-full overflow-y-auto bg-paper-0 p-6 space-y-6 min-w-0"
+            style={{ "--pane": `${100 - splitRatio}%` } as React.CSSProperties}
+            className="w-full lg:w-[var(--pane)] lg:flex-1 lg:h-full lg:overflow-y-auto bg-paper-0 p-4 sm:p-6 space-y-6 min-w-0"
           >
-            {/* Live Pipeline Execution Banner */}
             <PipelineExecutionBanner
               isAnalyzing={isAnalyzing}
               pipelineRun={pipelineRun}
               investigationStatus={investigation?.status}
-              documentType={documentType}
-              pagesCount={pages.length}
             />
 
-            {/* Stage 0 Classifier Card */}
-            <ClassificationProfileCard
-              classifier={stage0Classifier}
-              documentType={documentType}
-            />
+            {/* The answer first */}
+            <div className="hidden lg:block">{verdictCard}</div>
 
-            {/* Calibrated Risk Gauge Block */}
-            <RiskGaugeBlock
-              assessment={risk}
-              isCalculating={
-                isAnalyzing ||
-                pipelineRun?.status === "RUNNING" ||
-                investigation?.status === "PROCESSING"
-              }
-              onOpenOverride={
-                isSample ? undefined : () => setIsOverrideOpen(true)
-              }
-            />
-
-            {/* Autonomous Lead Investigator Agent - Credit Officer Briefing */}
-            <CreditOfficerBriefing
-              investigationId={investigationId}
-              overallScore={risk?.overallScore ?? 0}
-              riskTier={risk?.riskTier ?? "LOW"}
-              actionDirective={
-                risk?.actionDirective ?? "STRAIGHT_THROUGH_APPROVAL"
-              }
-              overriddenScore={risk?.overriddenScore}
-              overriddenTier={risk?.overriddenTier}
-              overrideReason={risk?.overrideReason}
-              overriddenById={risk?.overriddenById}
-              overriddenAt={risk?.overriddenAt}
-              authenticityScore={risk?.authenticityScore}
-              tamperScore={risk?.tamperScore}
-              authenticityTier={risk?.authenticityTier}
-              transactionRiskScore={risk?.transactionRiskScore}
-              transactionRiskTier={risk?.transactionRiskTier}
-              evidenceItems={evidence}
-              onFocusCanvas={(pageNum) => setFocusedPageNumber(pageNum)}
-              onSelectEvidence={(id) => {
-                setActiveEvidenceId(id);
-                const ev = evidence.find((e) => e.id === id);
-                if (ev && ev.pageNumber) {
-                  setFocusedPageNumber(ev.pageNumber);
-                }
-              }}
-            />
-
-            {/* Action Ribbon & Dynamic Domain-Aware Tabs */}
             <DossierActionRibbon
               activeTab={activeTab}
               onSelectTab={setActiveTab}
               evidenceCount={adverseEvidenceCount}
               isFinancial={isFinancial}
-              isChatDrawerOpen={isChatDrawerOpen}
-              onToggleChatDrawer={() => setIsChatDrawerOpen((prev) => !prev)}
+              onOpenChat={() => setIsChatDrawerOpen(true)}
               isSample={isSample}
               isAnalyzing={isAnalyzing}
               onReanalyze={handleReanalyze}
@@ -353,6 +368,9 @@ export default function InvestigationWorkspacePage() {
             {activeTab === "findings" && (
               <FindingsTab
                 evidence={evidence}
+                hasResult={!isRunning && !["pending", "failed", "clean"].includes(risk.id)}
+                tableMissing={tableMissing}
+                isUnscored={findingsUnscored}
                 activeEvidenceId={activeEvidenceId}
                 onSelectEvidence={(id) => {
                   setActiveEvidenceId(id);
@@ -413,48 +431,38 @@ export default function InvestigationWorkspacePage() {
               />
             )}
 
-            {activeTab === "swarm" && (
-              <div className="space-y-3">
-                <SwarmChatDrawer
+            {/* Extra detail, closed until someone wants it */}
+            <div className="divide-y divide-rule border border-rule rounded-xl bg-paper-0">
+              <DetailSection title="Written summary" hint="English and Urdu">
+                <CreditOfficerBriefing
                   investigationId={investigationId}
-                  mode="tab"
-                  onCitationClick={handleCitationClick}
+                  assessment={risk}
+                  findings={rankedFindings}
+                  isRunning={isRunning}
+                  tableMissing={tableMissing}
                 />
-              </div>
-            )}
-
-            {/* 8-Stage Forensic Pipeline Audit Checklist */}
-            <PipelineAuditChecklist
-              getStageStatus={getStageStatus}
-              custodyEvents={custodyEvents}
-              evidence={evidence}
-              isFinancial={isFinancial}
-              riskScore={risk.overallScore}
-            />
+              </DetailSection>
+              <DetailSection title="Checks that were run" hint="8 steps">
+                <div className="space-y-3">
+                  <ClassificationProfileCard
+                    classifier={stage0Classifier}
+                    documentType={documentType}
+                  />
+                  <PipelineAuditChecklist
+                    getStageStatus={getStageStatus}
+                    custodyEvents={custodyEvents}
+                    evidence={evidence}
+                    isFinancial={isFinancial}
+                    tableMissing={tableMissing}
+                    hasRun={isSample || Boolean(pipelineRun)}
+                  />
+                </div>
+              </DetailSection>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Workspace Status Footer */}
-      <footer className="h-6 shrink-0 bg-paper-1 border-t border-rule px-4 flex items-center justify-between text-[10px] font-mono text-ink-500 select-none">
-        <div className="flex items-center gap-2">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-          <span className="font-semibold text-ink-800">
-            {documentType === "BANK_STATEMENT"
-              ? "SBP CLEARING STANDARD: ENFORCED • RUNNING BALANCE RECONCILIATION: ACTIVE"
-              : "FORENSIC SPECIFICATION: ACTIVE"}
-          </span>
-        </div>
-        <div className="hidden md:flex items-center gap-3 text-ink-400">
-          <span>ALIGNED WITH NIST SP 800-86</span>
-          <span>•</span>
-          <span>ETO 2002 §29 INTEGRITY FRAMEWORK</span>
-          <span>•</span>
-          <span>RFC 3161 TSA SEALED</span>
-        </div>
-      </footer>
-
-      {/* Analyst Override Modal */}
       <AnalystOverrideModal
         isOpen={isOverrideOpen}
         onClose={() => setIsOverrideOpen(false)}
@@ -464,7 +472,6 @@ export default function InvestigationWorkspacePage() {
         onSave={handleOverrideSave}
       />
 
-      {/* Floating Interactive Swarm Slide-Out Drawer */}
       <SwarmChatDrawer
         investigationId={investigationId}
         isOpen={isChatDrawerOpen}

@@ -31,6 +31,29 @@ from app.modules.agents.swarm.visual_agent import VisualForensicAgent
 from app.modules.agents.swarm.semantic_pk_agent import SemanticPKFinancialAgent
 
 logger = logging.getLogger(__name__)
+
+# Shorter, factual text for saved results whose stored wording claims more than was checked
+PLAIN_RESULTS = {
+    "RULE_BANK_TEMPLATE_VERIFIED": (
+        "The layout looks like this bank's statements",
+        "The columns and fonts match the sample layout stored for this bank. This does not prove that the bank issued the document.",
+    ),
+    "RULE_AML_CDD_CLEARED": (
+        "No match in the built-in watch lists",
+        "Names and payment descriptions were compared with a small sample list in this project, not with the official NACTA or UN lists.",
+    ),
+    "RULE_PDF_SIGNATURE_STRIPPED": (
+        "No digital signature found",
+        "The layout matches this bank, but the file has no digital signature. This alone does not prove tampering.",
+    ),
+}
+
+
+def _plain_result(item: dict) -> dict:
+    """The same saved result, with the factual text above when its stored wording claims too much."""
+    plain = PLAIN_RESULTS.get(item.get("ruleId") or "")
+    return {**item, "title": plain[0], "description": plain[1], "discrepancy": None} if plain else item
+
 settings = get_settings()
 
 
@@ -450,22 +473,38 @@ def _generate_deterministic_briefing(
     baseline_str = f" [Engine Baseline: {overall_score}/100 ({risk_tier})]" if overridden_score is not None else ""
 
     if not adverse_briefing or (overall_score == 0 and tamper_score == 0 and transaction_risk_score == 0):
+        if adverse_briefing:
+            # Observations exist but carried no weight: never describe this as "zero anomalies"
+            count = len(adverse_briefing)
+            clean_en = (
+                "No evidence met the threshold to affect the risk score. "
+                f"{count} low-confidence observation(s) are listed below for manual review."
+            )
+            clean_ur = (
+                "رسک سکور پر اثر انداز ہونے والا کوئی ثبوت نہیں ملا۔ "
+                f"کم اعتماد والے {count} مشاہدات دستی جائزے کے لیے نیچے درج ہیں۔"
+            )
+            clean_narrative = f"Nothing found was strong enough to change the score. {count} smaller point(s) are listed for a person to look at."
+        else:
+            clean_en = "The checks that ran found no signs of tampering. This does not prove that the document is genuine."
+            clean_ur = "جو جانچ کی گئی اس میں ردوبدل کی کوئی علامت نہیں ملی۔ یہ اس بات کا ثبوت نہیں کہ دستاویز اصل ہے۔"
+            clean_narrative = "The checks that ran found no signs of tampering. This does not prove that the document is genuine."
         english_summary = (
             f"CRITICAL BRIEFING FOR CREDIT UNDERWRITERS: Forensic Recommendation: {rec_action_en} ({effective_tier} Risk, {effective_score}/100) — Human Adjudication Required.{baseline_str}\n"
             f"Forensic Radar: Document Authenticity: {authenticity_score}% ({authenticity_tier.replace('_', ' ')}) | Transaction Risk: {transaction_risk_score}/100 ({transaction_risk_tier.replace('_', ' ')}).\n"
-            f"Forensic validation confirms 100% document authenticity across all pages with zero ledger or typographic anomalies. State Bank of Pakistan (SBP) IBAN validation passed.{override_notice_en}\n"
+            f"{clean_en}{override_notice_en}\n"
             f"Advisory Notice: DeepTrace outputs constitute evidentiary forensic analysis designed to support underwriting and compliance review. All lending, rejection, freeze, or STR decisions remain the exclusive prerogative of authorized human credit & compliance officers."
         )
         urdu_summary = (
             f"کریڈٹ آفیسر اور لون انڈر رائٹر کے لیے فوری خلاصہ: تجویز کردہ کارروائی: {rec_action_ur} ({effective_tier}، {effective_score}/100) — حتمی فیصلہ مجاز افسر کا ہوگا"
             + (f" [سسٹم کا ابتدائی سکور: {overall_score}/100]" if overridden_score is not None else "") + "۔\n"
             f"دستاویزی اصلیت: {authenticity_score}٪ ({auth_tier_ur}) | کاروباری رسک: {transaction_risk_score}/100 ({txn_tier_ur})۔\n"
-            f"فرانزک تصدیق سے ثابت ہوا ہے کہ یہ دستاویز مکمل طور پر اصل اور غیر تبدیل شدہ ہے اور تمام کھاتہ جاتی اعداد و شمار درست ہیں۔{override_notice_ur}\n"
+            f"{clean_ur}{override_notice_ur}\n"
             f"نوٹ: تمام مالیاتی و قرضہ جاتی فیصلے مجاز افسران کی صوابدید پر منحصر ہیں۔"
         )
         narrative = (
-            f"Multi-Agent forensic investigation verified Document Authenticity at {authenticity_score}% and Transaction Risk at {transaction_risk_score}/100 (Evaluated Risk: {effective_score}/100, {effective_tier}). "
-            "No structural, visual, or mathematical anomalies detected across the evidence manifest."
+            f"Fraud risk score: {effective_score}/100 ({effective_tier}). "
+            f"{clean_narrative}"
         )
     else:
         primary_parts_en = [adverse_briefing[0].get("summary_en", adverse_briefing[0].get("title", "Forensic Discrepancy"))]
@@ -505,10 +544,9 @@ def _generate_deterministic_briefing(
         )
 
         narrative = (
-            f"Multi-Agent forensic investigation evaluated Document Authenticity at {authenticity_score}% ({authenticity_tier}) "
-            f"and Transaction Risk at {transaction_risk_score}/100 ({transaction_risk_tier}) with composite score {overall_score}/100 ({risk_tier}). "
-            f"Synthesized {len(adverse_briefing)} independent adverse indicator(s). "
-            f"{' '.join(cross_signal_correlations)}"
+            f"Fraud risk score from the checks: {overall_score}/100 ({risk_tier}). "
+            f"Signs of tampering: {tamper_score}/100. Risky transactions: {transaction_risk_score}/100. "
+            f"{len(adverse_briefing)} problem(s) found."
         )
 
     return english_summary, urdu_summary, narrative
@@ -967,6 +1005,9 @@ class LeadInvestigatorAgent(BaseForensicAgent):
         risk_tier = self.risk_assessment.get("riskTier", "UNKNOWN")
         action_directive = self.risk_assessment.get("actionDirective", "REVIEW")
 
+        # Passed checks (INFO) did not cause the score, so they are not given as reasons for it
+        problems = [_plain_result(f) for f in self.evidence_items if f.get("severity") != "INFO"]
+
         # 1. Questions regarding IBAN authenticity
         if any(w in q_lower for w in ["iban", "account number", "pakistani iban", "sbp iban", "آئی بی اے این"]):
             iban_findings = self.get_findings_by_rule_prefix("RULE_PK_IBAN")
@@ -982,10 +1023,10 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                     )
             else:
                 if is_urdu_query:
-                    parts.append("**پاکستانی IBAN تصدیق شدہ**: تمام IBAN نمبرز اسٹیٹ بینک آف پاکستان (SBP) کے رجسٹرڈ بینک کوڈ اور ISO 7064 MOD-97 پر مکمل درست ہیں۔")
+                    parts.append("IBAN میں کوئی مسئلہ نہیں ملا۔ اگر دستاویز اسکین یا تصویر ہے تو ممکن ہے IBAN پڑھا ہی نہ گیا ہو۔")
                 else:
                     parts.append(
-                        "**PK-IBAN Check Verified**: All Pakistani IBAN(s) detected in the document are mathematically authentic under ISO 7064 MOD-97 check-digit validation with legitimate State Bank of Pakistan (SBP) registered bank codes."
+                        "No IBAN problem was found. If the document is a scan or a photo, the IBAN may not have been read at all."
                     )
 
         # 1b. Questions regarding SBP AML/CFT, NACTA, UNSC Sanctions, PEPs, or Hawala
@@ -994,18 +1035,18 @@ class LeadInvestigatorAgent(BaseForensicAgent):
             adverse_aml = [f for f in aml_findings if f.get("ruleId") != "RULE_AML_CDD_CLEARED"]
             if adverse_aml:
                 if is_urdu_query:
-                    parts.append("اسٹیٹ بینک اور نیکٹا (NACTA) AML/CFT جانچ پڑتال میں درج ذیل سنگین انتباہات پائے گئے:")
+                    parts.append("ناموں اور ٹرانزیکشنز کی جانچ میں یہ ملا:")
                 else:
-                    parts.append("State Bank of Pakistan (SBP) AML/CFT & Customer Due Diligence (CDD) screening identified the following adverse findings:")
-                for f in adverse_aml:
+                    parts.append("The name and transaction checks found:")
+                for f in map(_plain_result, adverse_aml):
                     if f.get("id"):
                         cited_evidence_ids.append(f["id"])
                     parts.append(f"- **{f.get('title')}** [{f.get('severity', 'CRITICAL')}]: {f.get('description')}")
             else:
                 if is_urdu_query:
-                    parts.append("**اسٹیٹ بینک CDD اور AML کلیئر**: کھاتہ دار نیکٹا (NACTA 4th Schedule)، اقوامِ متحدہ 1267 پابندیوں اور پی ای پی (PEP) رجسٹری سے مکمل پاک ہے اور کوئی مشتبہ حوالہ/ہنڈی ٹرانزیکشن نہیں پائی گئی۔")
+                    parts.append("کوئی مماثلت نہیں ملی۔ یہ جانچ صرف ناموں کی ایک چھوٹی نمونہ فہرست پر ہوتی ہے، NACTA یا اقوامِ متحدہ کی سرکاری فہرستوں پر نہیں۔")
                 else:
-                    parts.append("**SBP CDD & AML/CFT Cleared**: The account holder cleared screening against NACTA 4th Schedule, UNSC Resolution 1267 Sanctions, and Politically Exposed Persons (PEPs) registry under SBP BPRD Circular No. 1 of 2021 with zero adverse matches.")
+                    parts.append("No match was found. The names are compared with a small sample list only, not the official NACTA or UN lists, so please check those separately.")
 
         # 2. Questions regarding balance tampering or ledger calculations
         elif any(w in q_lower for w in ["balance", "ledger", "math", "opening", "closing", "tamper", "tampered", "discrepancy", "بیلنس", "حساب", "رقم"]):
@@ -1018,7 +1059,7 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                 if is_urdu_query:
                     parts.append("لیجر اور ٹرانزیکشنز میں درج ذیل حسابی خامیاں پائی گئیں:")
                 else:
-                    parts.append("The following deterministic mathematical discrepancies were identified in the transaction ledger:")
+                    parts.append("These discrepancies were identified in the table:")
                 for f in fin_findings:
                     if f.get("id"):
                         cited_evidence_ids.append(f["id"])
@@ -1027,10 +1068,10 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                     )
             else:
                 if is_urdu_query:
-                    parts.append("**لیجر میتھ تصدیق شدہ**: تمام ٹرانزیکشنز اور رننگ بیلنس بغیر کسی غلطی کے 100% درست اور تصدیق شدہ ہیں۔")
+                    parts.append("بیلنس میں کوئی غلطی نہیں ملی۔ اگر دستاویز اسکین یا تصویر ہے تو ممکن ہے ٹیبل پڑھا ہی نہ گیا ہو۔")
                 else:
                     parts.append(
-                        "**Ledger Math Verified**: All transactions across all pages reconcile with 0 mathematical errors. The running balances strictly match stated opening and closing balances."
+                        "No balance problem was found. If the document is a scan or a photo, the table may not have been read at all."
                     )
 
         # 3. Questions regarding risk score or classification
@@ -1043,10 +1084,10 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                 )
             else:
                 parts.append(
-                    f"The investigation was evaluated as **{risk_tier} Risk ({overall_score}/100)** with advisory recommendation **{rec_str}** (human adjudication required) based on the following verified forensic evidence:"
+                    f"The fraud risk score is **{overall_score}/100 ({risk_tier})**. {rec_str}. A person makes the final decision. The score comes from:"
                 )
 
-            for idx, item in enumerate(self.evidence_items[:5], 1):
+            for idx, item in enumerate(problems[:5], 1):
                 item_id = item.get("id", "")
                 if item_id:
                     cited_evidence_ids.append(item_id)
@@ -1066,16 +1107,16 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                 if is_urdu_query:
                     parts.append("دستاویز کے فونٹ اور ساخت کے فرانزک معائنے سے درج ذیل نتائج ملے:")
                 else:
-                    parts.append("Structural and typography forensic analysis identified:")
-                for f in struct_findings:
+                    parts.append("The font and file checks found:")
+                for f in map(_plain_result, struct_findings):
                     if f.get("id"):
                         cited_evidence_ids.append(f["id"])
                     parts.append(f"- **{f.get('title')}**: {f.get('description')}")
             else:
                 if is_urdu_query:
-                    parts.append("**فونٹ اور ساخت تصدیق شدہ**: دستاویز میں کوئی بیرونی ایڈیٹر یا غیر مطابقت پذیر فونٹ نہیں پایا گیا۔")
+                    parts.append("فونٹ، سیدھ یا ایڈیٹنگ پروگرام کا کوئی مسئلہ نہیں ملا۔")
                 else:
-                    parts.append("**Typography & Structure Verified**: No font substitutions, sub-pixel baseline offsets, or consumer PDF editor signatures were detected.")
+                    parts.append("No font, alignment or editing-program problem was found.")
 
         # 5. Questions regarding visual ELA or image tampering
         elif any(w in q_lower for w in ["ela", "visual", "image", "compression", "heat", "ghosting", "pixel", "تصویر"]):
@@ -1084,34 +1125,33 @@ class LeadInvestigatorAgent(BaseForensicAgent):
                 if is_urdu_query:
                     parts.append("کمپیوٹر ویژن اور ایرر لیول اینالیسس (ELA) کے نتائج:")
                 else:
-                    parts.append("Computer Vision & Error Level Analysis (ELA) detected:")
-                for f in vis_findings:
+                    parts.append("The picture checks found:")
+                for f in map(_plain_result, vis_findings):
                     if f.get("id"):
                         cited_evidence_ids.append(f["id"])
                     parts.append(f"- **{f.get('title')}**: {f.get('description')}")
             else:
                 if is_urdu_query:
-                    parts.append("**تصویری سالمیت تصدیق شدہ**: تمام صفحات پر یکساں اور معیاری کمپریشن موجود ہے۔")
+                    parts.append("کوئی کاپی یا پیسٹ کیا ہوا حصہ نہیں ملا۔")
                 else:
-                    parts.append("**Visual Integrity Verified**: Clean ELA heatmap with uniform compression residuals across all pages.")
+                    parts.append("No copied or pasted area was found.")
 
         # 6. Default general synthesis
         else:
             if is_urdu_query:
                 parts.append(
-                    f"**ڈیپ ٹریس لیڈ انویسٹی گیٹر جائزہ (کیس {self.investigation.get('caseNumber', '')})**:\n"
+                    f"کیس {self.investigation.get('caseNumber', '')}:\n"
                     f"مجموعی رسک سکور: **{overall_score}/100** ({risk_tier})۔\n"
-                    f"تصدیق شدہ فرانزک شواہد کی تعداد: **{len(self.evidence_items)}**۔"
+                    f"مسائل کی تعداد: **{len(problems)}**۔"
                 )
             else:
                 parts.append(
-                    f"**DeepTrace Lead Investigator Assessment (Case {self.investigation.get('caseNumber', '')})**:\n"
-                    f"The document has an overall risk score of **{overall_score}/100** ({risk_tier}). "
-                    f"Total verified forensic evidence items: **{len(self.evidence_items)}**."
+                    f"The fraud risk score for case {self.investigation.get('caseNumber', '')} is **{overall_score}/100** ({risk_tier}). "
+                    f"There are **{len(problems)}** problem(s)."
                 )
-            if self.evidence_items:
-                parts.append("\nTop verified evidence items:")
-                for item in self.evidence_items[:3]:
+            if problems:
+                parts.append("\nThe first ones are:")
+                for item in problems[:3]:
                     if item.get("id"):
                         cited_evidence_ids.append(item["id"])
                     parts.append(f"- **{item.get('title')}** [{item.get('severity')}]: {item.get('description')}")
