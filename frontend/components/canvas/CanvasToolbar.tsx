@@ -61,7 +61,7 @@ export function CanvasToolbar({
             <PanelLeft className="w-3.5 h-3.5" />
             <span className="whitespace-nowrap">Pages ({totalPages})</span>
             {flaggedPagesCount > 0 && (
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-600 block animate-pulse" />
+              <span className={`w-1.5 h-1.5 rounded-full block ${showThumbnails ? "bg-paper-0" : "bg-rose-600"}`} />
             )}
           </button>
         )}

@@ -54,14 +54,14 @@ export function ChatMessage({
       // Check for headings
       if (trimmed.startsWith("### ")) {
         return (
-          <h4 key={idx} className="font-mono font-bold text-ink-900 text-sm mt-2 mb-1 tracking-wide uppercase">
+          <h4 key={idx} className="font-sans font-bold text-ink-900 text-sm mt-2 mb-1">
             {trimmed.replace(/^###\s*/, "")}
           </h4>
         );
       }
       if (trimmed.startsWith("## ")) {
         return (
-          <h3 key={idx} className="font-mono font-bold text-ink-900 text-base mt-3 mb-1 border-b border-rule pb-1 tracking-wide uppercase">
+          <h3 key={idx} className="font-sans font-bold text-ink-900 text-base mt-3 mb-1 border-b border-rule pb-1">
             {trimmed.replace(/^##\s*/, "")}
           </h3>
         );
@@ -71,8 +71,8 @@ export function ChatMessage({
       if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
         const bulletText = trimmed.replace(/^[-*]\s*/, "");
         return (
-          <div key={idx} className="flex items-start gap-2 my-1 text-xs pl-2">
-            <span className="text-ink-500 font-mono select-none">-</span>
+          <div key={idx} className="flex items-start gap-2 my-1 text-sm pl-2">
+            <span className="text-ink-500 font-sans select-none">-</span>
             <div className="flex-1 leading-relaxed">{renderInlineMarkup(bulletText)}</div>
           </div>
         );
@@ -80,7 +80,7 @@ export function ChatMessage({
 
       // Normal paragraph line
       return (
-        <p key={idx} className="my-1 leading-relaxed text-xs">
+        <p key={idx} className="my-1 leading-relaxed text-sm">
           {renderInlineMarkup(line)}
         </p>
       );
@@ -123,7 +123,7 @@ export function ChatMessage({
           <button
             key={i}
             onClick={() => onCitationClick?.(citationId)}
-            className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.2 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-mono text-[11px] font-bold transition-colors cursor-pointer rounded-md"
+            className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.2 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-sans text-[11px] font-bold transition-colors cursor-pointer rounded-md"
             title={`Show finding ${citationId}`}
           >
             <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
@@ -140,8 +140,8 @@ export function ChatMessage({
   if (isUser) {
     return (
       <div className="flex justify-end mb-4">
-        <div className="max-w-[85%] md:max-w-[75%] border border-rule-dark bg-paper-0 p-3 shadow-md rounded-lg">
-          <div className="flex items-center justify-between gap-3 border-b border-rule pb-1.5 mb-2 font-mono text-[11px] text-ink-600">
+        <div className="max-w-[85%] md:max-w-[75%] bg-accent-100 p-3.5 rounded-2xl rounded-br-md">
+          <div className="flex items-center justify-between gap-3 mb-1 text-xs text-ink-600">
             <div className="flex items-center gap-1.5 font-bold text-ink-900">
               <User className="w-3 h-3 text-ink-700" />
               <span>Question</span>
@@ -151,7 +151,7 @@ export function ChatMessage({
           <div
             dir={isUrdu ? "rtl" : "ltr"}
             className={`text-ink-900 whitespace-pre-wrap ${
-              isUrdu ? "urdu-text font-sans text-sm text-right" : "font-mono text-xs leading-relaxed"
+              isUrdu ? "urdu-text font-sans text-sm text-right" : "text-sm leading-relaxed"
             }`}
           >
             {content}
@@ -163,12 +163,12 @@ export function ChatMessage({
 
   // Assistant Lead Investigator Message
   return (
-    <div className="mb-5 border border-rule-dark bg-paper-1 shadow-md border-l-4 border-l-ink-900 rounded-lg">
+    <div className="mb-5 border border-rule bg-paper-0 shadow-sm rounded-2xl overflow-hidden">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3 py-2 bg-paper-2 font-mono text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5 bg-paper-1 text-xs">
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 bg-accent-600 text-paper-0 px-2 py-0.5 font-semibold text-[11px] rounded-lg">
-            <Sparkles className="w-3 h-3 text-amber-400" />
+          <span className="flex items-center gap-1.5 text-accent-700 font-semibold text-sm">
+            <Sparkles className="w-3 h-3 text-accent-500" />
             Answer
           </span>
         </div>
@@ -177,7 +177,7 @@ export function ChatMessage({
 
           <button
             onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono border border-rule bg-paper-0 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-md"
+            className="flex items-center gap-1 px-2 py-0.5 text-[11px] font-sans border border-rule bg-paper-0 hover:bg-paper-2 text-ink-700 transition-colors cursor-pointer rounded-md"
             title="Copy response markdown"
           >
             {copied ? (
@@ -200,7 +200,7 @@ export function ChatMessage({
         className={`p-4 text-ink-900 ${
           isUrdu
             ? "urdu-text font-sans text-sm md:text-base text-right text-ink-900"
-            : "font-serif text-xs md:text-sm leading-relaxed"
+            : "text-sm leading-relaxed"
         }`}
         dir={isUrdu ? "rtl" : "ltr"}
       >
@@ -213,7 +213,7 @@ export function ChatMessage({
 
       {/* Cited Exhibits Footer (if present) */}
       {evidenceReferences.length > 0 && (
-        <div className="px-4 py-2 border-t border-rule bg-paper-0 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+        <div className="px-4 py-2 border-t border-rule bg-paper-0 flex flex-wrap items-center gap-2 font-sans text-[11px]">
           <span className="font-semibold text-ink-700 text-[11px]">
             Findings used:
           </span>
@@ -221,7 +221,7 @@ export function ChatMessage({
             <button
               key={refId}
               onClick={() => onCitationClick?.(refId)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[11px] transition-colors cursor-pointer rounded-md"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-accent-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-[11px] transition-colors cursor-pointer rounded-md"
             >
               <ShieldAlert className="w-2.5 h-2.5 text-amber-700" />
               <span>Show {i + 1}</span>

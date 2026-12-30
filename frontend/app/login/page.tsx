@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { TenantBrandHeader, TenantIdentity } from "@/components/auth/TenantBrandHeader";
 import { SsoFederationModal } from "@/components/auth/SsoFederationModal";
+import { PktClock } from "@/components/shell/PktClock";
+import { ServerStatus } from "@/components/shell/ServerStatus";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import {
@@ -14,6 +16,7 @@ import {
   CheckCircle2,
   KeyRound,
 } from "lucide-react";
+import { errorMessage } from "@/lib/api/wire";
 
 // Client-side RFC 6238 TOTP helper for testing seeded account (JBSWY3DPEHPK3PXP)
 function getClientTotp(secret = "JBSWY3DPEHPK3PXP"): string {
@@ -46,30 +49,10 @@ function LoginFormContent() {
   const [isMfaRequired, setIsMfaRequired] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [timeStr, setTimeStr] = useState<string>("");
   const [presetNotice, setPresetNotice] = useState<string | null>(null);
   const [isSsoModalOpen, setIsSsoModalOpen] = useState<boolean>(false);
 
   const digitRefs = useRef<(HTMLInputElement | null)[]>([]);
-
-  // Live PKT clock
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeStr(
-        new Intl.DateTimeFormat("en-PK", {
-          timeZone: "Asia/Karachi",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(now) + " PKT"
-      );
-    };
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -202,8 +185,8 @@ function LoginFormContent() {
       } else {
         router.push(redirectUrl);
       }
-    } catch (err: any) {
-      setError(err.message || "Sign-in failed. Check your email and password.");
+    } catch (err) {
+      setError(errorMessage(err, "Sign-in failed. Check your email and password."));
     } finally {
       setLoading(false);
     }
@@ -256,40 +239,40 @@ function LoginFormContent() {
     try {
       await verifyMfa(tempToken, fullCode, rememberDevice);
       router.push(redirectUrl);
-    } catch (err: any) {
-      setError(err.message || "That code is not right. Check your authenticator app.");
+    } catch (err) {
+      setError(errorMessage(err, "That code is not right. Check your authenticator app."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[100dvh] app-canvas text-ink-900 flex flex-col font-sans selection:bg-accent-200 selection:text-ink-900">
-      {/* Top Compliance Folio */}
-      <div className="w-full border-b border-rule bg-paper-0/80 backdrop-blur">
-        <div className="flex items-center justify-between px-6 py-2 text-[11px] font-mono text-ink-500">
-          <div className="flex items-center gap-3">
-            <span className="font-bold text-ink-900 tracking-wider">
-              DeepTrace
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="tabular-nums font-semibold text-ink-900">
-              {timeStr || "—"}
-            </span>
-          </div>
-        </div>
+    <div className="relative overflow-hidden min-h-[100dvh] app-canvas text-ink-900 flex flex-col font-sans selection:bg-accent-200 selection:text-ink-900">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 320"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 bottom-0 w-full h-56 sm:h-72 text-accent-300 pointer-events-none"
+      >
+        <path d="M0 210 C240 120 420 300 720 230 C1010 160 1180 60 1440 120 V320 H0 Z" fill="currentColor" opacity="0.16" />
+        <path d="M0 270 C260 210 520 320 820 270 C1090 226 1250 170 1440 200 V320 H0 Z" fill="currentColor" opacity="0.2" />
+      </svg>
+
+      {/* Connection and time */}
+      <div className="flex items-center justify-between px-4 sm:px-6 h-14 shrink-0">
+        <ServerStatus />
+        <PktClock />
       </div>
 
       {/* Main Container */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-md border border-rule bg-paper-0 p-6 sm:p-8 shadow-xl shadow-ink-900/5 rounded-2xl">
+      <main className="relative flex-1 flex flex-col items-center justify-center p-4 pb-16 sm:p-6 sm:pb-20">
+        <div className="w-full max-w-md border border-rule bg-paper-0 p-6 sm:p-8 shadow-xl rounded-2xl">
           {/* Institutional Logo & Dynamic Tenant Identification */}
           <TenantBrandHeader tenant={detectedTenant} />
 
           {/* Quick Presets */}
           <div className="mb-5">
-            <div className="flex items-center justify-between text-[11px] mb-1.5 font-mono">
+            <div className="flex items-center justify-between text-sm mb-2">
               <span className="text-ink-500 font-medium">Demo accounts</span>
               {presetNotice && (
                 <span className="text-forensic-green font-semibold">
@@ -297,26 +280,26 @@ function LoginFormContent() {
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 font-mono text-xs">
+            <div className="grid grid-cols-2 gap-2 text-sm">
               <button
                 type="button"
                 onClick={() => handlePreset("analyst")}
-                className={`py-1.5 px-3 border text-center transition-colors cursor-pointer select-none ${
+                className={`h-10 px-3 border text-center font-semibold transition-colors cursor-pointer select-none ${
                   email === "analyst@meezan.pk"
-                    ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
-                    : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-                } rounded-lg`}
+                    ? "bg-accent-600 text-paper-0 border-accent-600"
+                    : "bg-paper-0 text-ink-800 border-rule-dark hover:bg-accent-50 hover:border-accent-300"
+                } rounded-xl`}
               >
                 Analyst
               </button>
               <button
                 type="button"
                 onClick={() => handlePreset("admin")}
-                className={`py-1.5 px-3 border text-center transition-colors cursor-pointer select-none ${
+                className={`h-10 px-3 border text-center font-semibold transition-colors cursor-pointer select-none ${
                   email === "admin@deeptrace.test"
-                    ? "bg-accent-600 text-paper-0 border-accent-600 font-semibold"
-                    : "bg-paper-1 text-ink-700 border-rule hover:bg-paper-2"
-                } rounded-lg`}
+                    ? "bg-accent-600 text-paper-0 border-accent-600"
+                    : "bg-paper-0 text-ink-800 border-rule-dark hover:bg-accent-50 hover:border-accent-300"
+                } rounded-xl`}
               >
                 Admin
               </button>
@@ -325,7 +308,7 @@ function LoginFormContent() {
 
           {/* Error Banner */}
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-forensic-red font-mono text-xs text-red-950 flex items-start gap-2.5 rounded-lg">
+            <div className="mb-5 p-3.5 bg-red-50 text-sm text-red-950 flex items-start gap-2.5 rounded-xl">
               <AlertTriangle className="w-4 h-4 text-forensic-red shrink-0 mt-0.5" />
               <div>{error}</div>
             </div>
@@ -333,12 +316,12 @@ function LoginFormContent() {
 
           {/* Conditional Form: Login Credentials or 2FA Challenge */}
           {!isMfaRequired ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4 font-mono text-xs">
+            <form onSubmit={handleLoginSubmit} className="space-y-5 text-sm">
               {/* Institutional Email Field */}
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-xs font-semibold text-ink-700 mb-1"
+                  className="block text-sm font-semibold text-ink-800 mb-1.5"
                 >
                   Email
                 </label>
@@ -357,7 +340,7 @@ function LoginFormContent() {
               <div>
                 <label
                   htmlFor="login-password"
-                  className="block text-xs font-semibold text-ink-700 mb-1"
+                  className="block text-sm font-semibold text-ink-800 mb-1.5"
                 >
                   Password
                 </label>
@@ -381,7 +364,7 @@ function LoginFormContent() {
                     onChange={(e) => setRememberDevice(e.target.checked)}
                     className="w-4 h-4 rounded accent-accent-600 cursor-pointer"
                   />
-                  <span className="text-xs text-ink-600 font-sans">
+                  <span className="text-sm text-ink-700">
                     Remember this device for 30 days
                   </span>
                 </label>
@@ -394,7 +377,7 @@ function LoginFormContent() {
                   variant="primary"
                   size="lg"
                   isLoading={loading}
-                  className="w-full text-xs font-mono uppercase tracking-wider"
+                  className="w-full"
                   rightIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Sign In
@@ -402,12 +385,12 @@ function LoginFormContent() {
               </div>
 
               {/* Enterprise SSO Divider & Button */}
-              <div className="pt-4 border-t border-rule space-y-3">
+              <div className="space-y-4">
                 <div className="relative flex items-center justify-center">
                   <div className="absolute inset-0 flex items-center">
                     <div className="w-full border-t border-rule" />
                   </div>
-                  <span className="relative bg-paper-0 px-2 text-[11px] uppercase tracking-widest text-ink-400 font-mono">
+                  <span className="relative bg-paper-0 px-3 text-xs text-ink-500">
                     or
                   </span>
                 </div>
@@ -417,23 +400,22 @@ function LoginFormContent() {
                   variant="outline"
                   size="md"
                   onClick={() => setIsSsoModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2 text-xs font-mono"
-                  aria-label="Single sign-on"
+                  className="w-full h-11"
                 >
                   <KeyRound className="w-3.5 h-3.5 text-ink-600 shrink-0" />
-                  <span>Single sign-on</span>
+                  <span>Single Sign-On</span>
                 </Button>
               </div>
             </form>
           ) : (
             /* RFC 6238 Two-Factor Challenge Form */
-            <form onSubmit={handleMfaSubmit} className="space-y-4 font-mono text-xs select-none">
-              <div className="p-3 bg-paper-1 border border-rule text-ink-700 space-y-1 rounded-lg">
-                <div className="flex items-center gap-2 font-bold text-ink-900 text-xs uppercase">
+            <form onSubmit={handleMfaSubmit} className="space-y-5 text-sm">
+              <div className="p-4 bg-accent-50 text-ink-700 space-y-1 rounded-xl">
+                <div className="flex items-center gap-2 font-semibold text-ink-900">
                   <ShieldCheck className="w-4 h-4 text-forensic-green" />
                   <span>Two-factor sign-in</span>
                 </div>
-                <p className="text-[11px] text-ink-600 leading-relaxed font-sans">
+                <p className="text-sm text-ink-600 leading-relaxed">
                   Enter the 6-digit code from your authenticator app.
                 </p>
               </div>
@@ -442,7 +424,7 @@ function LoginFormContent() {
               <div className="py-2">
                 <label
                   htmlFor="mfa-digit-0"
-                  className="block text-[11px] font-bold text-ink-700 uppercase tracking-wider mb-2.5 text-center"
+                  className="block text-sm font-semibold text-ink-800 mb-2.5 text-center"
                 >
                   6-digit code
                 </label>
@@ -461,7 +443,7 @@ function LoginFormContent() {
                       aria-label={`Digit ${idx + 1} of 6`}
                       onChange={(e) => handleDigitChange(idx, e.target.value)}
                       onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                      className="w-11 h-12 text-center text-lg font-bold bg-paper-1 border border-rule-dark text-ink-900 focus:outline-none focus:bg-paper-0 tabular-nums transition-colors rounded-lg"
+                      className="w-11 h-12 text-center text-lg font-bold bg-paper-0 border border-rule-dark text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-100 tabular-nums transition-shadow rounded-xl"
                     />
                   ))}
                 </div>
@@ -476,7 +458,7 @@ function LoginFormContent() {
                       const code = getClientTotp("JBSWY3DPEHPK3PXP");
                       setMfaCode(code.split(""));
                     }}
-                    className="text-[11px] text-ink-600 hover:text-ink-900 underline decoration-dotted font-mono cursor-pointer"
+                    className="text-sm text-accent-600 hover:text-accent-800 hover:underline underline-offset-2 cursor-pointer"
                   >
                     Fill in a demo code
                   </button>
@@ -490,7 +472,7 @@ function LoginFormContent() {
                   size="lg"
                   isLoading={loading}
                   disabled={mfaCode.join("").length !== 6}
-                  className="w-full text-xs font-mono uppercase tracking-wider"
+                  className="w-full"
                   rightIcon={<CheckCircle2 className="w-4 h-4" />}
                 >
                   Verify &amp; Continue
@@ -499,14 +481,14 @@ function LoginFormContent() {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="md"
                   onClick={() => {
                     setIsMfaRequired(false);
                     setTempToken(null);
                     setMfaCode(["", "", "", "", "", ""]);
                     setError(null);
                   }}
-                  className="w-full text-xs"
+                  className="w-full"
                 >
                   ← Back to Email &amp; Password
                 </Button>
@@ -530,7 +512,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen app-canvas flex items-center justify-center font-mono text-xs text-ink-500">
+        <div className="min-h-screen app-canvas flex items-center justify-center text-sm text-ink-600">
           Loading…
         </div>
       }

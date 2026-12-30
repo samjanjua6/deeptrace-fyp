@@ -1,4 +1,4 @@
-import { EvidenceItem, RiskAssessment } from "@/lib/types/forensics";
+import { EvidenceItem, Investigation, RiskAssessment } from "@/lib/types/forensics";
 
 /** Colour family for a verdict, a score or a badge. */
 export type Tone = "red" | "amber" | "green" | "grey";
@@ -24,6 +24,14 @@ export const TONE_CARD: Record<Tone, string> = {
   grey: "border-rule bg-paper-1",
 };
 
+/** Small round label, such as the risk of a case in a list */
+export const TONE_CHIP: Record<Tone, string> = {
+  red: "bg-red-100 text-red-800",
+  amber: "bg-amber-100 text-amber-900",
+  green: "bg-emerald-100 text-emerald-900",
+  grey: "bg-paper-2 text-ink-700",
+};
+
 const TIERS: Record<string, { label: string; tone: Tone }> = {
   CRITICAL: { label: "Critical risk", tone: "red" },
   HIGH: { label: "High risk", tone: "red" },
@@ -35,6 +43,34 @@ const TIERS: Record<string, { label: string; tone: Tone }> = {
 
 export function plainTier(tier?: string | null): { label: string; tone: Tone } {
   return TIERS[(tier || "").toUpperCase()] ?? { label: "Not scored", tone: "grey" };
+}
+
+/** The score and tier to show for a case. A reviewer's change wins over the automatic result. */
+export function caseRisk(inv: Investigation): { score: number | null; tier: string | null } {
+  const ra = inv.riskAssessment;
+  return {
+    score: ra?.overriddenScore ?? ra?.overallScore ?? null,
+    tier: ra?.overriddenTier ?? ra?.riskTier ?? null,
+  };
+}
+
+export type RiskFilter = "ALL" | "CRITICAL" | "HIGH" | "MODERATE" | "LOW" | "NONE";
+
+/** Every case belongs to exactly one filter besides "All", so the counts add up. */
+export const RISK_FILTERS: { id: RiskFilter; label: string }[] = [
+  { id: "ALL", label: "All" },
+  { id: "CRITICAL", label: "Critical" },
+  { id: "HIGH", label: "High" },
+  { id: "MODERATE", label: "Moderate" },
+  { id: "LOW", label: "Low" },
+  { id: "NONE", label: "Not scored" },
+];
+
+export function matchesRiskFilter(tier: string | null, filter: RiskFilter): boolean {
+  if (filter === "ALL") return true;
+  if (filter === "NONE") return !tier;
+  if (filter === "MODERATE") return tier === "MODERATE" || tier === "ELEVATED";
+  return tier === filter;
 }
 
 export interface Verdict {
@@ -200,6 +236,10 @@ const FINDINGS: Record<string, PlainText> = {
     title: "The closing balance does not match the transactions",
     titleUr: "آخری بیلنس ٹرانزیکشنز سے نہیں ملتا",
   },
+  RULE_PK_STATEMENT_INCOMPLETE: {
+    title: "Part of the statement is missing",
+    titleUr: "اسٹیٹمنٹ کا کچھ حصہ موجود نہیں",
+  },
   RULE_PK_IBAN_CHECKSUM_INVALID: { title: "The IBAN is not valid", titleUr: "آئی بین نمبر درست نہیں" },
   RULE_CV_COPY_MOVE_FORGERY: {
     title: "Part of the page looks copied and pasted",
@@ -243,4 +283,10 @@ export function plainFinding(item: EvidenceItem): Required<PlainText> {
     description: plain?.description ?? item.description,
     hideValues: plain?.hideValues ?? false,
   };
+}
+
+/** "CARRIED_FORWARD" becomes "Carried forward". */
+export function sentenceCase(code: string): string {
+  const words = code.replace(/_/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }

@@ -19,7 +19,7 @@ export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
   return (
     <div
       role="tablist"
-      className={cn("flex flex-wrap gap-2 font-mono text-xs", className)}
+      className={cn("flex flex-wrap gap-2 font-sans text-xs", className)}
     >
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;

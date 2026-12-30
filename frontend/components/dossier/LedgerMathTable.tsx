@@ -2,6 +2,7 @@
 
 import React from "react";
 import { formatPKR } from "@/lib/formatters";
+import { sentenceCase } from "@/lib/plain";
 import { EvidenceItem } from "@/lib/types/forensics";
 import { AlertTriangle, CheckCircle, ArrowRight } from "lucide-react";
 
@@ -14,6 +15,7 @@ interface LedgerRow {
   recordedBalance: number;
   discrepancy: number;
   isTampered: boolean;
+  afterGap?: boolean;
   pageNumber?: number;
   rowType?: string;
 }
@@ -51,6 +53,7 @@ export function LedgerMathTable({
     (e) =>
       e.ruleId === "RULE_PK_LEDGER_RECONCILIATION_FAIL" ||
       (e.category === "MATHEMATICAL_MISMATCH" &&
+        e.ruleId !== "RULE_PK_STATEMENT_INCOMPLETE" &&
         e.ruleId !== "RULE_PK_OPENING_BALANCE_MISMATCH" &&
         e.ruleId !== "RULE_PK_CLOSING_BALANCE_MISMATCH")
   );
@@ -77,14 +80,14 @@ export function LedgerMathTable({
                   onSelectEvidence?.(openingMismatch.id);
                   onFocusCanvas?.(openingMismatch.pageNumber || 1);
                 }}
-                className="bg-rose-50/60 border border-rose-700/60 p-3 hover:bg-rose-100/50 cursor-pointer transition-colors space-y-2 group rounded-lg"
+                className="bg-rose-50/60 border border-rose-200 p-3 hover:bg-rose-100/50 cursor-pointer transition-colors space-y-2 group rounded-lg"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-forensic-red uppercase text-[11px] tracking-wider">
+                    <span className="font-bold text-forensic-red text-[11px]">
                       Opening balance
                     </span>
-                    <span className="bg-rose-200/80 text-rose-950 border border-rose-700/60 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                    <span className="bg-rose-200/80 text-rose-950 border border-rose-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                       {(() => {
                         const sPage = openingMismatch.endpoints?.find((ep) => ep.role === "stated")?.page || 1;
                         const dPage = openingMismatch.endpoints?.find((ep) => ep.role === "derived")?.page || openingMismatch.pageNumber || 1;
@@ -92,14 +95,14 @@ export function LedgerMathTable({
                       })()}
                     </span>
                     {openingMismatch.pattern && (
-                      <span className="bg-amber-100 text-amber-950 border border-amber-600 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                      <span className="bg-amber-100 text-amber-950 border border-amber-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                         {openingMismatch.pattern === "magnitude_power_of_ten"
                           ? `${openingMismatch.multiplier}× too large or small`
                           : openingMismatch.pattern.replace(/_/g, " ")}
                       </span>
                     )}
                     {openingMismatch.corroboration && (
-                      <span className="bg-blue-100 text-blue-950 border border-blue-600 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                      <span className="bg-blue-100 text-blue-950 border border-blue-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                         Same {openingMismatch.corroboration.shared_factor}× error in both
                       </span>
                     )}
@@ -115,7 +118,7 @@ export function LedgerMathTable({
                             onSelectEvidence?.(openingMismatch.id);
                             onFocusCanvas?.(ep.page);
                           }}
-                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-ink-900/30 px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
+                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-rule-dark px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
                           title={ep.label}
                         >
                           P.{ep.page} {ep.role === "stated" ? "printed" : "calculated"} ↗
@@ -129,35 +132,35 @@ export function LedgerMathTable({
                           onSelectEvidence?.(openingMismatch.id);
                           onFocusCanvas?.(openingMismatch.pageNumber || 1);
                         }}
-                        className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-ink-900/30 px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 font-bold cursor-pointer"
+                        className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-rule-dark px-2 py-0.5 rounded-md transition-colors flex items-center gap-1 font-bold cursor-pointer"
                       >
                         Locate P.{openingMismatch.pageNumber || 1} <ArrowRight className="w-3 h-3" />
                       </button>
                     )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs pt-1.5 border-t border-rose-700/30">
+                <div className="grid grid-cols-2 gap-2 text-xs pt-1.5 border-t border-rose-200">
                   <div>
-                    <span className="text-[11px] text-ink-700 font-bold block uppercase tracking-wider">Printed on the statement</span>
+                    <span className="text-[11px] text-ink-700 font-bold block">Printed on the statement</span>
                     <span className="font-bold text-ink-900 tabular-nums">
                       {openingMismatch.actualValue || "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-ink-700 font-bold block uppercase tracking-wider">Calculated from the rows</span>
+                    <span className="text-[11px] text-ink-700 font-bold block">Calculated from the rows</span>
                     <span className="font-bold text-forensic-green tabular-nums">
                       {openingMismatch.expectedValue || "—"}
                     </span>
                   </div>
                 </div>
-                <div className="bg-rose-100 border border-rose-700/40 px-2 py-1 text-[11px] text-rose-950 font-bold flex justify-between rounded-lg">
+                <div className="bg-rose-100 border border-rose-200 px-2 py-1 text-[11px] text-rose-950 font-bold flex justify-between rounded-lg">
                   <span>Difference</span>
                   <span className="tabular-nums">{openingMismatch.discrepancy || "Does not match"}</span>
                 </div>
               </div>
             ) : (
               <div className="bg-paper-1 border border-rule p-3 space-y-1 rounded-lg">
-                <div className="flex items-center gap-1.5 text-forensic-green text-[11px] font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 text-forensic-green text-[11px] font-bold">
                   <CheckCircle className="w-3.5 h-3.5" />
                   <span>Opening balance matches</span>
                 </div>
@@ -174,14 +177,14 @@ export function LedgerMathTable({
                   onSelectEvidence?.(closingMismatch.id);
                   onFocusCanvas?.(closingMismatch.pageNumber || 1);
                 }}
-                className="bg-rose-50/60 border border-rose-700/60 p-3 hover:bg-rose-100/50 cursor-pointer transition-colors space-y-2 group rounded-lg"
+                className="bg-rose-50/60 border border-rose-200 p-3 hover:bg-rose-100/50 cursor-pointer transition-colors space-y-2 group rounded-lg"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-bold text-forensic-red uppercase text-[11px] tracking-wider">
+                    <span className="font-bold text-forensic-red text-[11px]">
                       Closing balance
                     </span>
-                    <span className="bg-rose-200/80 text-rose-950 border border-rose-700/60 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                    <span className="bg-rose-200/80 text-rose-950 border border-rose-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                       {(() => {
                         const sPage = closingMismatch.endpoints?.find((ep) => ep.role === "stated")?.page || 1;
                         const dPage = closingMismatch.endpoints?.find((ep) => ep.role === "derived")?.page || closingMismatch.pageNumber || 1;
@@ -189,14 +192,14 @@ export function LedgerMathTable({
                       })()}
                     </span>
                     {closingMismatch.pattern && (
-                      <span className="bg-amber-100 text-amber-950 border border-amber-600 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                      <span className="bg-amber-100 text-amber-950 border border-amber-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                         {closingMismatch.pattern === "magnitude_power_of_ten"
                           ? `${closingMismatch.multiplier}× too large or small`
                           : closingMismatch.pattern.replace(/_/g, " ")}
                       </span>
                     )}
                     {closingMismatch.corroboration && (
-                      <span className="bg-blue-100 text-blue-950 border border-blue-600 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
+                      <span className="bg-blue-100 text-blue-950 border border-blue-200 px-1.5 py-0.5 text-[11px] font-bold rounded-md">
                         Same {closingMismatch.corroboration.shared_factor}× error in both
                       </span>
                     )}
@@ -212,7 +215,7 @@ export function LedgerMathTable({
                             onSelectEvidence?.(closingMismatch.id);
                             onFocusCanvas?.(ep.page);
                           }}
-                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-ink-900/30 px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
+                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-rule-dark px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
                           title={ep.label}
                         >
                           P.{ep.page} {ep.role === "stated" ? "printed" : "calculated"} ↗
@@ -227,7 +230,7 @@ export function LedgerMathTable({
                             onSelectEvidence?.(closingMismatch.id);
                             onFocusCanvas?.(1);
                           }}
-                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-ink-900/30 px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
+                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-rule-dark px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
                           title="Show the printed closing balance"
                         >
                           P.1 printed ↗
@@ -239,7 +242,7 @@ export function LedgerMathTable({
                             onSelectEvidence?.(closingMismatch.id);
                             onFocusCanvas?.(closingMismatch.pageNumber || 1);
                           }}
-                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-ink-900/30 px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
+                          className="text-[11px] bg-paper-2 hover:bg-ink-900 text-ink-900 hover:text-white border border-rule-dark px-2 py-0.5 rounded-md transition-colors font-bold cursor-pointer"
                           title="Show the last transaction"
                         >
                           P.{closingMismatch.pageNumber || 1} last row ↗
@@ -250,13 +253,13 @@ export function LedgerMathTable({
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-forensic-red/20">
                   <div>
-                    <span className="text-[11px] text-ink-500 block uppercase">Printed on the statement</span>
+                    <span className="text-[11px] text-ink-500 block">Printed on the statement</span>
                     <span className="font-bold text-ink-900 tabular-nums">
                       {closingMismatch.actualValue || "—"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[11px] text-ink-500 block uppercase">Calculated from the rows</span>
+                    <span className="text-[11px] text-ink-500 block">Calculated from the rows</span>
                     <span className="font-bold text-forensic-green tabular-nums">
                       {closingMismatch.expectedValue || "—"}
                     </span>
@@ -269,7 +272,7 @@ export function LedgerMathTable({
               </div>
             ) : (
               <div className="bg-paper-1 border border-rule p-3 space-y-1 rounded-lg">
-                <div className="flex items-center gap-1.5 text-forensic-green text-[11px] font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 text-forensic-green text-[11px] font-bold">
                   <CheckCircle className="w-3.5 h-3.5" />
                   <span>Closing balance matches</span>
                 </div>
@@ -301,10 +304,10 @@ export function LedgerMathTable({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left font-sans text-xs border-collapse">
                 <thead>
-                  <tr className="bg-paper-1/60 border-b border-rule text-[11px] text-ink-500 uppercase">
+                  <tr className="bg-paper-1/60 border-b border-rule text-[11px] font-semibold text-ink-700 whitespace-nowrap">
                     <th className="py-2 px-3">Date &amp; Description</th>
                     <th className="py-2 px-2 text-right">Debit (PKR)</th>
                     <th className="py-2 px-2 text-right">Credit (PKR)</th>
@@ -340,8 +343,8 @@ export function LedgerMathTable({
                           )}
                           <span>{r.date}</span>
                           {r.rowType && r.rowType !== "TRANSACTION" && (
-                            <span className="text-[11px] tracking-wider uppercase font-sans px-1.5 border border-rule text-ink-800 bg-paper-2 font-bold rounded-md">
-                              {r.rowType.replace(/_/g, " ")}
+                            <span className="text-[11px] font-sans px-1.5 border border-rule text-ink-800 bg-paper-2 font-bold rounded-md">
+                              {sentenceCase(r.rowType)}
                             </span>
                           )}
                         </div>
@@ -358,8 +361,15 @@ export function LedgerMathTable({
                       </td>
                       <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         {r.isTampered ? (
-                          <span className="bg-forensic-red text-white text-[11px] px-2 py-0.5 uppercase tracking-wider font-bold rounded-lg">
+                          <span className="bg-forensic-red text-white text-[11px] px-2 py-0.5 font-bold rounded-lg">
                             Wrong
+                          </span>
+                        ) : r.afterGap ? (
+                          <span
+                            className="text-forensic-amber text-[11px] font-bold"
+                            title="The pages before this row are missing from the file"
+                          >
+                            Not checked
                           </span>
                         ) : (
                           <span className="text-forensic-green text-[11px] font-bold">

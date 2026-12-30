@@ -19,7 +19,7 @@ export function Card({
 
   return (
     <div
-      className={cn("p-4 font-mono", variantStyles[variant], className)}
+      className={cn("p-4 font-sans", variantStyles[variant], className)}
       {...props}
     >
       {children}

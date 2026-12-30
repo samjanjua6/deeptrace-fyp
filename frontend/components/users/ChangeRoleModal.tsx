@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, ShieldAlert, Shield, AlertCircle, Loader2, UserCheck } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { updateUserRole } from "@/lib/api/client";
 import { OrgMemberItem, OrgUserRole } from "@/lib/types/forensics";
-import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
-import { useScrollLock } from "@/lib/hooks/useScrollLock";
+import { errorMessage } from "@/lib/api/wire";
 
 interface ChangeRoleModalProps {
   isOpen: boolean;
@@ -18,36 +19,27 @@ interface ChangeRoleModalProps {
 const ROLE_DEFINITIONS: {
   role: OrgUserRole;
   title: string;
-  badge: string;
   description: string;
 }[] = [
   {
     role: "OWNER",
     title: "Owner",
-    badge: "bg-accent-600 text-paper-0",
-    description:
-      "Can do everything, including plan and limits.",
+    description: "Can do everything, including plan and limits.",
   },
   {
     role: "ADMIN",
     title: "Admin",
-    badge: "bg-ink-800 text-paper-0",
-    description:
-      "Can manage users, API keys and other settings.",
+    description: "Can manage users, API keys and other settings.",
   },
   {
     role: "ANALYST",
     title: "Analyst",
-    badge: "bg-paper-2 text-ink-900 border border-ink-900/30 rounded-lg",
-    description:
-      "Can check documents and change scores.",
+    description: "Can check documents and change scores.",
   },
   {
     role: "VIEWER",
     title: "Viewer",
-    badge: "bg-paper-2 text-ink-600 border border-ink-900/20 rounded-lg",
-    description:
-      "Meant for people who only read cases and reports.",
+    description: "Meant for people who only read cases and reports.",
   },
 ];
 
@@ -58,27 +50,9 @@ export function ChangeRoleModal({
   onClose,
   onSuccess,
 }: ChangeRoleModalProps) {
-  const [selectedRole, setSelectedRole] = useState<OrgUserRole>("ANALYST");
+  const [selectedRole, setSelectedRole] = useState<OrgUserRole>(member?.role ?? "ANALYST");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const containerRef = useFocusTrap<HTMLDivElement>(isOpen);
-  useScrollLock(isOpen);
-
-  useEffect(() => {
-    if (member) {
-      setSelectedRole(member.role);
-      setError(null);
-    }
-  }, [member]);
-
-  // Escape key to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [isOpen, onClose]);
 
   if (!isOpen || !member) return null;
 
@@ -100,177 +74,94 @@ export function ChangeRoleModal({
       await updateUserRole(member.id, selectedRole);
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(err?.message || "The role could not be changed.");
+    } catch (err) {
+      setError(errorMessage(err, "The role could not be changed."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      ref={containerRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Change role"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-xl bg-paper-0 border border-rule-dark shadow-2xl p-6 relative max-h-[90vh] overflow-y-auto rounded-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          className="absolute top-4 right-4 text-ink-500 hover:text-ink-900 transition-colors p-1 cursor-pointer"
-          aria-label="Close modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        {/* Modal Header */}
-        <div className="flex items-center gap-3 border-b border-rule pb-4 mb-5">
-          <div className="p-2.5 bg-accent-600 text-paper-0 rounded-lg">
-            <Shield className="w-5 h-5" />
+    <Modal isOpen={isOpen} onClose={() => !loading && onClose()} title="Change Role" maxWidth="xl">
+      <div className="p-4 bg-paper-1 border border-rule mb-5 flex items-center justify-between gap-4 rounded-xl text-sm">
+        <div className="min-w-0">
+          <div className="font-semibold text-ink-900">
+            {member.first_name} {member.last_name}
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block">
-              Users
-            </span>
-            <h2 className="text-lg font-bold uppercase tracking-wider text-ink-900">
-              Change role
-            </h2>
-          </div>
+          <div className="text-ink-600 break-all">{member.email}</div>
         </div>
-
-        {/* Target Member Banner */}
-        <div className="p-3 bg-paper-1 border border-ink-900/30 mb-4 flex items-center justify-between rounded-lg">
-          <div>
-            <span className="text-[11px] uppercase font-bold text-ink-500 block">User</span>
-            <span className="font-bold text-sm text-ink-900">
-              {member.first_name} {member.last_name}
-            </span>
-            <span className="text-xs text-ink-600 block">{member.email}</span>
-          </div>
-          <div className="text-right">
-            <span className="text-[11px] uppercase font-bold text-ink-500 block">Current role</span>
-            <span className="inline-block px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-bold uppercase tracking-wider rounded-lg">
-              {member.role}
-            </span>
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center gap-2 mb-4 rounded-lg">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {isDemotingOwner && (
-          <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2 mb-4 rounded-lg">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-800 mt-0.5" />
-            <div>
-              <span className="font-bold uppercase tracking-wider block mb-0.5">Only one owner</span>
-              <span>
-                The last owner cannot be given another role.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {isSelf && (
-          <div className="p-3 bg-paper-2 border border-ink-900/40 text-ink-800 text-xs flex items-start gap-2 mb-4 rounded-lg">
-            <AlertCircle className="w-4 h-4 shrink-0 text-ink-800 mt-0.5" />
-            <div>
-              <span className="font-bold uppercase tracking-wider block mb-0.5">This is your own account</span>
-              <span>
-                If you give yourself a lower role, you may lose access to this page at once.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Role Selection Options */}
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div className="space-y-2">
-            <label className="block font-bold uppercase tracking-wider text-ink-800">
-              New role
-            </label>
-
-            <div className="space-y-2">
-              {ROLE_DEFINITIONS.map((def) => {
-                const isCurrent = member.role === def.role;
-                const isSelected = selectedRole === def.role;
-                return (
-                  <label
-                    key={def.role}
-                    className={`block p-3 border cursor-pointer transition-colors ${
-                      isSelected
-                        ? "border-accent-600 bg-paper-2"
-                        : "border-ink-900/20 bg-paper-1 hover:border-ink-900/40"
-                    } rounded-lg`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="clearance_role"
-                          value={def.role}
-                          checked={isSelected}
-                          onChange={() => setSelectedRole(def.role)}
-                          className="text-ink-900 focus:ring-0 cursor-pointer"
-                        />
-                        <span className="font-bold uppercase tracking-wider text-ink-900">
-                          {def.title}
-                        </span>
-                      </div>
-                      {isCurrent && (
-                        <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 bg-paper-0 px-2 py-0.5 border border-ink-900/20 rounded-md">
-                          Current
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-ink-600 pl-6">{def.description}</p>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-ink-900/10">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading || isUnchanged}
-              className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 rounded-lg"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving…</span>
-                </>
-              ) : (
-                <>
-                  <UserCheck className="w-4 h-4" />
-                  <span>Save role</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        <span className="px-2.5 py-1 bg-accent-100 text-accent-700 text-xs font-semibold rounded-full capitalize shrink-0">
+          {member.role.toLowerCase()}
+        </span>
       </div>
-    </div>
+
+      {error && (
+        <div role="alert" className="p-3.5 bg-red-50 text-red-900 text-sm flex items-center gap-2.5 mb-5 rounded-xl">
+          <AlertCircle className="w-5 h-5 shrink-0 text-red-700" />
+          <span className="min-w-0 break-words">{error}</span>
+        </div>
+      )}
+
+      {isDemotingOwner && (
+        <div className="p-3.5 bg-amber-50 text-amber-950 text-sm flex items-start gap-2.5 mb-5 rounded-xl">
+          <ShieldAlert className="w-5 h-5 shrink-0 text-amber-800" />
+          <span>The last owner cannot be given another role.</span>
+        </div>
+      )}
+
+      {isSelf && (
+        <div className="p-3.5 bg-amber-50 text-amber-950 text-sm flex items-start gap-2.5 mb-5 rounded-xl">
+          <AlertCircle className="w-5 h-5 shrink-0 text-amber-800" />
+          <span>
+            <strong className="font-semibold">This is your own account.</strong> If you give yourself a lower role, you
+            may lose access to this page at once.
+          </span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <fieldset>
+          <legend className="text-sm font-semibold text-ink-800 mb-2">New role</legend>
+          <div className="space-y-2">
+            {ROLE_DEFINITIONS.map((def) => {
+              const isSelected = selectedRole === def.role;
+              return (
+                <label
+                  key={def.role}
+                  className={`flex items-start gap-3 p-3.5 border cursor-pointer transition-colors rounded-xl ${
+                    isSelected ? "border-accent-500 bg-accent-50" : "border-rule bg-paper-0 hover:border-accent-300"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="clearance_role"
+                    value={def.role}
+                    checked={isSelected}
+                    onChange={() => setSelectedRole(def.role)}
+                    className="mt-0.5 w-4 h-4 accent-accent-600 cursor-pointer"
+                  />
+                  <span className="flex-1 text-sm">
+                    <span className="font-semibold text-ink-900">{def.title}</span>
+                    <span className="block text-ink-600">{def.description}</span>
+                  </span>
+                  {member.role === def.role && (
+                    <span className="text-xs font-medium text-ink-600 bg-paper-2 px-2 py-0.5 rounded-full">Current</span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <div className="flex items-center justify-end gap-3 mt-6">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={loading || isUnchanged}>
+            {loading ? "Saving…" : "Save Role"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

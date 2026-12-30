@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
+import { DocumentClassification } from "@/lib/types/forensics";
 
 interface ClassificationProfileCardProps {
-  classifier: any;
+  classifier?: DocumentClassification;
   documentType: string;
 }
 

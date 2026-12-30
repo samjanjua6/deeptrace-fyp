@@ -21,6 +21,7 @@ import {
   getPipelineStatus,
   overrideRiskScore,
 } from "@/lib/api/client";
+import { errorMessage } from "@/lib/api/wire";
 
 // Realistic sample forensic exhibit data (Used exclusively for demo exhibit /investigations/sample)
 const SAMPLE_EXHIBIT_PAGES: DocumentPage[] = [
@@ -164,7 +165,9 @@ export function useInvestigationDocket(investigationId: string) {
   const isSample = investigationId === "sample";
 
   const [investigation, setInvestigation] = useState<Investigation | null>(null);
-  const [documentType, setDocumentType] = useState<string>("GENERAL_DOCUMENT");
+  const [documentType, setDocumentType] = useState<string>(
+    isSample ? "BANK_STATEMENT" : "GENERAL_DOCUMENT"
+  );
   const [pages, setPages] = useState<DocumentPage[]>(
     isSample ? SAMPLE_EXHIBIT_PAGES : []
   );
@@ -238,21 +241,13 @@ export function useInvestigationDocket(investigationId: string) {
 
   // Load real investigation data with automatic polling for background execution
   useEffect(() => {
-    if (isSample) {
-      setPages(SAMPLE_EXHIBIT_PAGES);
-      setEvidence(SAMPLE_EXHIBIT_EVIDENCE);
-      setRisk(SAMPLE_EXHIBIT_RISK);
-      setDocumentType("BANK_STATEMENT");
-      setIsLoading(false);
-      return;
-    }
+    if (isSample) return;
 
     let isMounted = true;
     let pollTimer: NodeJS.Timeout | null = null;
     let hasLoadedPages = false;
 
     async function loadData(isInitial = false) {
-      if (isInitial) setIsLoading(true);
       let isStillRunning = false;
       try {
         // 1. Fetch Investigation with strict error propagation on initial load
@@ -261,10 +256,10 @@ export function useInvestigationDocket(investigationId: string) {
           inv = await getInvestigation(investigationId);
           if (!isMounted) return;
           if (inv) setInvestigation(inv);
-        } catch (fetchErr: any) {
+        } catch (fetchErr) {
           if (!isMounted) return;
           if (isInitial) {
-            setFetchError(fetchErr?.message || "Investigation docket not found.");
+            setFetchError(errorMessage(fetchErr, "Investigation docket not found."));
             setIsLoading(false);
             return;
           }
@@ -481,7 +476,7 @@ export function useInvestigationDocket(investigationId: string) {
   const financialData = stage6?.outputPayload;
 
   const stage0Classifier = useMemo(() => {
-    return (pipelineRun?.parameters as any)?.stage_0_classification;
+    return pipelineRun?.parameters?.stage_0_classification;
   }, [pipelineRun?.parameters]);
 
   const getStageStatus = useCallback(

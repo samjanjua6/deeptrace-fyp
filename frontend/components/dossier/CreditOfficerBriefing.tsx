@@ -3,14 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Copy, Check } from "lucide-react";
 import { EvidenceItem, RiskAssessment, formatRecommendation } from "@/lib/types/forensics";
+import type { LeadInvestigatorAnalysis } from "@/lib/api/client";
 import { getVerdict, plainFinding, plainTier } from "@/lib/plain";
-
-interface LeadInvestigatorAnalysis {
-  model_provider?: string;
-  model_name?: string;
-  english_summary?: string;
-  urdu_summary?: string;
-}
 
 interface CreditOfficerBriefingProps {
   investigationId: string;
@@ -47,6 +41,8 @@ export function CreditOfficerBriefing({
 
     let isMounted = true;
 
+    // Sent without the sign-in token, so the server refuses it and the fixed text below is shown.
+    // With a token, the server would send the findings of the case to Groq, an outside AI service.
     fetch(`/api/v1/investigations/${investigationId}/analysis`)
       .then((res) => {
         if (res.ok) return res.json();

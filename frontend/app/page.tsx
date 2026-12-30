@@ -1,7 +1,5 @@
-"use client";
-
-import ForensicIntelligenceDashboard from "./(workspace)/dashboard/page";
+import { redirect } from "next/navigation";
 
 export default function RootHomePage() {
-  return <ForensicIntelligenceDashboard />;
+  redirect("/dashboard");
 }

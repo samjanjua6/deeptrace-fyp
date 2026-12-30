@@ -17,70 +17,64 @@ export interface ButtonProps
   rightIcon?: React.ReactNode;
 }
 
+type ButtonVariant = NonNullable<ButtonProps["variant"]>;
+type ButtonSize = NonNullable<ButtonProps["size"]>;
+
+const VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-accent-600 text-paper-0 hover:bg-accent-700 border border-accent-600 hover:border-accent-700 shadow-sm",
+  secondary: "bg-paper-0 hover:bg-accent-50 text-ink-900 border border-rule-dark hover:border-accent-300 shadow-sm",
+  destructive: "bg-forensic-red text-paper-0 hover:bg-red-800 border border-forensic-red",
+  outline: "bg-paper-0 hover:bg-accent-50 text-ink-900 border border-rule-dark hover:border-accent-300",
+  ghost: "text-ink-700 hover:text-ink-900 hover:bg-accent-50 border border-transparent",
+  accent: "bg-accent-100 hover:bg-accent-200 text-accent-700 border border-accent-100",
+};
+
+const SIZES: Record<ButtonSize, string> = {
+  sm: "h-8 px-3 text-xs gap-1.5 rounded-lg",
+  md: "h-10 px-4 text-sm gap-2 rounded-xl",
+  lg: "h-11 px-5 text-sm gap-2 rounded-xl",
+  icon: "h-10 w-10 rounded-xl",
+};
+
+/** The same look for a link that acts as a button. */
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  className,
+}: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
+  return cn(
+    "inline-flex items-center justify-center font-sans font-semibold transition-colors select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0",
+    VARIANTS[variant],
+    SIZES[size],
+    className
+  );
+}
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    {
-      className,
-      variant = "primary",
-      size = "md",
-      isLoading = false,
-      leftIcon,
-      rightIcon,
-      disabled,
-      children,
-      ...props
-    },
+    { className, variant, size, isLoading = false, leftIcon, rightIcon, disabled, children, ...props },
     ref
-  ) => {
-    const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
-      primary:
-        "bg-accent-600 text-paper-0 hover:bg-accent-700 border border-accent-600 shadow-sm disabled:opacity-50 rounded-lg",
-      secondary:
-        "bg-paper-1 hover:bg-paper-2 text-ink-900 border border-rule disabled:bg-paper-1/50 rounded-lg",
-      destructive:
-        "bg-forensic-red text-paper-0 hover:bg-rose-900 border border-forensic-red disabled:bg-forensic-red/50 rounded-lg",
-      outline:
-        "bg-paper-0 hover:bg-paper-1 text-ink-900 border border-rule-dark disabled:opacity-50 rounded-lg",
-      ghost:
-        "text-ink-700 hover:text-ink-900 hover:bg-paper-1 border border-transparent disabled:opacity-50 rounded-lg",
-      accent:
-        "bg-amber-100 hover:bg-amber-200 text-ink-900 border border-rule-dark disabled:opacity-50 rounded-lg",
-    };
-
-    const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {
-      sm: "px-2.5 py-1 text-[11px]",
-      md: "px-3.5 py-1.5 text-xs",
-      lg: "px-5 py-2 text-sm",
-      icon: "p-1.5",
-    };
-
-    return (
-      <button
-        ref={ref}
-        disabled={disabled || isLoading}
-        className={cn(
-          "inline-flex items-center justify-center font-mono font-bold uppercase tracking-wider transition-colors select-none focus:outline-none focus:ring-1 focus:ring-accent-500/40 disabled:cursor-not-allowed whitespace-nowrap",
-          variantStyles[variant],
-          sizeStyles[size],
-          className
-        )}
-        {...props}
-      >
-        {isLoading ? (
-          <>
-            <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin shrink-0" />
-            <span>Loading...</span>
-          </>
-        ) : (
-          <>
-            {leftIcon && <span className="mr-1.5 shrink-0">{leftIcon}</span>}
-            {children}
-            {rightIcon && <span className="ml-1.5 shrink-0">{rightIcon}</span>}
-          </>
-        )}
-      </button>
-    );
-  }
+  ) => (
+    <button
+      ref={ref}
+      disabled={disabled || isLoading}
+      className={buttonClass({ variant, size, className })}
+      {...props}
+    >
+      {isLoading ? (
+        <>
+          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+          <span>Loading…</span>
+        </>
+      ) : (
+        <>
+          {leftIcon && <span className="shrink-0">{leftIcon}</span>}
+          {children}
+          {rightIcon && <span className="shrink-0">{rightIcon}</span>}
+        </>
+      )}
+    </button>
+  )
 );
 
 Button.displayName = "Button";

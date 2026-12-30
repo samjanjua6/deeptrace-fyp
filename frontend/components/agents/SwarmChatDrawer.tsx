@@ -19,6 +19,7 @@ import {
 import { AgentStatusBadge } from "./AgentStatusBadge";
 import { ChatMessage } from "./ChatMessage";
 import { SuggestedPrompts } from "./SuggestedPrompts";
+import { errorMessage } from "@/lib/api/wire";
 
 interface SwarmChatDrawerProps {
   investigationId: string;
@@ -48,7 +49,8 @@ export function SwarmChatDrawer({
   // 1. Fetch initial chat history
   useEffect(() => {
     let isMounted = true;
-    if (!investigationId) return;
+    // The example case has no saved chat
+    if (!investigationId || investigationId === "sample") return;
 
     async function loadHistory() {
       setIsLoadingHistory(true);
@@ -71,6 +73,16 @@ export function SwarmChatDrawer({
       isMounted = false;
     };
   }, [investigationId]);
+
+  // Escape closes the panel, like the other windows
+  useEffect(() => {
+    if (mode !== "drawer" || !isOpen || !onClose) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mode, isOpen, onClose]);
 
   // 2. Auto-scroll to bottom on new messages or streaming tokens
   useEffect(() => {
@@ -123,9 +135,9 @@ export function SwarmChatDrawer({
 
       setMessages((prev) => [...prev, assistantMsg]);
       setStreamingContent("");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Swarm query failed:", err);
-      setError(err.message || "The question could not be answered. Please try again.");
+      setError(errorMessage(err, "The question could not be answered. Please try again."));
       // If we got partial response before failing, save it
       if (accumulatedAnswer) {
         setMessages((prev) => [
@@ -202,10 +214,12 @@ export function SwarmChatDrawer({
   return (
     <div className={containerClasses}>
       {/* Top Banner & Controls */}
-      <div className="flex items-center justify-between px-4 py-3 bg-accent-600 text-paper-0 font-sans text-xs border-b border-accent-600 shrink-0">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400" />
-          <span className="font-semibold text-sm">Ask about this case</span>
+      <div className="flex items-center justify-between px-4 h-16 bg-paper-0 font-sans text-xs border-b border-rule shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="w-9 h-9 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center">
+            <Sparkles className="w-4 h-4" />
+          </span>
+          <span className="font-serif text-xl text-ink-900">Ask About This Case</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -213,7 +227,7 @@ export function SwarmChatDrawer({
             <>
               <button
                 onClick={handleExportTranscript}
-                className="flex items-center gap-1 px-2 py-1 bg-ink-800 hover:bg-ink-700 text-paper-0 border border-ink-700 text-[11px] transition-colors cursor-pointer rounded-lg"
+                className="flex items-center gap-1.5 h-8 px-3 bg-paper-0 hover:bg-paper-1 text-ink-900 border border-rule-dark text-xs font-semibold transition-colors cursor-pointer rounded-lg"
                 title="Save the questions and answers as a text file"
               >
                 <Download className="w-3 h-3" />
@@ -221,7 +235,8 @@ export function SwarmChatDrawer({
               </button>
               <button
                 onClick={handleClearChat}
-                className="p-1 hover:bg-accent-700 text-paper-2 transition-colors cursor-pointer"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-ink-600 hover:bg-paper-2 hover:text-ink-900 transition-colors cursor-pointer"
+                aria-label="Clear current view"
                 title="Clear current view"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -232,7 +247,8 @@ export function SwarmChatDrawer({
           {mode === "drawer" && onClose && (
             <button
               onClick={onClose}
-              className="p-1 bg-ink-800 hover:bg-scarlet-600 text-paper-0 transition-colors cursor-pointer ml-1"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-ink-600 hover:bg-paper-2 hover:text-ink-900 transition-colors cursor-pointer"
+              aria-label="Close panel"
               title="Close panel"
             >
               <X className="w-4 h-4" />

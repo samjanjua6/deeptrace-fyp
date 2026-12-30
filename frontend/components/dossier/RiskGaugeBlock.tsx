@@ -72,7 +72,7 @@ export function RiskGaugeBlock({
   return (
     <section
       aria-label="Result"
-      className={`border rounded-xl p-5 sm:p-6 font-sans select-none ${TONE_CARD[verdict.tone]}`}
+      className={`border rounded-2xl p-5 sm:p-6 font-sans shadow-sm ${TONE_CARD[verdict.tone]}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -170,9 +170,9 @@ export function RiskGaugeBlock({
             <button
               type="button"
               onClick={onOpenOverride}
-              className="px-3 py-1.5 bg-paper-0 hover:bg-paper-2 border border-rule-dark text-ink-900 text-xs font-semibold transition-colors rounded-lg cursor-pointer"
+              className="h-9 px-3.5 bg-paper-0 hover:bg-accent-50 border border-rule-dark hover:border-accent-300 text-ink-900 text-sm font-semibold transition-colors rounded-xl cursor-pointer"
             >
-              {isOverridden ? "Edit the changed score" : "Change score"}
+              {isOverridden ? "Edit Changed Score" : "Change Score"}
             </button>
           )}
         </div>

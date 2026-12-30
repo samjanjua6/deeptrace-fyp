@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
 import { useScrollLock } from "@/lib/hooks/useScrollLock";
+import { errorMessage } from "@/lib/api/wire";
 
 interface TwoFactorSetupModalProps {
   isOpen: boolean;
@@ -35,18 +36,6 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setStep("initial");
-      setError(null);
-      setSuccess(null);
-      setConfirmationCode("");
-      setDisablePassword("");
-      setDisableCode("");
-      setSetupData(null);
-    }
-  }, [isOpen]);
 
   const containerRef = useFocusTrap<HTMLDivElement>(isOpen);
   useScrollLock(isOpen);
@@ -70,8 +59,8 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
       const data = await setupMfa();
       setSetupData(data);
       setStep("enroll");
-    } catch (err: any) {
-      setError(err.message || "Failed to initialize 2FA pairing.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to initialize 2FA pairing."));
     } finally {
       setLoading(false);
     }
@@ -97,8 +86,8 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
       await refreshProfile();
       setSuccess("Two-Factor Authentication is now active on your account.");
       setStep("initial");
-    } catch (err: any) {
-      setError(err.message || "Invalid authenticator code. Please check your phone app.");
+    } catch (err) {
+      setError(errorMessage(err, "Invalid authenticator code. Please check your phone app."));
     } finally {
       setLoading(false);
     }
@@ -117,8 +106,8 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
       await refreshProfile();
       setSuccess("Two-Factor Authentication has been removed from your account.");
       setStep("initial");
-    } catch (err: any) {
-      setError(err.message || "Failed to disable 2FA. Verify password and current code.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to disable 2FA. Verify password and current code."));
     } finally {
       setLoading(false);
     }
@@ -130,32 +119,31 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
       role="dialog"
       aria-modal="true"
       aria-label="Two-Factor Authentication"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/40 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl bg-paper-0 border border-rule-dark shadow-2xl p-6 sm:p-8 font-sans rounded-lg"
+        className="w-full max-w-xl bg-paper-0 border border-rule shadow-2xl p-6 sm:p-8 font-sans rounded-2xl max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-start justify-between border-b border-rule pb-4 mb-5">
           <div className="flex items-center gap-3">
-            <div className="p-2 border border-rule-dark bg-paper-1 rounded-lg">
-              <KeyRound className="w-5 h-5 text-ink-900" />
-            </div>
+            <span className="w-12 h-12 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </span>
             <div>
-              <div className="text-[11px] font-mono uppercase tracking-widest text-ink-500">
-                Your account
-              </div>
+              <div className="text-xs font-medium text-ink-500">Your account</div>
               <h2 className="font-serif text-2xl text-ink-900 font-normal">
-                Two-factor sign-in (2FA)
+                Two-Factor Sign-In (2FA)
               </h2>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 border border-rule hover:border-accent-400 text-ink-600 hover:text-ink-900 transition-colors rounded-lg"
+            aria-label="Close"
+            className="p-2 text-ink-500 hover:text-ink-900 hover:bg-accent-50 transition-colors rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -163,14 +151,14 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
 
         {/* Alerts */}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border-l-4 border-forensic-red font-mono text-xs text-red-900 flex items-start gap-2">
+          <div className="mb-4 p-3.5 bg-red-50 rounded-xl text-sm text-red-900 flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 text-forensic-red shrink-0 mt-0.5" />
             <div>{error}</div>
           </div>
         )}
 
         {success && (
-          <div className="mb-4 p-3 bg-emerald-50 border-l-4 border-forensic-green font-mono text-xs text-emerald-900 flex items-start gap-2">
+          <div className="mb-4 p-3.5 bg-emerald-50 rounded-xl text-sm text-emerald-900 flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 text-forensic-green shrink-0 mt-0.5" />
             <div>{success}</div>
           </div>
@@ -181,27 +169,27 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
           <div className="space-y-5">
             <div className="p-4 border border-rule bg-paper-1 flex items-start justify-between gap-4 rounded-lg">
               <div>
-                <div className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-500 mb-1">
+                <div className="text-sm font-semibold text-ink-700 mb-1">
                   Status
                 </div>
                 <div className="flex items-center gap-2">
                   {isEnabled ? (
                     <>
                       <span className="w-2.5 h-2.5 rounded-full bg-forensic-green inline-block animate-pulse" />
-                      <span className="font-mono text-sm font-bold text-forensic-green tracking-wider uppercase">
+                      <span className="text-sm font-semibold text-forensic-green">
                         On
                       </span>
                     </>
                   ) : (
                     <>
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                      <span className="font-mono text-sm font-bold text-ink-700 tracking-wider uppercase">
+                      <span className="text-sm font-semibold text-ink-700">
                         Off
                       </span>
                     </>
                   )}
                 </div>
-                <p className="text-xs text-ink-600 mt-2 font-sans">
+                <p className="text-sm text-ink-600 mt-2">
                   {isEnabled
                     ? "You need a code from your authenticator app each time you sign in."
                     : "Add a code from an authenticator app, such as Google Authenticator, to protect your account."}
@@ -215,7 +203,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                   type="button"
                   onClick={handleStartEnrollment}
                   disabled={loading}
-                  className="px-5 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-lg"
+                  className="px-5 h-10 bg-accent-600 hover:bg-accent-700 text-paper-0 text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-xl"
                 >
                   {loading ? (
                     <>
@@ -225,7 +213,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                   ) : (
                     <>
                       <Smartphone className="w-3.5 h-3.5" />
-                      <span>Set up 2FA</span>
+                      <span>Set Up 2FA</span>
                     </>
                   )}
                 </button>
@@ -233,15 +221,15 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 <button
                   type="button"
                   onClick={() => setStep("disable")}
-                  className="px-4 py-2 border border-rule hover:border-forensic-red text-ink-700 hover:text-forensic-red font-mono text-xs uppercase tracking-wider transition-colors cursor-pointer rounded-lg"
+                  className="px-4 h-10 border border-rule hover:border-forensic-red text-ink-700 hover:text-forensic-red text-sm font-semibold transition-colors cursor-pointer rounded-xl"
                 >
-                  Turn off 2FA
+                  Turn Off 2FA
                 </button>
               )}
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-ink-600 hover:text-ink-900 font-mono text-xs uppercase tracking-wider transition-colors"
+                className="px-4 h-10 text-ink-600 hover:text-ink-900 text-sm font-semibold transition-colors"
               >
                 Close
               </button>
@@ -252,7 +240,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
         {/* View 2: QR Enrollment Screen */}
         {step === "enroll" && setupData && (
           <form onSubmit={handleActivate} className="space-y-5">
-            <div className="text-xs text-ink-700 leading-relaxed font-sans">
+            <div className="text-sm text-ink-700 leading-relaxed">
               Scan this code with your authenticator app:
             </div>
 
@@ -266,17 +254,17 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                   includeMargin={false}
                 />
               </div>
-              <div className="flex-1 min-w-0 w-full space-y-3 font-mono text-xs">
+              <div className="flex-1 min-w-0 w-full space-y-3 text-sm">
                 <div>
-                  <span className="text-[11px] text-ink-500 uppercase tracking-wider block mb-0.5">
+                  <span className="text-xs font-medium text-ink-500 block mb-0.5">
                     Account
                   </span>
-                  <span className="font-semibold text-ink-900 text-xs truncate block" title={user.email}>
+                  <span className="font-semibold text-ink-900 truncate block" title={user.email}>
                     {user.email}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-ink-500 uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-medium text-ink-500 block mb-1">
                     Key
                   </span>
                   <div className="flex items-center gap-1.5 p-1.5 bg-paper-0 border border-rule w-full rounded-lg">
@@ -286,7 +274,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                     <button
                       type="button"
                       onClick={handleCopySecret}
-                      className="px-2 py-1 border border-rule hover:border-accent-400 bg-paper-1 text-ink-700 hover:text-ink-900 transition-colors shrink-0 flex items-center gap-1 text-[11px] font-mono uppercase cursor-pointer rounded-md"
+                      className="px-2 py-1 border border-rule hover:border-accent-400 bg-paper-1 text-ink-700 hover:text-ink-900 transition-colors shrink-0 flex items-center gap-1 text-xs font-medium cursor-pointer rounded-md"
                       title="Copy secret key"
                     >
                       {copied ? (
@@ -311,7 +299,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
 
             {/* Confirmation input */}
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-sm font-semibold text-ink-800 mb-1.5">
                 Enter the 6-digit code from the app
               </label>
               <input
@@ -322,7 +310,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 value={confirmationCode}
                 onChange={(e) => setConfirmationCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="123456"
-                className="w-full bg-paper-0 border border-rule-dark px-3 py-2 text-center text-lg font-mono font-bold tracking-widest text-ink-900 focus:outline-none focus:bg-amber-50 rounded-lg"
+                className="w-full bg-paper-0 border border-rule-dark px-3 py-2 text-center text-lg font-mono font-bold tracking-widest text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-100 rounded-xl"
               />
             </div>
 
@@ -330,7 +318,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
               <button
                 type="submit"
                 disabled={loading || confirmationCode.length !== 6}
-                className="px-6 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-lg"
+                className="px-5 h-10 bg-accent-600 hover:bg-accent-700 text-paper-0 text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-xl"
               >
                 {loading ? (
                   <>
@@ -340,14 +328,14 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 ) : (
                   <>
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Turn on 2FA</span>
+                    <span>Turn On 2FA</span>
                   </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => setStep("initial")}
-                className="px-4 py-2 border border-rule hover:border-accent-400 text-ink-600 hover:text-ink-900 font-mono text-xs uppercase tracking-wider transition-colors rounded-lg"
+                className="px-4 h-10 border border-rule hover:border-accent-400 text-ink-600 hover:text-ink-900 text-sm font-semibold transition-colors rounded-xl"
               >
                 Cancel
               </button>
@@ -358,12 +346,12 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
         {/* View 3: Disable Screen */}
         {step === "disable" && (
           <form onSubmit={handleDisable} className="space-y-4">
-            <div className="p-3 bg-red-50 border-l-4 border-forensic-red font-mono text-xs text-red-900">
+            <div className="p-3.5 bg-red-50 rounded-xl text-sm text-red-900">
               Without 2FA, your password alone is enough to sign in. Enter your password to confirm.
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1">
+              <label className="block text-sm font-semibold text-ink-800 mb-1">
                 Password
               </label>
               <input
@@ -372,12 +360,12 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 value={disablePassword}
                 onChange={(e) => setDisablePassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full bg-paper-0 border border-rule-dark px-3 py-2 text-xs font-mono text-ink-900 focus:outline-none rounded-lg"
+                className="w-full bg-paper-0 border border-rule-dark px-3.5 h-11 text-sm text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-100 rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono font-semibold text-ink-700 uppercase tracking-wider mb-1">
+              <label className="block text-sm font-semibold text-ink-800 mb-1">
                 6-digit code from the app
               </label>
               <input
@@ -388,7 +376,7 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))}
                 placeholder="000000"
-                className="w-full bg-paper-0 border border-rule-dark px-3 py-2 text-center text-base font-mono font-bold tracking-widest text-ink-900 focus:outline-none rounded-lg"
+                className="w-full bg-paper-0 border border-rule-dark px-3 py-2 text-center text-base font-mono font-bold tracking-widest text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-100 rounded-xl"
               />
             </div>
 
@@ -396,15 +384,15 @@ export function TwoFactorSetupModal({ isOpen, onClose }: TwoFactorSetupModalProp
               <button
                 type="submit"
                 disabled={loading || !disablePassword || disableCode.length !== 6}
-                className="px-5 py-2.5 bg-forensic-red hover:bg-red-800 text-white font-mono text-xs uppercase tracking-widest font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-lg"
+                className="px-5 h-10 bg-forensic-red hover:bg-red-800 text-white text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 rounded-xl"
               >
                 {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                <span>Turn off 2FA</span>
+                <span>Turn Off 2FA</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStep("initial")}
-                className="px-4 py-2 border border-rule text-ink-600 hover:text-ink-900 font-mono text-xs uppercase tracking-wider transition-colors rounded-lg"
+                className="px-4 h-10 border border-rule text-ink-600 hover:text-ink-900 text-sm font-semibold transition-colors rounded-xl"
               >
                 Cancel
               </button>

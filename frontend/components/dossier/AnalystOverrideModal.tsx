@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { formatRecommendation } from "@/lib/types/forensics";
 import { plainTier } from "@/lib/plain";
+import { errorMessage } from "@/lib/api/wire";
 
 interface AnalystOverrideModalProps {
   isOpen: boolean;
@@ -63,8 +64,8 @@ export function AnalystOverrideModal({
     try {
       await onSave(score, reason.trim());
       onClose();
-    } catch (err: any) {
-      setError(err.message || "The new score could not be saved");
+    } catch (err) {
+      setError(errorMessage(err, "The new score could not be saved"));
     } finally {
       setIsSubmitting(false);
     }
@@ -74,16 +75,16 @@ export function AnalystOverrideModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Change the fraud risk score"
+      title="Change the Fraud Risk Score"
       maxWidth="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs font-sans">
-        <div className="grid grid-cols-2 gap-2 p-2.5 bg-paper-1 border border-rule rounded-lg">
+      <form onSubmit={handleSubmit} className="space-y-5 text-sm">
+        <div className="grid grid-cols-2 gap-3 p-4 bg-paper-1 border border-rule rounded-xl">
           <div>
             <span className="text-xs text-ink-600 block">
               Signs of tampering
             </span>
-            <span className="font-mono text-sm font-bold text-ink-900">
+            <span className="text-base font-bold text-ink-900 tabular-nums">
               {authenticityScore !== undefined ? 100 - authenticityScore : currentScore} / 100
             </span>
           </div>
@@ -91,14 +92,14 @@ export function AnalystOverrideModal({
             <span className="text-xs text-ink-600 block">
               Risky transactions
             </span>
-            <span className="font-mono text-sm font-bold text-ink-900">
+            <span className="text-base font-bold text-ink-900 tabular-nums">
               {transactionRiskScore ?? 0} / 100
             </span>
           </div>
         </div>
 
         <div>
-          <label htmlFor="override-score" className="block text-ink-800 mb-1 font-semibold">
+          <label htmlFor="override-score" className="block text-ink-800 mb-1.5 font-semibold">
             New score (0 to 100)
           </label>
 
@@ -112,13 +113,13 @@ export function AnalystOverrideModal({
               onChange={(e) => setScore(Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
               className="w-24 text-base font-bold tabular-nums"
             />
-            <span className="text-[11px] text-ink-500">
+            <span className="text-xs text-ink-500">
               Automatic score:{" "}
               <span className="font-bold text-ink-900">{currentScore}</span>
             </span>
           </div>
 
-          <div className="mt-2 p-2 bg-paper-1 border border-rule flex items-center justify-between gap-3 text-xs rounded-lg">
+          <div className="mt-3 p-3 bg-accent-50 flex items-center justify-between gap-3 rounded-xl">
             <span className="text-ink-600">This means:</span>
             <span className="font-bold text-ink-900">{plainTier(projectedTier).label}. {projectedRecommendation}</span>
           </div>
@@ -129,7 +130,7 @@ export function AnalystOverrideModal({
             <label htmlFor="override-reason" className="block text-ink-800 font-semibold">
               Reason (required)
             </label>
-            <span className={`text-[11px] ${reason.trim().length >= 10 ? "text-forensic-green" : "text-ink-400"}`}>
+            <span className={`text-xs ${reason.trim().length >= 10 ? "text-forensic-green" : "text-ink-400"}`}>
               {reason.trim().length} of at least 10 characters
             </span>
           </div>
@@ -140,17 +141,17 @@ export function AnalystOverrideModal({
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="For example: the branch confirmed the cash deposit."
-            className="w-full bg-paper-1 border border-rule p-2.5 text-ink-900 placeholder:text-ink-500 text-xs focus:outline-none focus:border-accent-500 focus:bg-paper-0 transition-colors rounded-lg"
+            className="w-full bg-paper-0 border border-rule-dark p-3 text-ink-900 placeholder:text-ink-400 text-sm focus:outline-none focus:border-accent-500 focus:ring-4 focus:ring-accent-100 transition-shadow rounded-xl"
           />
         </div>
 
         {error && (
-          <div className="bg-forensic-red/10 border border-forensic-red/40 p-2 text-forensic-red text-[11px] rounded-lg">
+          <div className="bg-red-50 p-3 text-red-900 text-sm rounded-xl">
             {error}
           </div>
         )}
 
-        <div className="pt-3 border-t border-rule flex items-center justify-end gap-3">
+        <div className="flex items-center justify-end gap-3">
           <Button
             type="button"
             variant="secondary"
@@ -164,7 +165,7 @@ export function AnalystOverrideModal({
             isLoading={isSubmitting}
             disabled={reason.trim().length < 10}
           >
-            Save new score
+            Save New Score
           </Button>
         </div>
       </form>

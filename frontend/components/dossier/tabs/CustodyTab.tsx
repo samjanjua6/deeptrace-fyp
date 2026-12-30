@@ -27,7 +27,7 @@ export function CustodyTab({ custodyEvents, onDownloadRfcToken }: CustodyTabProp
   return (
     <ul className="font-sans divide-y divide-rule border border-rule rounded-lg">
       {custodyEvents.map((evt) => {
-        const stamp = evt.metadata?.rfc3161 || (evt.payload as any)?.rfc3161;
+        const stamp = evt.metadata?.rfc3161 || evt.payload?.rfc3161;
         const isStamped = stamp?.status === "SEALED";
         return (
           <li key={evt.id} className="p-3 text-xs space-y-2">

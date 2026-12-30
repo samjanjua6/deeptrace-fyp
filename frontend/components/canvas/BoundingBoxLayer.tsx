@@ -126,9 +126,9 @@ export function BoundingBoxLayer({
       // Position pin safely outside the text area into margins/gutters
       const isRightHalf = x + w / 2 > canvasWidth * 0.45;
       let anchorX = isRightHalf ? x + w : x;
-      let anchorY = cy;
+      const anchorY = cy;
       let pinX = isRightHalf ? x + w + 55 : x - 55;
-      let pinY = cy;
+      const pinY = cy;
 
       // Ensure pin stays within canvas margins
       if (pinX > canvasWidth - 32) {

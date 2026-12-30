@@ -39,7 +39,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center font-mono font-bold uppercase tracking-wider select-none shrink-0",
+        "inline-flex items-center font-sans font-bold uppercase tracking-wider select-none shrink-0",
         variantStyles[variant],
         sizeStyles[size],
         className

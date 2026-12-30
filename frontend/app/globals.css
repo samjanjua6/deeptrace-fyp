@@ -1,37 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  /* DeepTrace light theme: clean white surfaces, cool slate ink, indigo accent */
+  /* DeepTrace theme: white cards on soft lavender, navy ink, violet accent */
   --color-paper-0: #FFFFFF;
-  --color-paper-1: #F7F8FA;
-  --color-paper-2: #EEF1F5;
-  --color-rule: #E4E7EC;
-  --color-rule-dark: #CDD3DC;
+  --color-paper-1: #F8F6FF;
+  --color-paper-2: #F0ECFE;
+  --color-rule: #E4DEF7;
+  --color-rule-dark: #CFC6EC;
 
-  --color-ink-950: #0B1220;
-  --color-ink-900: #111827;
-  --color-ink-800: #1F2937;
-  --color-ink-700: #374151;
-  --color-ink-600: #4B5563;
-  --color-ink-500: #5B6472;
-  --color-ink-400: #667080;
-  --color-ink-300: #A7AEBA;
+  --color-ink-950: #0E0B2B;
+  --color-ink-900: #15123A;
+  --color-ink-800: #26224F;
+  --color-ink-700: #3B3763;
+  --color-ink-600: #4F4B76;
+  --color-ink-500: #5E5A82;
+  --color-ink-400: #6B678F;
+  --color-ink-300: #ADA9C8;
 
-  --color-accent-50: #EEF2FF;
-  --color-accent-100: #E0E7FF;
-  --color-accent-200: #C7D2FE;
-  --color-accent-300: #A5B4FC;
-  --color-accent-400: #818CF8;
-  --color-accent-500: #6366F1;
-  --color-accent-600: #4F46E5;
-  --color-accent-700: #4338CA;
-  --color-accent-800: #3730A3;
+  --color-accent-50: #F4F1FF;
+  --color-accent-100: #EAE4FF;
+  --color-accent-200: #D9CFFE;
+  --color-accent-300: #BCA9FB;
+  --color-accent-400: #9676F4;
+  --color-accent-500: #7349EA;
+  --color-accent-600: #4F2BC4;
+  --color-accent-700: #4121A6;
+  --color-accent-800: #341A86;
 
   --color-forensic-red: #B91C1C;
   --color-forensic-amber: #A34A08;
   --color-forensic-green: #047857;
   --color-forensic-blue: #2563EB;
   --color-forensic-teal: #0F766E;
+
+  /* Rounder corners and soft violet shadows on every page */
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --shadow-sm: 0 1px 2px rgb(52 26 134 / 0.05), 0 2px 8px rgb(52 26 134 / 0.04);
+  --shadow-md: 0 2px 4px rgb(52 26 134 / 0.05), 0 8px 20px rgb(52 26 134 / 0.08);
+  --shadow-xl: 0 4px 10px rgb(52 26 134 / 0.06), 0 18px 40px rgb(52 26 134 / 0.12);
+  --shadow-2xl: 0 24px 64px rgb(30 14 90 / 0.24);
 
   /* Urdu characters use Noto Nastaliq Urdu in every text style. It must come before the
      next/font variables: those end in an Arial or Times fallback that also has Arabic letters. */
@@ -41,8 +51,8 @@
 }
 
 :root {
-  --background: #FFFFFF;
-  --foreground: #111827;
+  --background: #FAF8FF;
+  --foreground: #15123A;
 }
 
 body {
@@ -103,19 +113,41 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D5DAE1;
+  background: #CFC6EC;
   border-radius: 999px;
   border: 2px solid #FFFFFF;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #AEB5C0;
+  background: #ADA0DC;
 }
 
-/* Soft page wash behind workspace pages */
+/* Lavender page background, a little deeper in the top right corner */
 .app-canvas {
   background:
-    radial-gradient(1200px 400px at 85% -120px, rgba(99, 102, 241, 0.07), transparent 70%),
-    radial-gradient(900px 360px at -10% -80px, rgba(14, 165, 233, 0.05), transparent 70%),
-    #FAFBFC;
+    radial-gradient(900px 380px at 100% -60px, rgba(150, 118, 244, 0.16), transparent 70%),
+    #FAF8FF;
+}
+
+/* Keyboard focus is easy to see on every control */
+:where(a, button, summary, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Rows that scroll sideways, without a visible scrollbar */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

@@ -2,46 +2,12 @@
 
 import React from "react";
 import { AlertTriangle, CheckCircle } from "lucide-react";
-import { EvidenceItem, formatRecommendation } from "@/lib/types/forensics";
-
-interface MatchedEntity {
-  list_type: string;
-  entity_name: string;
-  candidate_name: string;
-  match_score: number;
-  match_type: string;
-  category?: string;
-  role?: string;
-  public_office?: string;
-  statutory_reference?: string;
-  action_directive: string;
-  risk_points: number;
-  severity: string;
-  unsc_id?: string;
-}
-
-interface NarrationRedFlag {
-  row_number?: number;
-  page_number?: number;
-  narration: string;
-  matched_term: string;
-  category: string;
-  description: string;
-  amount?: string | number;
-  date?: string;
-}
-
-interface AmlCddScreeningData {
-  overall_status?: "PROSCRIBED_MATCH" | "SANCTIONS_MATCH" | "PEP_DETECTED" | "HIGH_RISK_NARRATION" | "CLEARED";
-  account_title?: string | null;
-  cnic?: string | null;
-  nacta_match?: boolean;
-  unsc_match?: boolean;
-  pep_detected?: boolean;
-  high_risk_narration_count?: number;
-  matched_entities?: MatchedEntity[];
-  narration_red_flags?: NarrationRedFlag[];
-}
+import {
+  AmlCddScreeningData,
+  EvidenceItem,
+  NarrationRedFlag,
+  formatRecommendation,
+} from "@/lib/types/forensics";
 
 interface SBPAmlCddCardProps {
   screening?: AmlCddScreeningData | null;
@@ -59,7 +25,7 @@ export function SBPAmlCddCard({ screening, evidence, onFocusCanvas }: SBPAmlCddC
   const clearedEv = byRule("AML_CDD_CLEARED");
 
   const flags: NarrationRedFlag[] =
-    screening?.narration_red_flags || (wordsEv?.technicalDetails as any)?.red_flags || [];
+    screening?.narration_red_flags || wordsEv?.technicalDetails?.red_flags || [];
   const entities = screening?.matched_entities || [];
 
   const checks = [
@@ -76,11 +42,11 @@ export function SBPAmlCddCard({ screening, evidence, onFocusCanvas }: SBPAmlCddC
 
   const name =
     screening?.account_title ||
-    (nactaEv?.technicalDetails as any)?.candidate_name ||
-    (pepEv?.technicalDetails as any)?.candidate_name ||
-    (clearedEv?.technicalDetails as any)?.account_title ||
+    nactaEv?.technicalDetails?.candidate_name ||
+    pepEv?.technicalDetails?.candidate_name ||
+    clearedEv?.technicalDetails?.account_title ||
     null;
-  const cnic = screening?.cnic || (clearedEv?.technicalDetails as any)?.cnic || null;
+  const cnic = screening?.cnic || clearedEv?.technicalDetails?.cnic || null;
 
   if (!wasChecked) {
     return (

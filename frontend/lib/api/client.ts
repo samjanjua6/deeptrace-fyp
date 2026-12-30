@@ -15,9 +15,51 @@ import {
   UserActionResponse,
   OrgUserRole,
   DashboardMetrics,
+  AgentMessage,
+  BoundingBox,
+  PipelineStage,
+  RFC3161Seal,
+  RiskSignal,
 } from "../types/forensics";
+import { Wire } from "./wire";
 
 const API_BASE = "/api/v1";
+
+// ── What the server sends, before the field names are tidied up ───────────────
+
+type WireRisk = Wire<RiskAssessment, "id">;
+type WireSignal = Partial<RiskSignal> & {
+  signal_category?: string;
+  signalCategory?: string;
+  rule_id?: string;
+  raw_score?: number;
+  rawScore?: number;
+  weighted_score?: number;
+  weightedScore?: number;
+  is_deterministic?: boolean;
+};
+type WireInvestigation = Wire<Investigation, "id" | "status" | "createdAt" | "updatedAt"> & {
+  description?: string;
+};
+type WireDocument = Wire<Document, "id"> & {
+  original_filename?: string;
+  file_size_bytes?: number;
+  created_at?: string;
+  createdAt?: string;
+};
+type WirePage = Wire<DocumentPage, "id"> & { rendered_image_path?: string };
+type WireCustodyEvent = Wire<CustodyEvent, "id"> & {
+  actor_id?: string;
+  actorId?: string;
+  actor_type?: string;
+  created_at?: string;
+};
+type WireBox = Wire<BoundingBox, "id" | "x" | "y" | "width" | "height">;
+type WireEvidence = Omit<Wire<EvidenceItem, "id">, "bounding_boxes" | "boundingBoxes"> & {
+  bounding_boxes?: WireBox[];
+  boundingBoxes?: WireBox[];
+};
+type WireSession = Wire<AgentSessionInfo, "id" | "status" | "startedAt" | "agentRole">;
 
 export interface TokenResponse {
   access_token: string;
@@ -373,38 +415,35 @@ export async function ensureAuth(): Promise<string> {
 
 export async function getInvestigations(): Promise<Investigation[]> {
   await ensureAuth().catch(() => {});
-  const res = await fetch(`${API_BASE}/investigations`, {
-    headers: getAuthHeaders(),
+  // The server sends at most 100 cases at a time, so keep asking until the last page
+  const pageSize = 100;
+  const list: WireInvestigation[] = [];
+  for (let page = 1; ; page++) {
+    const res = await fetch(`${API_BASE}/investigations?page=${page}&page_size=${pageSize}`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) throw new Error("Failed to fetch investigations");
+    const batch = await res.json();
+    list.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return list.map((data) => {
+    const risk = data.riskAssessment || data.risk_assessment;
+    return {
+      id: data.id,
+      caseNumber: data.case_number || data.caseNumber || "",
+      title: data.title || "",
+      notes: data.description || data.notes || "",
+      status: data.status,
+      organizationId: data.organization_id || data.organizationId || "",
+      createdAt: data.created_at || data.createdAt,
+      updatedAt: data.updated_at || data.updatedAt,
+      riskAssessment: risk
+        ? normalizeRiskAssessment(risk, data.id)
+        : undefined,
+      documents: data.documents,
+    };
   });
-  if (!res.ok) throw new Error("Failed to fetch investigations");
-  const list = await res.json();
-  return (list || []).map((data: any) => ({
-    id: data.id,
-    caseNumber: data.case_number || data.caseNumber || "",
-    title: data.title || "",
-    notes: data.description || data.notes || "",
-    status: data.status,
-    organizationId: data.organization_id || data.organizationId || "",
-    createdAt: data.created_at || data.createdAt,
-    updatedAt: data.updated_at || data.updatedAt,
-    riskAssessment: (data.riskAssessment || data.risk_assessment)
-      ? normalizeRiskAssessment(data.riskAssessment || data.risk_assessment, data.id)
-      : data.risk_score !== undefined && data.risk_score !== null
-      ? {
-          id: "",
-          investigationId: data.id,
-          overallScore: data.risk_score,
-          riskTier: data.risk_tier || "LOW",
-          actionDirective: "STRAIGHT_THROUGH_APPROVAL",
-          recommendedAction: "Recommend: Straight-Through Approval (Standard Underwriting)",
-          authenticityScore: Math.max(0, 100 - data.risk_score),
-          transactionRiskScore: 0,
-          createdAt: data.created_at || data.createdAt,
-          updatedAt: data.updated_at || data.updatedAt,
-        }
-      : undefined,
-    documents: data.documents,
-  }));
 }
 
 export async function getInvestigation(id: string): Promise<Investigation> {
@@ -466,7 +505,7 @@ export async function getDocuments(investigationId: string): Promise<Document[]>
   });
   if (!res.ok) throw new Error("Failed to fetch documents");
   const raw = await res.json();
-  return (raw || []).map((d: any) => ({
+  return (raw || []).map((d: WireDocument) => ({
     id: d.id,
     investigationId: d.investigation_id || d.investigationId || investigationId,
     fileName: d.original_filename || d.fileName || "",
@@ -481,15 +520,20 @@ export async function getDocuments(investigationId: string): Promise<Document[]>
   }));
 }
 
+/** The statement belongs to another bank than the one the user works in. It was not saved. */
+export class BankMismatchError extends Error {}
+
 export async function uploadDocument(
   investigationId: string,
   file: File,
-  documentType = "BANK_STATEMENT"
+  documentType = "BANK_STATEMENT",
+  allowOtherBank = false
 ): Promise<Document> {
   await ensureAuth().catch(() => {});
   const formData = new FormData();
   formData.append("file", file);
   formData.append("document_type", documentType);
+  if (allowOtherBank) formData.append("allow_other_bank", "true");
 
   const headers: HeadersInit = {};
   if (authToken) {
@@ -513,6 +557,7 @@ export async function uploadDocument(
       (typeof errorData.detail === "string" ? errorData.detail : "") ||
       errorData.message ||
       `Upload failed with status ${res.status}`;
+    if (errorData.error?.code === "BANK_MISMATCH") throw new BankMismatchError(message);
     throw new Error(message);
   }
   const d = await res.json();
@@ -544,7 +589,7 @@ export async function getDocumentPages(
   );
   if (!res.ok) throw new Error("Failed to fetch document pages");
   const pages = await res.json();
-  return (pages || []).map((p: any) => ({
+  return (pages || []).map((p: WirePage) => ({
     id: p.id,
     documentId: p.document_id || p.documentId || documentId,
     pageNumber: p.page_number ?? p.pageNumber ?? 1,
@@ -573,7 +618,7 @@ export async function getCustodyEvents(
   );
   if (!res.ok) throw new Error("Failed to fetch custody events");
   const events = await res.json();
-  return (events || []).map((e: any) => ({
+  return (events || []).map((e: WireCustodyEvent) => ({
     id: e.id,
     investigationId: e.investigation_id || e.investigationId || investigationId,
     eventType: e.event_type || e.eventType || "",
@@ -605,7 +650,7 @@ export async function downloadRFC3161Token(
 export async function verifyRFC3161Token(
   investigationId: string,
   eventId: string
-): Promise<any> {
+): Promise<RFC3161Seal> {
   await ensureAuth().catch(() => {});
   const res = await fetch(
     `${API_BASE}/investigations/${investigationId}/custody/${eventId}/rfc3161-verify`,
@@ -639,7 +684,7 @@ export async function triggerPipeline(
     investigationId: data.investigation_id || data.investigationId || investigationId,
     status: data.status,
     stagesCount: (data.stages || []).length,
-    stages: (data.stages || []).map((s: any) => ({
+    stages: (data.stages || []).map((s: Wire<PipelineStage, "id" | "status">) => ({
       id: s.id,
       stageType: s.stage_type || s.stageType,
       stageOrder: s.stage_order ?? s.stageOrder,
@@ -668,7 +713,7 @@ export async function getPipelineStatus(
     investigationId: data.investigation_id || data.investigationId || investigationId,
     status: data.status,
     stagesCount: (data.stages || []).length,
-    stages: (data.stages || []).map((s: any) => ({
+    stages: (data.stages || []).map((s: Wire<PipelineStage, "id" | "status">) => ({
       id: s.id,
       stageType: s.stage_type || s.stageType,
       stageOrder: s.stage_order ?? s.stageOrder,
@@ -694,7 +739,7 @@ export async function getEvidence(
   );
   if (!res.ok) throw new Error("Failed to fetch evidence items");
   const raw = await res.json();
-  return (raw || []).map((item: any) => ({
+  return (raw || []).map((item: WireEvidence) => ({
     id: item.id,
     documentId: item.document_id || item.documentId || "",
     pipelineStageId: item.pipeline_stage_id || item.pipelineStageId || "",
@@ -710,7 +755,7 @@ export async function getEvidence(
     actualValue: item.actual_value || item.actualValue,
     discrepancy: item.discrepancy,
     technicalDetails: item.technical_details || item.technicalDetails,
-    boundingBoxes: (item.bounding_boxes || item.boundingBoxes || []).map((b: any) => ({
+    boundingBoxes: (item.bounding_boxes || item.boundingBoxes || []).map((b) => ({
       id: b.id,
       evidenceItemId: b.evidence_item_id || b.evidenceItemId || item.id,
       pageNumber: b.page_number ?? b.pageNumber ?? 1,
@@ -729,7 +774,7 @@ export async function getEvidence(
   }));
 }
 
-function normalizeRiskAssessment(r: any, fallbackInvestigationId: string): RiskAssessment {
+function normalizeRiskAssessment(r: WireRisk, fallbackInvestigationId: string): RiskAssessment {
   return {
     id: r.id,
     investigationId: r.investigation_id || r.investigationId || fallbackInvestigationId,
@@ -751,7 +796,7 @@ function normalizeRiskAssessment(r: any, fallbackInvestigationId: string): RiskA
     transactionRiskScore: r.transaction_risk_score ?? r.transactionRiskScore ?? 0,
     transactionRiskTier: r.transaction_risk_tier || r.transactionRiskTier || "CLEAN",
     fusionParameters: r.fusion_parameters || r.fusionParameters,
-    riskSignals: (r.risk_signals || r.riskSignals || []).map((s: any) => ({
+    riskSignals: (r.risk_signals || r.riskSignals || []).map((s: WireSignal) => ({
       id: s.id || s.signal_category || s.signalCategory || "signal",
       category: s.signal_category || s.signalCategory || "GENERAL",
       ruleId: s.rule_id || s.ruleId || s.signal_category || "",
@@ -802,9 +847,16 @@ export async function overrideRiskScore(
   return normalizeRiskAssessment(r, investigationId);
 }
 
+export interface LeadInvestigatorAnalysis {
+  model_provider?: string;
+  model_name?: string;
+  english_summary?: string;
+  urdu_summary?: string;
+}
+
 export async function getLeadInvestigatorAnalysis(
   investigationId: string
-): Promise<any> {
+): Promise<LeadInvestigatorAnalysis> {
   await ensureAuth().catch(() => {});
   const res = await fetch(
     `${API_BASE}/investigations/${investigationId}/analysis`,
@@ -943,7 +995,7 @@ export async function getAgentChatHistory(
     modelProvider: data.model_provider,
     modelName: data.model_name,
     status: data.status,
-    messages: (data.messages || []).map((m: any) => ({
+    messages: (data.messages || []).map((m: Wire<AgentMessage, "id" | "role" | "content">) => ({
       id: m.id,
       role: m.role,
       content: m.content,
@@ -967,7 +1019,7 @@ export async function getAgentSessions(
   );
   if (!res.ok) return [];
   const sessions = await res.json();
-  return (sessions || []).map((s: any) => ({
+  return (sessions || []).map((s: WireSession) => ({
     id: s.id,
     agentRole: s.agent_role || s.agentRole,
     modelProvider: s.model_provider || s.modelProvider,

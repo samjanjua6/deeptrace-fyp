@@ -13,7 +13,7 @@ export function HairlineRule({ label, className = "" }: HairlineRuleProps) {
   return (
     <div className={`relative flex items-center my-6 ${className}`}>
       <div className="flex-grow border-t border-rule" />
-      <span className="flex-shrink mx-4 font-mono text-[11px] tracking-[0.2em] uppercase text-ink-500 bg-paper-0 px-2">
+      <span className="flex-shrink mx-4 font-sans text-[11px] tracking-[0.2em] uppercase text-ink-500 bg-paper-0 px-2">
         {label}
       </span>
       <div className="flex-grow border-t border-rule" />

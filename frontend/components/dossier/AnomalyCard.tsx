@@ -34,9 +34,9 @@ export function AnomalyCard({
 
   // Places on the document that this finding points to
   const places: { label: string; page?: number }[] = details?.endpoints?.length
-    ? details.endpoints.map((ep: any) => ({ label: ep.label || `Page ${ep.page}`, page: ep.page }))
+    ? details.endpoints.map((ep) => ({ label: ep.label || `Page ${ep.page}`, page: ep.page }))
     : details?.anchor_type === "MULTI_PAGE_SPAN" && details?.anchors?.length
-    ? details.anchors.map((a: any) => ({ label: a.label || `Page ${a.pageNumber}`, page: a.pageNumber }))
+    ? details.anchors.map((a) => ({ label: a.label || `Page ${a.pageNumber}`, page: a.pageNumber }))
     : item.pageNumber
     ? [
         {

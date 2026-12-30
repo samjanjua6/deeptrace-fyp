@@ -35,18 +35,18 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen app-canvas flex flex-col items-center justify-center p-6 font-mono text-ink-900 select-none">
-          <div className="max-w-lg w-full border border-rule-dark p-8 shadow-2xl space-y-4 rounded-lg">
+        <div className="min-h-screen app-canvas flex flex-col items-center justify-center p-6 text-ink-900">
+          <div className="max-w-lg w-full bg-paper-0 border border-rule p-8 shadow-xl space-y-4 rounded-2xl">
             <div className="flex items-center gap-3 border-b border-rule pb-3">
               <AlertTriangle className="w-6 h-6 text-forensic-red shrink-0" />
               <div>
-                <h2 className="font-serif text-xl font-bold text-ink-900 tracking-tight">
+                <h2 className="font-serif text-2xl text-ink-900 tracking-tight">
                   This page stopped working
                 </h2>
               </div>
             </div>
 
-            <p className="text-xs text-ink-700 leading-relaxed">
+            <p className="text-sm text-ink-700 leading-relaxed">
               Reload the page to try again.
             </p>
 
@@ -60,7 +60,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
             <button
               onClick={() => window.location.reload()}
-              className="w-full px-5 py-2.5 bg-accent-600 hover:bg-accent-700 text-paper-0 font-mono text-xs uppercase tracking-widest font-semibold transition-colors flex items-center justify-center gap-2 rounded-lg"
+              className="w-full h-11 bg-accent-600 hover:bg-accent-700 text-paper-0 text-sm font-semibold transition-colors flex items-center justify-center gap-2 rounded-xl cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Reload

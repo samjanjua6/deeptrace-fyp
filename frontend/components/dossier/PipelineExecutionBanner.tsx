@@ -35,7 +35,7 @@ export function PipelineExecutionBanner({
   const activeStage = pipelineRun?.stages?.find((s) => s.status === "RUNNING");
 
   return (
-    <div role="status" className="bg-amber-50 border border-amber-600/40 px-4 py-3 text-sm text-ink-900 flex items-center gap-3 rounded-lg">
+    <div role="status" className="bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-ink-900 flex items-center gap-3 rounded-lg">
       <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
       <span className="flex-1">
         {activeStage ? STEPS[activeStage.stageType] ?? "Running a check" : "Running the checks"}…

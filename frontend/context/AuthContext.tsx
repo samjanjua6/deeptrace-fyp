@@ -57,8 +57,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (profile.organization_id) {
         setActiveOrg({
           id: profile.organization_id,
-          name: profile.organization_name || "Meezan Bank Ltd",
-          slug: profile.organization_slug || "meezan-bank",
+          name: profile.organization_name || "",
+          slug: profile.organization_slug || "",
         });
       }
       const orgs = await getOrganizations().catch(() => []);

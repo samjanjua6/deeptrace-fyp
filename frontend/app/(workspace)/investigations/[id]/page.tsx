@@ -34,14 +34,29 @@ function DetailSection({
 }) {
   return (
     <details className="group">
-      <summary className="flex items-center gap-2 px-4 py-3 cursor-pointer list-none select-none text-sm text-ink-900 hover:bg-paper-1 rounded-xl [&::-webkit-details-marker]:hidden">
+      <summary className="flex items-center gap-2 px-5 py-3.5 cursor-pointer list-none select-none text-sm text-ink-900 hover:bg-accent-50 [&::-webkit-details-marker]:hidden">
         <ChevronRight className="w-4 h-4 text-ink-500 transition-transform group-open:rotate-90" />
         <span className="font-semibold">{title}</span>
         <span className="text-xs text-ink-500">{hint}</span>
       </summary>
-      <div className="px-4 pb-4 pt-1">{children}</div>
+      <div className="px-5 pb-5 pt-1">{children}</div>
     </details>
   );
+}
+
+const subscribeToStorage = (onChange: () => void) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
+
+/** The width saved in this browser, in percent, or null when there is none that fits. */
+function readSplitRatio(key: string): number | null {
+  try {
+    const value = parseFloat(localStorage.getItem(key) ?? "");
+    return value >= 20 && value <= 80 ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function InvestigationWorkspacePage() {
@@ -107,10 +122,11 @@ export default function InvestigationWorkspacePage() {
   const tableMissing =
     !isSample && isFinancial && stage6?.status === "COMPLETED" && !financialData?.rows?.length;
 
-  const showEvidence = (id: string) => {
+  const showEvidence = (id: string | null) => {
     setActiveEvidenceId(id);
     const ev = evidence.find((e) => e.id === id);
-    if (ev && ev.pageNumber) setFocusedPageNumber(ev.pageNumber);
+    const page = ev?.boundingBoxes?.[0]?.pageNumber ?? ev?.pageNumber;
+    if (page) setFocusedPageNumber(page);
   };
 
   const openFinding = (id: string) => {
@@ -123,36 +139,31 @@ export default function InvestigationWorkspacePage() {
 
   // ── Adjustable Workbench Division State (Viewer vs. Explanation) ──────────
   const workbenchRef = React.useRef<HTMLDivElement>(null);
-  const [splitRatio, setSplitRatio] = React.useState<number>(() =>
-    viewMode === "split" && isFinancial ? 50 : 58
-  );
   const [isDragging, setIsDragging] = React.useState<boolean>(false);
 
-  // Restore saved ratio for active viewMode or fall back to default
-  React.useEffect(() => {
-    try {
-      const key = `deeptrace_split_pct_${viewMode}`;
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        const val = parseFloat(saved);
-        if (!isNaN(val) && val >= 20 && val <= 80) {
-          setSplitRatio(val);
-          return;
-        }
-      }
-    } catch {}
-    setSplitRatio(viewMode === "split" && isFinancial ? 50 : 58);
-  }, [viewMode, isFinancial]);
+  // Each view keeps its own width: the one just set, else the one saved in this browser, else the default
+  const splitKey = `deeptrace_split_pct_${viewMode}`;
+  const savedRatio = React.useSyncExternalStore(
+    subscribeToStorage,
+    () => readSplitRatio(splitKey),
+    () => null
+  );
+  const [chosenRatio, setChosenRatio] = React.useState<Record<string, number>>({});
+  const splitRatio =
+    chosenRatio[splitKey] ?? savedRatio ?? (viewMode === "split" && isFinancial ? 50 : 58);
+  const setSplitRatio = React.useCallback(
+    (value: number) => setChosenRatio((prev) => ({ ...prev, [splitKey]: value })),
+    [splitKey]
+  );
 
-  // Persist user-adjusted split ratio to localStorage
+  // Save the width once the reader lets go
   React.useEffect(() => {
-    if (!isDragging) {
-      try {
-        const key = `deeptrace_split_pct_${viewMode}`;
-        localStorage.setItem(key, splitRatio.toFixed(1));
-      } catch {}
-    }
-  }, [splitRatio, isDragging, viewMode]);
+    const value = chosenRatio[splitKey];
+    if (isDragging || value === undefined) return;
+    try {
+      localStorage.setItem(splitKey, value.toFixed(1));
+    } catch {}
+  }, [chosenRatio, splitKey, isDragging]);
 
   // Handle pointer down on the splitter grip
   const handleSplitterPointerDown = React.useCallback(
@@ -166,28 +177,31 @@ export default function InvestigationWorkspacePage() {
 
   // Reset split ratio to default on double-click
   const handleResetSplit = React.useCallback(() => {
-    const def = viewMode === "split" && isFinancial ? 50 : 58;
-    setSplitRatio(def);
     try {
-      localStorage.removeItem(`deeptrace_split_pct_${viewMode}`);
+      localStorage.removeItem(splitKey);
     } catch {}
-  }, [viewMode, isFinancial]);
+    setChosenRatio((prev) => {
+      const next = { ...prev };
+      delete next[splitKey];
+      return next;
+    });
+  }, [splitKey]);
 
   // Keyboard navigation for splitter handle
   const handleSplitterKeyDown = React.useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setSplitRatio((prev) => Math.max(20, Math.min(80, prev - 2)));
+        setSplitRatio(Math.max(20, splitRatio - 2));
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        setSplitRatio((prev) => Math.max(20, Math.min(80, prev + 2)));
+        setSplitRatio(Math.min(80, splitRatio + 2));
       } else if (e.key === "Home" || e.key === "Enter") {
         e.preventDefault();
         handleResetSplit();
       }
     },
-    [handleResetSplit]
+    [handleResetSplit, setSplitRatio, splitRatio]
   );
 
   // Track global pointer movements during active drag
@@ -222,17 +236,16 @@ export default function InvestigationWorkspacePage() {
       window.removeEventListener("pointerup", handlePointerUp);
       window.removeEventListener("pointercancel", handlePointerUp);
     };
-  }, [isDragging]);
+  }, [isDragging, setSplitRatio]);
 
   if (isLoading) {
-    return <DocketLoadingView documentType={documentType} />;
+    return <DocketLoadingView />;
   }
 
   if (!isSample && (fetchError || !investigation)) {
     return (
       <DocketErrorView
         investigationId={investigationId}
-        documentType={documentType}
         fetchError={fetchError}
       />
     );
@@ -250,11 +263,10 @@ export default function InvestigationWorkspacePage() {
   );
 
   return (
-    <div className="flex flex-col min-h-screen lg:h-screen w-full lg:overflow-hidden bg-paper-0 text-ink-900">
+    <div className="flex flex-col lg:h-[calc(100dvh-4rem)] w-full lg:overflow-hidden text-ink-900">
       <StudioHeader
         caseNumber={caseNumber}
         caseTitle={caseTitle}
-        documentType={documentType}
         isSample={isSample}
         isFinancial={isFinancial}
         viewMode={viewMode}
@@ -276,15 +288,11 @@ export default function InvestigationWorkspacePage() {
             evidence={evidence}
             activeEvidenceId={activeEvidenceId}
             onSelectEvidence={(id) => {
-              setActiveEvidenceId(id);
-              if (id) {
-                const ev = evidence.find((e) => e.id === id);
-                if (ev && ev.pageNumber) {
-                  setFocusedPageNumber(ev.pageNumber);
-                }
-              }
+              setSelectedRowIndex(null);
+              showEvidence(id);
             }}
-            focusedPageNumber={focusedPageNumber}
+            currentPage={focusedPageNumber ?? 1}
+            onPageChange={setFocusedPageNumber}
           />
         </div>
 
@@ -309,6 +317,7 @@ export default function InvestigationWorkspacePage() {
               financialData={financialData}
               activeEvidenceId={activeEvidenceId}
               selectedRowIndex={selectedRowIndex}
+              documentPage={focusedPageNumber ?? 1}
               onSelectRow={(row, index) => {
                 setSelectedRowIndex(index);
                 if (row.pageNumber) {
@@ -327,13 +336,7 @@ export default function InvestigationWorkspacePage() {
                   }
                 }
               }}
-              onSelectEvidence={(evId) => {
-                setActiveEvidenceId(evId);
-                const ev = evidence.find((e) => e.id === evId);
-                if (ev && ev.pageNumber) {
-                  setFocusedPageNumber(ev.pageNumber);
-                }
-              }}
+              onSelectEvidence={showEvidence}
               onFocusCanvas={(pageNumber) => {
                 setFocusedPageNumber(pageNumber);
               }}
@@ -342,7 +345,7 @@ export default function InvestigationWorkspacePage() {
         ) : (
           <div
             style={{ "--pane": `${100 - splitRatio}%` } as React.CSSProperties}
-            className="w-full lg:w-[var(--pane)] lg:flex-1 lg:h-full lg:overflow-y-auto bg-paper-0 p-4 sm:p-6 space-y-6 min-w-0"
+            className="w-full lg:w-[var(--pane)] lg:flex-1 lg:h-full lg:overflow-y-auto p-4 sm:p-6 space-y-6 min-w-0"
           >
             <PipelineExecutionBanner
               isAnalyzing={isAnalyzing}
@@ -372,15 +375,7 @@ export default function InvestigationWorkspacePage() {
                 tableMissing={tableMissing}
                 isUnscored={findingsUnscored}
                 activeEvidenceId={activeEvidenceId}
-                onSelectEvidence={(id) => {
-                  setActiveEvidenceId(id);
-                  if (id) {
-                    const ev = evidence.find((e) => e.id === id);
-                    if (ev && ev.pageNumber) {
-                      setFocusedPageNumber(ev.pageNumber);
-                    }
-                  }
-                }}
+                onSelectEvidence={showEvidence}
                 onFocusCanvas={(pageNum) => setFocusedPageNumber(pageNum)}
               />
             )}
@@ -398,18 +393,9 @@ export default function InvestigationWorkspacePage() {
                         (e.ruleId || "").includes("BALANCE") ||
                         (e.ruleId || "").includes("LEDGER")
                     );
-                    if (mathEv) {
-                      setActiveEvidenceId(mathEv.id);
-                      if (mathEv.pageNumber) setFocusedPageNumber(mathEv.pageNumber);
-                    }
+                    if (mathEv) showEvidence(mathEv.id);
                   }}
-                  onSelectEvidence={(id) => {
-                    setActiveEvidenceId(id);
-                    const ev = evidence.find((e) => e.id === id);
-                    if (ev && ev.pageNumber) {
-                      setFocusedPageNumber(ev.pageNumber);
-                    }
-                  }}
+                  onSelectEvidence={showEvidence}
                   onFocusCanvas={(pageNum) => setFocusedPageNumber(pageNum)}
                 />
               </div>
@@ -432,7 +418,7 @@ export default function InvestigationWorkspacePage() {
             )}
 
             {/* Extra detail, closed until someone wants it */}
-            <div className="divide-y divide-rule border border-rule rounded-xl bg-paper-0">
+            <div className="divide-y divide-rule border border-rule rounded-2xl bg-paper-0 shadow-sm overflow-hidden">
               <DetailSection title="Written summary" hint="English and Urdu">
                 <CreditOfficerBriefing
                   investigationId={investigationId}
@@ -463,14 +449,14 @@ export default function InvestigationWorkspacePage() {
         )}
       </div>
 
-      <AnalystOverrideModal
-        isOpen={isOverrideOpen}
+      {isOverrideOpen && <AnalystOverrideModal
+        isOpen
         onClose={() => setIsOverrideOpen(false)}
         currentScore={risk.overallScore}
         authenticityScore={risk.authenticityScore}
         transactionRiskScore={risk.transactionRiskScore}
         onSave={handleOverrideSave}
-      />
+      />}
 
       <SwarmChatDrawer
         investigationId={investigationId}

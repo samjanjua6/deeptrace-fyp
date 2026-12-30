@@ -56,13 +56,13 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
-      className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 font-mono select-none"
+      className="fixed inset-0 z-50 bg-ink-950/40 backdrop-blur-sm flex items-center justify-center p-4 font-sans"
       onClick={onClose}
     >
       {/* Inner panel — stop clicks propagating to backdrop */}
       <div
         className={cn(
-          "bg-paper-0 border border-rule-dark shadow-2xl w-full p-6 relative rounded-lg",
+          "bg-paper-0 border border-rule shadow-2xl w-full p-6 relative rounded-2xl max-h-[90vh] overflow-y-auto",
           maxWidthStyles[maxWidth],
           className
         )}
@@ -72,14 +72,14 @@ export function Modal({
           <div className="flex items-start justify-between border-b border-rule pb-3 mb-4">
             <div>
               {category && (
-                <span className="text-[11px] text-ink-500 uppercase tracking-widest block font-semibold">
+                <span className="text-xs text-ink-500 block font-medium">
                   {category}
                 </span>
               )}
               {title && (
                 <h2
                   id={titleId}
-                  className="font-serif text-xl text-ink-900 font-semibold tracking-tight"
+                  className="font-serif text-2xl text-ink-900 tracking-tight"
                 >
                   {title}
                 </h2>
@@ -87,7 +87,7 @@ export function Modal({
             </div>
             <button
               onClick={onClose}
-              className="text-ink-500 hover:text-ink-900 p-1 transition-colors leading-none"
+              className="text-ink-500 hover:text-ink-900 hover:bg-accent-50 p-2 -m-1 rounded-lg transition-colors leading-none cursor-pointer"
               aria-label="Close dialog"
             >
               <X className="w-4 h-4" />

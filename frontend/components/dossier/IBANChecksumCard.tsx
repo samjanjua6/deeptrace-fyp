@@ -26,7 +26,7 @@ export function IBANChecksumCard({
   const failure = evidence?.find(
     (e) => e.ruleId === "RULE_PK_IBAN_CHECKSUM_INVALID" || e.category === "IBAN_CHECKSUM_FAILURE"
   );
-  const details = failure?.technicalDetails as any;
+  const details = failure?.technicalDetails;
 
   const valid = failure ? false : isValid;
   const rawIban: string | undefined = iban || details?.raw_iban || details?.iban;

@@ -40,7 +40,7 @@ export function DossierActionRibbon({
   return (
     <div className="font-sans space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl text-ink-900 tracking-tight">Details</h2>
+        <h2 className="font-serif text-2xl text-ink-900 tracking-tight">Details</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
@@ -49,7 +49,7 @@ export function DossierActionRibbon({
             leftIcon={<MessageCircleQuestion className="w-3.5 h-3.5" />}
             className="whitespace-nowrap"
           >
-            Ask a question
+            Ask a Question
           </Button>
           {!isSample && (
             <Button
@@ -60,7 +60,7 @@ export function DossierActionRibbon({
               leftIcon={!isAnalyzing ? <RefreshCw className="w-3.5 h-3.5" /> : undefined}
               className="whitespace-nowrap"
             >
-              Check again
+              Check Again
             </Button>
           )}
         </div>
@@ -83,7 +83,7 @@ export function DossierActionRibbon({
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className="px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none rounded-full bg-paper-2 text-ink-700">
+              <span className="px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none rounded-full bg-accent-100 text-accent-700">
                 {tab.count}
               </span>
             )}

@@ -3,10 +3,25 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Masthead } from "@/components/editorial/Masthead";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterPills } from "@/components/ui/FilterPills";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { StatCard, StatRow } from "@/components/ui/StatCard";
 import { useAuth } from "@/context/AuthContext";
 import { getDashboardMetrics, getInvestigations } from "@/lib/api/client";
 import { DashboardMetrics, Investigation } from "@/lib/types/forensics";
+import {
+  caseRisk,
+  matchesRiskFilter,
+  plainTier,
+  RISK_FILTERS,
+  TONE_BAR,
+  TONE_CHIP,
+  TONE_TEXT,
+  type RiskFilter,
+} from "@/lib/plain";
 import {
   ArrowRight,
   Award,
@@ -18,10 +33,10 @@ import {
   Fingerprint,
   GraduationCap,
   Inbox,
+  LayoutDashboard,
   Plus,
-  RotateCcw,
+  RefreshCw,
   ScanEye,
-  Search,
   ShieldAlert,
   ShieldCheck,
   UploadCloud,
@@ -30,17 +45,16 @@ import {
 } from "lucide-react";
 
 type Vertical = "banking" | "credential" | "academic";
-type CaseStatus = "Critical" | "Review" | "Low risk" | "Not scored";
+
+const LATEST_CASES = 20;
 
 interface CaseRow {
   id: string;
   caseId: string;
   title: string;
-  fileName: string;
-  category: string;
   created: string;
   score: number | null;
-  status: CaseStatus;
+  tier: string | null;
 }
 
 const VERTICALS: {
@@ -49,7 +63,6 @@ const VERTICALS: {
   desc: string;
   icon: LucideIcon;
   live: boolean;
-  dropText: string;
 }[] = [
   {
     id: "banking",
@@ -57,7 +70,6 @@ const VERTICALS: {
     desc: "Balances, IBAN, fonts and file history",
     icon: Building2,
     live: true,
-    dropText: "Add a bank statement to start a case",
   },
   {
     id: "credential",
@@ -65,7 +77,6 @@ const VERTICALS: {
     desc: "Not available yet",
     icon: Award,
     live: false,
-    dropText: "Drop a certificate (Coursera, edX, Credly) for verification",
   },
   {
     id: "academic",
@@ -73,7 +84,6 @@ const VERTICALS: {
     desc: "Not available yet",
     icon: GraduationCap,
     live: false,
-    dropText: "Drop a BISE Matric or Intermediate result card",
   },
 ];
 
@@ -84,53 +94,12 @@ const PIPELINE = [
   { name: "Check the numbers", desc: "Balances, IBAN, then a score", icon: Calculator },
 ];
 
-const STATUS_STYLES: Record<CaseStatus, { chip: string; dot: string; bar: string; text: string }> = {
-  Critical: {
-    chip: "bg-red-50 text-red-700 ring-red-200",
-    dot: "bg-red-500",
-    bar: "bg-red-500",
-    text: "text-red-700",
-  },
-  Review: {
-    chip: "bg-amber-50 text-amber-700 ring-amber-200",
-    dot: "bg-amber-500",
-    bar: "bg-amber-500",
-    text: "text-amber-700",
-  },
-  "Low risk": {
-    chip: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    dot: "bg-emerald-500",
-    bar: "bg-emerald-500",
-    text: "text-emerald-700",
-  },
-  "Not scored": {
-    chip: "bg-paper-1 text-ink-500 ring-rule",
-    dot: "bg-ink-300",
-    bar: "bg-ink-300",
-    text: "text-ink-400",
-  },
-};
-
 function toRow(inv: Investigation): CaseRow {
-  const ra = inv.riskAssessment;
-  const score = ra ? ra.overriddenScore ?? ra.overallScore ?? null : null;
-  let status: CaseStatus = "Not scored";
-  if (score !== null) status = score > 70 ? "Critical" : score < 25 ? "Low risk" : "Review";
-
-  const lower = (inv.title || "").toLowerCase();
-  let category = "Bank statement";
-  if (/cert|coursera|degree|credly|edx/.test(lower)) category = "Digital credential";
-  else if (/bise|matric|inter/.test(lower)) category = "Academic result";
-
-  const docs = (inv as unknown as { documents?: { originalFilename?: string; original_filename?: string }[] }).documents;
-  const fileName = docs?.[0]?.originalFilename || docs?.[0]?.original_filename || "";
-
+  const { score, tier } = caseRisk(inv);
   return {
     id: inv.id,
     caseId: inv.caseNumber || inv.id.slice(0, 8),
     title: inv.title || "Untitled case",
-    fileName,
-    category,
     created: inv.createdAt
       ? new Date(inv.createdAt).toLocaleString("en-GB", {
           day: "numeric",
@@ -140,61 +109,27 @@ function toRow(inv: Investigation): CaseRow {
         })
       : "—",
     score,
-    status,
+    tier,
   };
-}
-
-function StatCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  icon: LucideIcon;
-  tone: "accent" | "red" | "sky" | "emerald";
-}) {
-  const tones = {
-    accent: "bg-accent-50 text-accent-600 ring-accent-100",
-    red: "bg-red-50 text-red-600 ring-red-100",
-    sky: "bg-sky-50 text-sky-600 ring-sky-100",
-    emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100",
-  };
-  return (
-    <div className="group bg-paper-0 border border-rule rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-      <div className="flex items-start justify-between">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-500 font-semibold">
-          {label}
-        </span>
-        <span className={`w-9 h-9 rounded-xl ring-1 flex items-center justify-center ${tones[tone]}`}>
-          <Icon className="w-[18px] h-[18px]" />
-        </span>
-      </div>
-      <div className="mt-2 font-serif text-4xl tracking-tight text-ink-900 tabular-nums">{value}</div>
-      <div className="mt-1.5 text-xs text-ink-500">{hint}</div>
-    </div>
-  );
 }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
 
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [cases, setCases] = useState<CaseRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [vertical, setVertical] = useState<Vertical>("banking");
-  const [filter, setFilter] = useState<"All" | CaseStatus>("All");
+  const [filter, setFilter] = useState<RiskFilter>("ALL");
   const [search, setSearch] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fetchData = () =>
     Promise.allSettled([getDashboardMetrics(), getInvestigations()]).then(([m, inv]) => {
       if (m.status === "fulfilled") setMetrics(m.value);
-      if (inv.status === "fulfilled" && Array.isArray(inv.value)) setCases(inv.value.map(toRow));
+      if (inv.status === "fulfilled") setCases(inv.value.map(toRow));
+      setLoadFailed(inv.status === "rejected");
       setLoading(false);
     });
 
@@ -211,18 +146,18 @@ export default function DashboardPage() {
     const q = search.trim().toLowerCase();
     return cases.filter(
       (c) =>
-        (filter === "All" || c.status === filter) &&
-        (!q || [c.caseId, c.title, c.fileName, c.category].some((v) => v.toLowerCase().includes(q)))
+        matchesRiskFilter(c.tier, filter) &&
+        (!q || [c.caseId, c.title].some((v) => v.toLowerCase().includes(q)))
     );
   }, [cases, filter, search]);
 
   const highRisk = metrics
     ? metrics.tampering_detection.critical_count + metrics.tampering_detection.high_count
-    : cases.filter((c) => c.status === "Critical").length;
+    : cases.filter((c) => c.tier === "CRITICAL" || c.tier === "HIGH").length;
   const totalDocs = metrics ? metrics.total_scanned.total_lifetime : cases.length;
-  const activeVertical = VERTICALS.find((v) => v.id === vertical)!;
+  const shown = visible.slice(0, LATEST_CASES);
 
-  const startIntake = () => router.push(`/investigations/new?type=${vertical}`);
+  const startIntake = () => router.push("/investigations/new");
 
   const firstName = user?.first_name || (user?.email ? user.email.split("@")[0] : "");
   const greeting = (() => {
@@ -232,324 +167,269 @@ export default function DashboardPage() {
     return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   })();
 
+  const emptyTitle = loading
+    ? "Loading Cases…"
+    : cases.length
+      ? "No Cases Found"
+      : loadFailed
+        ? "The Cases Could Not Be Loaded"
+        : "No Cases Yet";
+  const emptyHint = loading
+    ? undefined
+    : cases.length
+      ? "Try another filter or a different search."
+      : loadFailed
+        ? "Check that the server is running, then refresh."
+        : "Upload a bank statement above to open your first case.";
+
   return (
-    <div className="min-h-screen app-canvas text-ink-900 flex flex-col font-sans">
-      <Masthead />
-
-      <main className="flex-1 w-full max-w-7xl mx-auto px-5 sm:px-8 py-8 md:py-10 space-y-8">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-600 font-semibold">
-              Overview
-            </div>
-            <h1 className="font-serif text-4xl md:text-5xl tracking-tight text-ink-900 mt-1">
-              {isAuthenticated && firstName ? `${greeting}, ${firstName}` : "Dashboard"}
-            </h1>
-            <p className="text-sm text-ink-500 mt-2 max-w-2xl leading-relaxed">
-              See the latest cases, or check a new bank statement.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={load}
-              disabled={loading}
-              title="Refresh"
-              className="h-10 w-10 rounded-xl bg-paper-0 border border-rule text-ink-600 hover:text-accent-600 hover:border-accent-300 shadow-sm flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            </button>
-            <Link
-              href="/investigations/new"
-              className="h-10 px-4 rounded-xl bg-accent-600 hover:bg-accent-700 text-white font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-2 shadow-sm shadow-accent-600/30 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              New case
+    <main className="flex-1 w-full max-w-[90rem] mx-auto px-4 sm:px-8 py-7 space-y-7">
+      <PageHeader
+        title={firstName ? `${greeting}, ${firstName}` : "Dashboard"}
+        icon={LayoutDashboard}
+        crumbs={[{ label: "Dashboard" }]}
+        description="See the latest cases, or check a new bank statement."
+        actions={
+          <>
+            <Button variant="secondary" size="icon" onClick={load} disabled={loading} title="Refresh" aria-label="Refresh">
+              <RefreshCw className={`w-[18px] h-[18px] ${loading ? "animate-spin" : ""}`} />
+            </Button>
+            <Link href="/investigations/new" className={buttonClass()}>
+              <Plus className="w-[18px] h-[18px]" />
+              New Case
             </Link>
-          </div>
+          </>
+        }
+      />
+
+      {/* Stats */}
+      <StatRow>
+        <StatCard
+          label="Documents checked"
+          value={loading && !metrics ? "…" : totalDocs.toLocaleString()}
+          hint={metrics ? `${metrics.total_scanned.month_to_date} this month` : "All cases in your organisation"}
+          icon={FileText}
+          tone="violet"
+        />
+        <StatCard
+          label="High-risk cases"
+          value={loading && !metrics ? "…" : String(highRisk)}
+          hint={
+            metrics
+              ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}% of checked cases`
+              : "Critical and high risk"
+          }
+          icon={ShieldAlert}
+          tone="red"
+        />
+        <StatCard
+          label="Time to check"
+          value={metrics?.verification_latency.p50_formatted || "—"}
+          hint="Typical time per document"
+          icon={Clock}
+          tone="blue"
+        />
+        <StatCard
+          label="Balance differences"
+          value={metrics?.financial_exposure.total_prevented_short || "—"}
+          hint={
+            metrics
+              ? `Found in ${metrics.financial_exposure.flagged_cases_count} ${metrics.financial_exposure.flagged_cases_count === 1 ? "case" : "cases"}`
+              : "Printed against calculated balances"
+          }
+          icon={Wallet}
+          tone="orange"
+        />
+      </StatRow>
+
+      {/* Intake */}
+      <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm p-5 sm:p-7 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="font-serif text-2xl sm:text-[1.75rem] text-ink-900 tracking-tight">Check a Document</h2>
+          <span className="inline-flex self-start sm:self-auto items-center gap-1.5 text-xs font-medium text-emerald-800 bg-emerald-100 px-3 py-1.5 rounded-full">
+            <ShieldCheck className="w-4 h-4" />
+            File fingerprint saved
+          </span>
         </div>
 
-        {/* Stats */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            label="Documents checked"
-            value={loading && !metrics ? "…" : totalDocs.toLocaleString()}
-            hint={metrics ? `${metrics.total_scanned.month_to_date} this month` : "All cases in your organisation"}
-            icon={FileText}
-            tone="accent"
-          />
-          <StatCard
-            label="High-risk cases"
-            value={loading && !metrics ? "…" : String(highRisk)}
-            hint={
-              metrics
-                ? `${metrics.tampering_detection.rate_percentage.toFixed(1)}% of all cases`
-                : "Cases scored above 70"
-            }
-            icon={ShieldAlert}
-            tone="red"
-          />
-          <StatCard
-            label="Time to check"
-            value={metrics?.verification_latency.p50_formatted || "—"}
-            hint="Typical time per document"
-            icon={Clock}
-            tone="sky"
-          />
-          <StatCard
-            label="Balance differences"
-            value={metrics?.financial_exposure.total_prevented_short || "—"}
-            hint={
-              metrics
-                ? `Found in ${metrics.financial_exposure.flagged_cases_count} ${metrics.financial_exposure.flagged_cases_count === 1 ? "case" : "cases"}`
-                : "Printed against calculated balances"
-            }
-            icon={Wallet}
-            tone="emerald"
-          />
-        </section>
-
-        {/* Intake */}
-        <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm p-6 md:p-7 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="font-serif text-2xl text-ink-900 tracking-tight">Check a document</h2>
-            </div>
-            <span className="inline-flex self-start sm:self-auto items-center gap-1.5 font-mono text-[11px] text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200 px-3 py-1 rounded-full">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              File fingerprint saved
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {VERTICALS.map((v) => {
-              const Icon = v.icon;
-              const active = vertical === v.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setVertical(v.id)}
-                  className={`relative text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                    active
-                      ? "border-accent-500 bg-accent-50/60 ring-4 ring-accent-100"
-                      : "border-rule bg-paper-0 hover:border-accent-300 hover:bg-paper-1"
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          {VERTICALS.map((v) => {
+            const Icon = v.icon;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                disabled={!v.live}
+                onClick={startIntake}
+                className={`text-left p-4 rounded-xl border transition-colors flex items-center gap-3.5 ${
+                  v.live
+                    ? "border-accent-400 bg-accent-50 hover:bg-accent-100/70 cursor-pointer"
+                    : "border-rule bg-paper-1 cursor-not-allowed"
+                }`}
+              >
+                <span
+                  className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${
+                    v.live ? "bg-accent-600 text-white" : "bg-paper-2 text-ink-500"
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                        active ? "bg-accent-600 text-white" : "bg-paper-2 text-ink-500"
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
+                  <Icon className="w-5 h-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-ink-900">{v.name}</span>
+                    {!v.live && (
+                      <span className="text-xs font-medium text-ink-600 bg-paper-2 px-2 py-0.5 rounded-full">Soon</span>
+                    )}
+                  </span>
+                  <span className="block text-sm text-ink-600 mt-0.5">{v.desc}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={startIntake}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && startIntake()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            startIntake();
+          }}
+          className={`group rounded-2xl border-2 border-dashed px-6 py-9 text-center cursor-pointer transition-colors ${
+            dragging
+              ? "border-accent-500 bg-accent-100/60"
+              : "border-accent-200 bg-paper-1 hover:border-accent-400 hover:bg-accent-50"
+          }`}
+        >
+          <span className="w-16 h-16 rounded-full bg-accent-100 flex items-center justify-center mx-auto text-accent-600">
+            <UploadCloud className="w-7 h-7" />
+          </span>
+          <div className="mt-4 text-base font-semibold text-ink-900">Add a bank statement to start a case</div>
+          <p className="text-sm text-ink-600 mt-1">
+            or{" "}
+            <span className="text-accent-600 font-medium underline-offset-2 group-hover:underline">
+              browse your files
+            </span>
+          </p>
+          <p className="mt-3 text-xs text-ink-500">PDF, PNG or JPEG, up to 50 MB</p>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold text-ink-700 mb-3">What happens next</h3>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
+            {PIPELINE.map((p, i) => {
+              const Icon = p.icon;
+              return (
+                <li key={p.name} className="flex items-center gap-3 rounded-xl border border-rule bg-paper-0 p-3.5">
+                  <span className="relative w-10 h-10 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center shrink-0">
+                    <Icon className="w-[18px] h-[18px]" />
+                    <span className="absolute -top-1 -left-1 w-[18px] h-[18px] rounded-full bg-accent-600 text-white text-[11px] font-bold flex items-center justify-center">
+                      {i + 1}
                     </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-ink-900">{v.name}</span>
-                        {!v.live && (
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-500 bg-paper-2 px-1.5 py-0.5 rounded">
-                            Soon
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-ink-500 mt-0.5">{v.desc}</p>
-                    </div>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-ink-900">{p.name}</div>
+                    <div className="text-xs text-ink-600">{p.desc}</div>
                   </div>
-                </button>
+                </li>
               );
             })}
-          </div>
+          </ol>
+        </div>
+      </section>
 
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={startIntake}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && startIntake()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              startIntake();
-            }}
-            className={`group rounded-2xl border-2 border-dashed p-10 text-center cursor-pointer transition-all ${
-              dragging
-                ? "border-accent-500 bg-accent-50"
-                : "border-rule-dark bg-paper-1/60 hover:border-accent-400 hover:bg-accent-50/40"
-            }`}
+      {/* Case queue */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-serif text-2xl sm:text-[1.75rem] text-ink-900 tracking-tight flex items-center gap-3">
+            Latest Cases
+            <span className="font-sans text-xs font-medium text-accent-700 bg-accent-100 px-2.5 py-1 rounded-full tabular-nums tracking-normal">
+              {visible.length > LATEST_CASES ? `${LATEST_CASES} of ${visible.length}` : visible.length}
+            </span>
+          </h2>
+          <Link
+            href="/investigations"
+            className="text-sm text-accent-600 hover:text-accent-800 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            <div className="w-14 h-14 rounded-2xl bg-paper-0 border border-rule shadow-sm flex items-center justify-center mx-auto mb-4 text-accent-600 group-hover:scale-105 group-hover:shadow-md transition-all">
-              <UploadCloud className="w-7 h-7" />
-            </div>
-            <div className="text-base font-semibold text-ink-900">{activeVertical.dropText}</div>
-            <p className="text-sm text-ink-500 mt-1">
-              or <span className="text-accent-600 font-medium underline-offset-2 group-hover:underline">browse your files</span>
-            </p>
-            <div className="flex items-center justify-center gap-2 mt-5 font-mono text-[11px] text-ink-500">
-              {["PDF", "PNG", "JPEG"].map((t) => (
-                <span key={t} className="bg-paper-0 border border-rule px-2 py-0.5 rounded-md">
-                  {t}
-                </span>
-              ))}
-              <span className="text-ink-300">·</span>
-              <span>Max 50 MB</span>
-            </div>
-          </div>
+            View All <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
 
-          <div>
-            <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-400 font-semibold mb-3">
-              What happens next
-            </div>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {PIPELINE.map((p, i) => {
-                const Icon = p.icon;
-                return (
-                  <li key={p.name} className="flex items-center gap-3 rounded-xl border border-rule bg-paper-0 p-3">
-                    <span className="relative w-9 h-9 rounded-lg bg-accent-50 text-accent-600 flex items-center justify-center shrink-0">
-                      <Icon className="w-[18px] h-[18px]" />
-                      <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-accent-600 text-white text-[11px] font-mono font-bold flex items-center justify-center">
-                        {i + 1}
-                      </span>
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium text-ink-900 truncate">{p.name}</div>
-                      <div className="text-[11px] text-ink-500 truncate">{p.desc}</div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <FilterPills label="Filter by risk" value={filter} onChange={setFilter} options={RISK_FILTERS} />
+          <SearchInput value={search} onChange={setSearch} placeholder="Search by case number or title" />
+        </div>
 
-        {/* Case queue */}
-        <section className="bg-paper-0 border border-rule rounded-2xl shadow-sm overflow-hidden">
-          <div className="p-6 md:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-rule">
-            <div>
-              <h2 className="font-serif text-2xl text-ink-900 tracking-tight flex items-center gap-2">
-                Latest cases
-                <span className="font-mono text-xs text-ink-500 bg-paper-1 border border-rule px-2 py-0.5 rounded-full">
-                  {visible.length}
-                </span>
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center bg-paper-1 border border-rule rounded-lg p-0.5 font-mono text-[11px]">
-                {(["All", "Critical", "Review", "Low risk"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => setFilter(f)}
-                    className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                      filter === f ? "bg-paper-0 text-ink-900 font-semibold shadow-sm" : "text-ink-500 hover:text-ink-900"
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search cases..."
-                  className="w-52 h-9 pl-8 pr-3 bg-paper-0 border border-rule focus:border-accent-500 focus:ring-4 focus:ring-accent-100 text-sm text-ink-900 placeholder-ink-400 rounded-lg outline-none transition-all"
-                />
-              </div>
-              <Link
-                href="/investigations"
-                className="font-mono text-xs text-accent-600 hover:text-accent-800 font-semibold flex items-center gap-1 px-2"
-              >
-                View all <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-
+        <div className="bg-paper-0 border border-rule rounded-2xl shadow-sm overflow-hidden">
           {visible.length === 0 ? (
-            <div className="py-16 flex flex-col items-center text-center px-6">
-              <div className="w-12 h-12 rounded-2xl bg-paper-1 border border-rule flex items-center justify-center text-ink-400 mb-3">
-                <Inbox className="w-6 h-6" />
-              </div>
-              <div className="font-medium text-ink-900">
-                {loading ? "Loading cases..." : cases.length ? "No cases match this filter" : "No cases yet"}
-              </div>
-              {!loading && !cases.length && (
-                <p className="text-sm text-ink-500 mt-1">
-                  {isAuthenticated ? "Upload a document above to open your first case." : "Sign in to see your organisation's cases."}
-                </p>
-              )}
-            </div>
+            <EmptyState icon={Inbox} title={emptyTitle} description={emptyHint} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <div className="relative overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
                 <thead>
-                  <tr className="bg-paper-1/70 text-[11px] font-mono uppercase tracking-wider text-ink-500">
-                    <th className="py-3 px-6 font-semibold">Case</th>
-                    <th className="py-3 px-6 font-semibold">Document</th>
-                    <th className="py-3 px-6 font-semibold">Category</th>
-                    <th className="py-3 px-6 font-semibold">Opened</th>
-                    <th className="py-3 px-6 font-semibold">Risk score</th>
-                    <th className="py-3 px-6 font-semibold">Status</th>
-                    <th className="py-3 px-6" />
+                  <tr className="bg-paper-2 text-ink-800 [&>th]:py-3.5 [&>th]:px-5 [&>th]:font-semibold [&>th]:whitespace-nowrap">
+                    <th>Case</th>
+                    <th>Document</th>
+                    <th>Opened</th>
+                    <th>Risk score</th>
+                    <th>Risk</th>
+                    <th>
+                      <span className="sr-only">Open</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rule">
-                  {visible.map((row) => {
-                    const st = STATUS_STYLES[row.status];
+                  {shown.map((row) => {
+                    const risk = plainTier(row.tier);
                     return (
                       <tr
                         key={row.id}
                         onClick={() => router.push(`/investigations/${row.id}`)}
-                        className="group hover:bg-accent-50/40 transition-colors cursor-pointer"
+                        className="group hover:bg-paper-1 transition-colors cursor-pointer [&>td]:py-3.5 [&>td]:px-5"
                       >
-                        <td className="py-4 px-6 font-mono text-xs font-semibold text-ink-900 whitespace-nowrap">
-                          {row.caseId}
+                        <td className="font-semibold text-ink-900 whitespace-nowrap tabular-nums">
+                          <Link href={`/investigations/${row.id}`} onClick={(e) => e.stopPropagation()}>
+                            {row.caseId}
+                          </Link>
                         </td>
-                        <td className="py-4 px-6">
-                          <div className="font-medium text-ink-900 group-hover:text-accent-700 transition-colors truncate max-w-[14rem] sm:max-w-sm">
-                            {row.title}
-                          </div>
-                          {row.fileName && (
-                            <div className="text-xs text-ink-400 font-mono truncate max-w-xs">{row.fileName}</div>
-                          )}
+                        <td className="text-ink-900 group-hover:text-accent-700 transition-colors">
+                          <div className="truncate max-w-[14rem] sm:max-w-sm">{row.title}</div>
                         </td>
-                        <td className="py-4 px-6 whitespace-nowrap">
-                          <span className="text-xs text-ink-600 bg-paper-1 border border-rule px-2 py-0.5 rounded-md">
-                            {row.category}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6 whitespace-nowrap text-xs text-ink-500">{row.created}</td>
-                        <td className="py-4 px-6 whitespace-nowrap">
+                        <td className="whitespace-nowrap text-ink-600 tabular-nums">{row.created}</td>
+                        <td className="whitespace-nowrap">
                           {row.score === null ? (
-                            <span className="text-xs text-ink-400">Not scored</span>
+                            <span className="text-ink-400">—</span>
                           ) : (
-                            <div className="flex items-center gap-2.5">
-                              <span className={`font-mono font-bold tabular-nums w-7 ${st.text}`}>{row.score}</span>
+                            <div className="flex items-center gap-3">
+                              <span className={`font-bold tabular-nums w-7 text-right ${TONE_TEXT[risk.tone]}`}>
+                                {row.score}
+                              </span>
                               <div className="w-20 h-1.5 bg-paper-2 rounded-full overflow-hidden">
-                                <div className={`h-full rounded-full ${st.bar}`} style={{ width: `${Math.min(100, row.score)}%` }} />
+                                <div
+                                  className={`h-full rounded-full ${TONE_BAR[risk.tone]}`}
+                                  style={{ width: `${Math.min(100, row.score)}%` }}
+                                />
                               </div>
                             </div>
                           )}
                         </td>
-                        <td className="py-4 px-6 whitespace-nowrap">
+                        <td className="whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ring-1 text-[11px] font-semibold ${st.chip}`}
+                            className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${TONE_CHIP[risk.tone]}`}
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
-                            {row.status}
+                            {risk.label}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right">
-                          <ChevronRight className="w-4 h-4 text-ink-300 group-hover:text-accent-600 group-hover:translate-x-0.5 transition-all inline" />
+                        <td className="text-right">
+                          <ChevronRight className="w-4 h-4 text-ink-400 group-hover:text-accent-600 transition-colors inline" />
                         </td>
                       </tr>
                     );
@@ -558,8 +438,8 @@ export default function DashboardPage() {
               </table>
             </div>
           )}
-        </section>
-      </main>
-    </div>
+        </div>
+      </section>
+    </main>
   );
 }

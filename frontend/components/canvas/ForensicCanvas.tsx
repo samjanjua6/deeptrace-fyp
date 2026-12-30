@@ -11,7 +11,8 @@ interface ForensicCanvasProps {
   evidence: EvidenceItem[];
   activeEvidenceId: string | null;
   onSelectEvidence: (id: string | null) => void;
-  focusedPageNumber?: number | null;
+  currentPage: number;
+  onPageChange: (page: number) => void;
 }
 
 export function ForensicCanvas({
@@ -19,18 +20,11 @@ export function ForensicCanvas({
   evidence,
   activeEvidenceId,
   onSelectEvidence,
-  focusedPageNumber,
+  currentPage,
+  onPageChange: setCurrentPage,
 }: ForensicCanvasProps) {
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const [showThumbnails, setShowThumbnails] = useState<boolean>(pages.length > 1);
   const [thumbnailDensity, setThumbnailDensity] = useState<"expanded" | "compact">("expanded");
-
-  // Sync with external focusedPageNumber (e.g. from ledger row selection)
-  useEffect(() => {
-    if (focusedPageNumber && focusedPageNumber !== currentPage) {
-      setCurrentPage(focusedPageNumber);
-    }
-  }, [focusedPageNumber]);
 
   // Flagged pages index for keyboard triage jumps
   const flaggedPageNumbers = useMemo(() => {
@@ -63,7 +57,7 @@ export function ForensicCanvas({
             setCurrentPage(flaggedPageNumbers[flaggedPageNumbers.length - 1]);
           }
         } else {
-          setCurrentPage((p) => Math.max(1, p - 1));
+          setCurrentPage(Math.max(1, currentPage - 1));
         }
       } else if (e.key === "]" || e.key === "PageDown") {
         e.preventDefault();
@@ -75,14 +69,14 @@ export function ForensicCanvas({
             setCurrentPage(flaggedPageNumbers[0]);
           }
         } else {
-          setCurrentPage((p) => Math.min(pages.length || 1, p + 1));
+          setCurrentPage(Math.min(pages.length || 1, currentPage + 1));
         }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentPage, flaggedPageNumbers, pages.length]);
+  }, [currentPage, flaggedPageNumbers, pages.length, setCurrentPage]);
 
   const [zoom, setZoom] = useState<number>(1.0);
   const [showRuler, setShowRuler] = useState<boolean>(true);
@@ -236,29 +230,10 @@ export function ForensicCanvas({
     pinCurrentBaseline();
   };
 
-  // Center pan when active finding changes
-  useEffect(() => {
-    if (!activeEvidenceId) return;
-    const targetEv = evidence.find((e) => e.id === activeEvidenceId);
-    if (!targetEv || !targetEv.boundingBoxes?.length) return;
+  const imageUrl = activePage?.renderedImageUrl || null;
 
-    const box = targetEv.boundingBoxes[0];
-    if (box.pageNumber !== currentPage) {
-      setCurrentPage(box.pageNumber);
-    }
-  }, [activeEvidenceId, evidence, currentPage]);
-
-  const imageUrl = activePage?.renderedImageUrl
-    ? activePage.renderedImageUrl.startsWith("http")
-      ? activePage.renderedImageUrl
-      : activePage.renderedImageUrl
-    : null;
-
-  const [imgError, setImgError] = useState<boolean>(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [imageUrl, currentPage]);
+  // The address of the picture that failed, so that another page gets its own try
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col h-full w-full bg-paper-1 border-r border-rule select-none">
@@ -313,7 +288,7 @@ export function ForensicCanvas({
       >
         {/* Floating Baseline Laser HUD (Institutional Theme) */}
         {showRuler && mousePos && (
-          <div className="absolute top-4 left-4 bg-paper-0/95 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-900 flex items-center gap-2 shadow-sm select-none z-30">
+          <div className="absolute top-4 left-4 bg-paper-0/95 backdrop-blur-sm border border-rule px-3 py-1.5 font-sans text-[11px] text-ink-900 flex items-center gap-2 shadow-sm select-none z-30">
             <span className="w-1.5 h-1.5 bg-accent-600" />
             <span className="font-semibold text-ink-900">Level line</span>
             <span className="tabular-nums font-semibold">
@@ -323,7 +298,7 @@ export function ForensicCanvas({
             <button
               type="button"
               onClick={pinCurrentBaseline}
-              className="px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-semibold hover:bg-ink-700 transition-colors cursor-pointer rounded-lg"
+              className="px-2 py-0.5 bg-accent-600 text-paper-0 text-[11px] font-semibold hover:bg-accent-700 transition-colors cursor-pointer rounded-lg"
             >
               Keep line
             </button>
@@ -346,18 +321,18 @@ export function ForensicCanvas({
             style={{ width: `${widthPx * baseScale}px`, height: `${heightPx * baseScale}px` }}
             className="relative overflow-hidden bg-white"
           >
-            {imageUrl && !imgError ? (
+            {imageUrl && failedUrl !== imageUrl ? (
               /* Layer 0: Original Rendered Canvas Image */
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 ref={(img) => {
                   // The image can fail before React attaches onError
-                  if (img?.complete && img.naturalWidth === 0) setImgError(true);
+                  if (img?.complete && img.naturalWidth === 0) setFailedUrl(imageUrl);
                 }}
                 src={imageUrl}
                 alt={`Page ${currentPage}`}
                 draggable={false}
-                onError={() => setImgError(true)}
+                onError={() => setFailedUrl(imageUrl)}
                 className="w-full h-full object-contain pointer-events-none select-none"
               />
             ) : (
@@ -390,7 +365,7 @@ export function ForensicCanvas({
         </div>
 
         {/* Viewport Floating Indicator */}
-        <div className="absolute bottom-4 left-4 right-4 w-fit rounded-md bg-paper-0/90 backdrop-blur-sm border border-rule px-3 py-1.5 font-mono text-[11px] text-ink-700 pointer-events-none flex items-center gap-3">
+        <div className="absolute bottom-4 left-4 right-4 w-fit rounded-md bg-paper-0/90 backdrop-blur-sm border border-rule px-3 py-1.5 font-sans text-[11px] text-ink-700 pointer-events-none flex items-center gap-3">
           <span className="tabular-nums">Zoom {Math.round(zoom * 100)}%</span>
         </div>
       </div>

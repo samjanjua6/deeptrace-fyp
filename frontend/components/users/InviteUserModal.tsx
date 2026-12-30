@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, UserPlus, Copy, Check, ShieldCheck, AlertCircle, Loader2, FileText, Lock } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, Check, Copy, Lock, ShieldCheck, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 import { inviteOrgUser } from "@/lib/api/client";
 import { InviteUserResponse, OrgUserRole } from "@/lib/types/forensics";
-import { useFocusTrap } from "@/lib/hooks/useFocusTrap";
-import { useScrollLock } from "@/lib/hooks/useScrollLock";
+import { errorMessage } from "@/lib/api/wire";
 
 interface InviteUserModalProps {
   isOpen: boolean;
@@ -13,6 +16,7 @@ interface InviteUserModalProps {
   onSuccess: () => void;
 }
 
+const LABEL = "block text-sm font-semibold text-ink-800 mb-1.5";
 export function InviteUserModal({ isOpen, onClose, onSuccess }: InviteUserModalProps) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -27,25 +31,17 @@ export function InviteUserModal({ isOpen, onClose, onSuccess }: InviteUserModalP
   const [copiedMemo, setCopiedMemo] = useState(false);
   const [copiedPassword, setCopiedPassword] = useState(false);
 
-  const containerRef = useFocusTrap<HTMLDivElement>(isOpen);
-  useScrollLock(isOpen);
-
-  // Escape key to close
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
 
   const generateSecurePassword = () => {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*";
+    // Values past the last full round of characters are skipped, so each one is equally likely
+    const limit = 256 - (256 % chars.length);
     let pwd = "DT-";
-    for (let i = 0; i < 12; i++) {
-      pwd += chars.charAt(Math.floor(Math.random() * chars.length));
+    while (pwd.length < 15) {
+      const [value] = crypto.getRandomValues(new Uint8Array(1));
+      if (value < limit) pwd += chars.charAt(value % chars.length);
     }
     setTempPassword(pwd);
   };
@@ -65,8 +61,8 @@ export function InviteUserModal({ isOpen, onClose, onSuccess }: InviteUserModalP
       });
       setInviteResult(res);
       onSuccess();
-    } catch (err: any) {
-      setError(err?.message || "Failed to onboard analyst. Please verify inputs.");
+    } catch (err) {
+      setError(errorMessage(err, "Failed to onboard analyst. Please verify inputs."));
     } finally {
       setLoading(false);
     }
@@ -120,264 +116,175 @@ export function InviteUserModal({ isOpen, onClose, onSuccess }: InviteUserModalP
   };
 
   return (
-    <div
-      ref={containerRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Add user"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-mono"
-      onClick={handleClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={() => !loading && handleClose()}
+      title={inviteResult ? "User Added" : "Add a User"}
+      maxWidth="2xl"
     >
-      <div
-        className="w-full max-w-2xl bg-paper-0 border border-rule-dark shadow-2xl p-6 relative max-h-[92vh] overflow-y-auto rounded-lg"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={handleClose}
-          disabled={loading}
-          className="absolute top-4 right-4 text-ink-500 hover:text-ink-900 transition-colors p-1 cursor-pointer"
-          aria-label="Close modal"
-        >
-          <X className="w-5 h-5" />
-        </button>
+      {error && (
+        <div role="alert" className="mb-5 p-3.5 bg-red-50 text-red-900 text-sm flex items-center gap-2.5 rounded-xl">
+          <AlertCircle className="w-5 h-5 shrink-0 text-red-700" />
+          <span className="min-w-0 break-words">{error}</span>
+        </div>
+      )}
 
-        {/* Modal Header */}
-        <div className="flex items-center gap-3 border-b border-rule pb-4 mb-5">
-          <div className="p-2.5 bg-accent-600 text-paper-0 rounded-lg">
-            <UserPlus className="w-5 h-5" />
+      {!inviteResult ? (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label htmlFor="invite-first-name" className={LABEL}>
+                First name <span className="text-red-600">*</span>
+              </label>
+              <Input
+                id="invite-first-name"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="e.g. Tariq"
+              />
+            </div>
+            <div>
+              <label htmlFor="invite-last-name" className={LABEL}>
+                Last name <span className="text-red-600">*</span>
+              </label>
+              <Input
+                id="invite-last-name"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="e.g. Mahmood"
+              />
+            </div>
           </div>
+
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block">
-              Users
+            <label htmlFor="invite-email" className={LABEL}>
+              Email <span className="text-red-600">*</span>
+            </label>
+            <Input
+              id="invite-email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="analyst@meezanbank.com"
+            />
+            <p className="mt-1.5 text-xs text-ink-500">They sign in with this address.</p>
+          </div>
+
+          <div>
+            <label htmlFor="invite-role" className={LABEL}>
+              Role <span className="text-red-600">*</span>
+            </label>
+            <Select id="invite-role" value={role} onChange={(e) => setRole(e.target.value as OrgUserRole)}>
+              <option value="ANALYST">Analyst: checks documents</option>
+              <option value="VIEWER">Viewer: meant for reading only</option>
+              <option value="ADMIN">Admin: also manages users</option>
+            </Select>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="invite-temp-password" className={LABEL}>
+                Temporary password (optional)
+              </label>
+              <button
+                type="button"
+                onClick={generateSecurePassword}
+                className="mb-1.5 text-sm font-medium text-accent-600 hover:text-accent-800 hover:underline underline-offset-2 cursor-pointer whitespace-nowrap"
+              >
+                Make one for me
+              </button>
+            </div>
+            <Input
+              id="invite-temp-password"
+              value={tempPassword}
+              onChange={(e) => setTempPassword(e.target.value)}
+              placeholder="Leave empty to get one automatically"
+            />
+            <p className="mt-1.5 text-xs text-ink-500">
+              If you leave this empty, a random 14-character password is made.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <Button variant="secondary" onClick={handleClose} disabled={loading} type="button">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading} leftIcon={<UserPlus className="w-[18px] h-[18px]" />}>
+              {loading ? "Adding…" : "Add User"}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-5 text-sm">
+          <div className="p-3.5 bg-emerald-50 text-emerald-950 flex items-center gap-2.5 rounded-xl">
+            <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" />
+            <span className="min-w-0 break-words flex-1">
+              <strong className="font-semibold">
+                {inviteResult.user.first_name} {inviteResult.user.last_name}
+              </strong>{" "}
+              ({inviteResult.user.email}) can now sign in.
             </span>
-            <h2 className="text-lg font-bold uppercase tracking-wider text-ink-900">
-              {inviteResult ? "User added" : "Add a user"}
-            </h2>
+            <span className="px-2.5 py-1 bg-emerald-700 text-white text-xs font-semibold rounded-full capitalize">
+              {inviteResult.user.role.toLowerCase()}
+            </span>
+          </div>
+
+          <div>
+            <span className={LABEL}>Temporary password</span>
+            <div className="flex items-center justify-between gap-3 bg-paper-1 border border-rule pl-3.5 pr-1.5 py-1.5 rounded-xl">
+              <span className="font-mono font-semibold text-ink-900 select-all break-all">
+                {inviteResult.temp_password}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleCopyPassword}
+                leftIcon={
+                  copiedPassword ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />
+                }
+              >
+                {copiedPassword ? "Copied" : "Copy"}
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <span className={LABEL}>Sign-in address</span>
+            <div className="bg-paper-1 border border-rule px-3.5 py-2.5 text-ink-800 select-all break-all rounded-xl">
+              {inviteResult.login_url}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <span className="text-sm font-semibold text-ink-800">Message to send</span>
+              <Button
+                size="sm"
+                onClick={handleCopyMemo}
+                leftIcon={copiedMemo ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              >
+                {copiedMemo ? "Copied" : "Copy Message"}
+              </Button>
+            </div>
+            <pre className="p-3.5 bg-paper-1 border border-rule text-xs text-ink-800 whitespace-pre-wrap font-mono select-all overflow-x-auto rounded-xl">
+              {inviteResult.dispatch_memo}
+            </pre>
+          </div>
+
+          <div className="p-3.5 bg-amber-50 text-amber-950 flex items-start gap-2.5 rounded-xl">
+            <Lock className="w-4 h-4 shrink-0 text-amber-800 mt-0.5" />
+            <span>
+              <strong className="font-semibold">Send this privately.</strong> The temporary password is not shown again.
+            </span>
+          </div>
+
+          <div className="flex justify-end">
+            <Button onClick={handleClose}>Done</Button>
           </div>
         </div>
-
-        {error && (
-          <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center gap-2 mb-4 rounded-lg">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {!inviteResult ? (
-          /* Onboarding Form */
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="invite-first-name" className="block font-bold uppercase tracking-wider text-ink-800">
-                  First Name <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="invite-first-name"
-                  type="text"
-                  required
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder="e.g. Tariq"
-                  className="w-full px-3 py-2 bg-paper-1 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 rounded-lg"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="invite-last-name" className="block font-bold uppercase tracking-wider text-ink-800">
-                  Last Name <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="invite-last-name"
-                  type="text"
-                  required
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder="e.g. Mahmood"
-                  className="w-full px-3 py-2 bg-paper-1 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 rounded-lg"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="invite-email" className="block font-bold uppercase tracking-wider text-ink-800">
-                Email <span className="text-rose-600">*</span>
-              </label>
-              <input
-                id="invite-email"
-                type="text"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="analyst@meezanbank.com"
-                className="w-full px-3 py-2 bg-paper-1 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 rounded-lg"
-              />
-              <span className="text-[11px] text-ink-500 block">
-                They sign in with this address.
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="invite-role" className="block font-bold uppercase tracking-wider text-ink-800">
-                Role <span className="text-rose-600">*</span>
-              </label>
-              <select
-                id="invite-role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as OrgUserRole)}
-                className="w-full px-3 py-2 bg-paper-1 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs font-mono rounded-lg"
-              >
-                <option value="ANALYST">Analyst: checks documents</option>
-                <option value="VIEWER">Viewer: meant for reading only</option>
-                <option value="ADMIN">Admin: also manages users</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between">
-                <label htmlFor="invite-temp-password" className="block font-bold uppercase tracking-wider text-ink-800">
-                  Temporary password (optional)
-                </label>
-                <button
-                  type="button"
-                  onClick={generateSecurePassword}
-                  className="text-[11px] text-ink-700 hover:text-ink-900 underline font-bold cursor-pointer"
-                >
-                  Make one for me
-                </button>
-              </div>
-              <input
-                id="invite-temp-password"
-                type="text"
-                value={tempPassword}
-                onChange={(e) => setTempPassword(e.target.value)}
-                placeholder="Leave empty to get one automatically"
-                className="w-full px-3 py-2 bg-paper-1 border border-ink-900/30 text-ink-900 focus:outline-none focus:border-accent-500 text-xs placeholder:text-ink-400 rounded-lg"
-              />
-              <span className="text-[11px] text-ink-500 block">
-                If you leave this empty, a random 14-character password is made.
-              </span>
-            </div>
-
-            {/* Form Actions */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-ink-900/10">
-              <button
-                type="button"
-                onClick={handleClose}
-                disabled={loading}
-                className="px-4 py-2 border border-ink-900/30 text-ink-700 hover:bg-paper-2 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 rounded-lg"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Adding…</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="w-4 h-4" />
-                    <span>Add user</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        ) : (
-          /* Dispatch Memo Result */
-          <div className="space-y-4 text-xs">
-            <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-center justify-between rounded-lg">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                <span>
-                  <strong>{inviteResult.user.first_name} {inviteResult.user.last_name}</strong> ({inviteResult.user.email}) can now sign in.
-                </span>
-              </div>
-              <span className="px-2 py-0.5 bg-emerald-700 text-white font-mono text-[11px] font-bold">
-                {inviteResult.user.role}
-              </span>
-            </div>
-
-            {/* Key Grid */}
-            <div className="p-4 bg-paper-1 border border-rule-dark space-y-3 rounded-lg">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block mb-1">
-                  Temporary Password
-                </span>
-                <div className="flex items-center justify-between bg-paper-0 border border-ink-900/30 px-3 py-2 rounded-lg">
-                  <span className="font-mono font-bold text-sm tracking-widest text-ink-900 select-all">
-                    {inviteResult.temp_password}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyPassword}
-                    className="p-1.5 text-ink-700 hover:text-ink-900 transition-colors flex items-center gap-1 cursor-pointer"
-                    title="Copy Password"
-                  >
-                    {copiedPassword ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                    <span className="text-[11px] uppercase font-bold">{copiedPassword ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-ink-500 block mb-1">
-                  Sign-in address
-                </span>
-                <div className="bg-paper-0 border border-ink-900/30 px-3 py-2 font-mono text-[11px] text-ink-700 select-all rounded-lg">
-                  {inviteResult.login_url}
-                </div>
-              </div>
-            </div>
-
-            {/* Formatted Dispatch Memo */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold uppercase tracking-wider text-ink-800 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-ink-600" />
-                  Message to send
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyMemo}
-                  className="px-3 py-1 bg-accent-600 text-paper-0 text-[11px] font-bold uppercase tracking-wider hover:bg-accent-700 transition-colors flex items-center gap-1.5 cursor-pointer rounded-lg"
-                >
-                  {copiedMemo ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedMemo ? "Copied" : "Copy message"}</span>
-                </button>
-              </div>
-              <pre className="p-3 bg-paper-2 border border-ink-900/40 text-[11px] text-ink-800 whitespace-pre-wrap font-mono select-all overflow-x-auto rounded-md">
-                {inviteResult.dispatch_memo}
-              </pre>
-            </div>
-
-            <div className="p-3 bg-accent-50 border border-amber-300 text-amber-950 text-[11px] flex items-start gap-2 rounded-lg">
-              <Lock className="w-4 h-4 shrink-0 text-amber-800 mt-0.5" />
-              <span>
-                <strong>Send this privately.</strong>
-                The temporary password is not shown again.
-              </span>
-            </div>
-
-            {/* Completion Action */}
-            <div className="flex justify-end pt-3 border-t border-ink-900/10">
-              <button
-                type="button"
-                onClick={handleClose}
-                className="px-5 py-2 bg-accent-600 text-paper-0 hover:bg-accent-700 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer rounded-lg"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

@@ -2,15 +2,11 @@
 
 import React, { useMemo, useState, useRef, useEffect } from "react";
 import { DocumentPage, EvidenceItem, FindingSeverity } from "@/lib/types/forensics";
+import { sentenceCase } from "@/lib/plain";
 import {
-  AlertCircle,
-  AlertTriangle,
   CheckCircle2,
-  Filter,
   PanelLeftClose,
   Layers,
-  ChevronRight,
-  Sparkles,
 } from "lucide-react";
 
 interface ThumbnailStripProps {
@@ -54,6 +50,7 @@ export function ThumbnailStrip({
   const [filterMode, setFilterMode] = useState<"ALL" | "FLAGGED">("ALL");
   const [hoveredPage, setHoveredPage] = useState<number | null>(null);
   const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const listRef = useRef<HTMLDivElement>(null);
 
   // ── 1. Telemetry Aggregation per Page ──────────────────────────────────────
   const { pageTelemetry, flaggedPageNumbers, totalAnomalies } = useMemo(() => {
@@ -110,13 +107,13 @@ export function ThumbnailStrip({
       const cat = (ev.category || "").toUpperCase();
       const rId = (ev.ruleId || "").toUpperCase();
       if (cat.includes("MATH") || rId.includes("BALANCE") || rId.includes("FINANCIAL")) {
-        entry.categories.add("MATH");
+        entry.categories.add("Balances");
       } else if (cat.includes("IMAGE") || cat.includes("ELA") || rId.includes("TRUFOR")) {
-        entry.categories.add("ELA");
+        entry.categories.add("Picture");
       } else if (rId.includes("FONT") || rId.includes("BASELINE") || rId.includes("GLYPH")) {
-        entry.categories.add("FONT");
+        entry.categories.add("Fonts");
       } else if (cat.includes("DATE") || rId.includes("TIMESTAMP") || rId.includes("HOLIDAY")) {
-        entry.categories.add("DATE");
+        entry.categories.add("Dates");
       }
 
       // Collect bounding box ghost minimap coordinates
@@ -160,9 +157,16 @@ export function ThumbnailStrip({
 
   // ── 2. Auto-scroll active card into view ──────────────────────────────────
   useEffect(() => {
-    const el = cardRefs.current[currentPage];
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const list = listRef.current;
+    const card = cardRefs.current[currentPage];
+    if (!list || !card) return;
+    // Move only this list. scrollIntoView would move the whole page on a phone.
+    const listBox = list.getBoundingClientRect();
+    const cardBox = card.getBoundingClientRect();
+    if (cardBox.top < listBox.top) {
+      list.scrollBy({ top: cardBox.top - listBox.top - 8, behavior: "smooth" });
+    } else if (cardBox.bottom > listBox.bottom) {
+      list.scrollBy({ top: cardBox.bottom - listBox.bottom + 8, behavior: "smooth" });
     }
   }, [currentPage]);
 
@@ -180,7 +184,7 @@ export function ThumbnailStrip({
           <div className="flex items-center gap-1.5 overflow-hidden">
             <Layers className="w-3.5 h-3.5 text-ink-900 flex-shrink-0" />
             {density === "expanded" && (
-              <span className="font-mono text-[11px] font-bold tracking-wider text-ink-900 truncate">
+              <span className="font-sans text-[11px] font-bold text-ink-900 truncate">
                 Pages ({pages.length})
               </span>
             )}
@@ -191,7 +195,7 @@ export function ThumbnailStrip({
               className="p-1 text-ink-500 hover:text-ink-900 hover:bg-paper-2 rounded-xs transition-colors cursor-pointer"
               title={density === "expanded" ? "Make the page list narrow" : "Make the page list wide"}
             >
-              <span className="font-mono text-[11px] font-bold">
+              <span className="font-sans text-[11px] font-bold">
                 {density === "expanded" ? "⇥" : "⇤"}
               </span>
             </button>
@@ -207,7 +211,7 @@ export function ThumbnailStrip({
 
         {/* Triage Filter Toggle (Expanded Mode Only) */}
         {density === "expanded" && (
-          <div className="grid grid-cols-[2fr_3fr] gap-1 font-mono text-[11px] pt-0.5">
+          <div className="grid grid-cols-[2fr_3fr] gap-1 font-sans text-[11px] pt-0.5">
             <button
               type="button"
               onClick={() => setFilterMode("ALL")}
@@ -243,9 +247,9 @@ export function ThumbnailStrip({
       </div>
 
       {/* Filmstrip Scroll Body */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-2.5 scrollbar-thin">
+      <div ref={listRef} className="flex-1 overflow-y-auto overflow-x-hidden p-2 space-y-2.5 scrollbar-thin">
         {visiblePages.length === 0 ? (
-          <div className="text-center py-8 px-2 font-mono text-[11px] text-ink-500">
+          <div className="text-center py-8 px-2 font-sans text-[11px] text-ink-500">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 mx-auto mb-1.5" />
             <span>No flagged pages</span>
           </div>
@@ -258,7 +262,6 @@ export function ThumbnailStrip({
 
             // Border color by severity
             let severityBorder = "border-rule";
-            let severityBg = "bg-paper-0";
             let runnerBg = "bg-transparent";
 
             if (maxSeverity === "CRITICAL") {
@@ -306,7 +309,7 @@ export function ThumbnailStrip({
                       className="w-full h-full object-cover select-none pointer-events-none"
                     />
                   ) : (
-                    <div className="w-full h-full bg-paper-1 flex items-center justify-center font-mono text-[11px] text-ink-400">
+                    <div className="w-full h-full bg-paper-1 flex items-center justify-center font-sans text-[11px] text-ink-400">
                       P.{page.pageNumber}
                     </div>
                   )}
@@ -349,7 +352,7 @@ export function ThumbnailStrip({
                   {findingCount > 0 && (
                     <div className="absolute top-1 right-1 z-20">
                       <span
-                        className={`inline-flex items-center justify-center font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-xs shadow-sm text-white ${
+                        className={`inline-flex items-center justify-center font-sans text-[11px] font-bold px-1.5 py-0.5 rounded-xs shadow-sm text-white ${
                           maxSeverity === "CRITICAL"
                             ? "bg-rose-700"
                             : maxSeverity === "HIGH"
@@ -377,7 +380,7 @@ export function ThumbnailStrip({
 
                 {/* Expanded Mode Card Footer */}
                 {density === "expanded" && (
-                  <div className="pt-1 px-0.5 flex flex-col gap-0.5 font-mono text-[11px]">
+                  <div className="pt-1 px-0.5 flex flex-col gap-0.5 font-sans text-[11px]">
                     <div className="flex items-center justify-between">
                       <span
                         className={`font-semibold ${
@@ -388,7 +391,7 @@ export function ThumbnailStrip({
                       </span>
                       {findingCount > 0 ? (
                         <span
-                          className={`font-semibold uppercase tracking-wider text-[11px] ${
+                          className={`font-semibold text-[11px] ${
                             maxSeverity === "CRITICAL"
                               ? "text-rose-700"
                               : maxSeverity === "HIGH"
@@ -411,7 +414,7 @@ export function ThumbnailStrip({
                         {Array.from(telem.categories).map((cat) => (
                           <span
                             key={cat}
-                            className="px-1 py-0.2 bg-paper-2 border border-rule text-[11px] font-semibold text-ink-700 uppercase rounded-md"
+                            className="px-1.5 py-0.5 bg-paper-2 text-[11px] font-semibold text-accent-800 rounded-full"
                           >
                             {cat}
                           </span>
@@ -423,20 +426,20 @@ export function ThumbnailStrip({
 
                 {/* Compact Mode Card Footer (Page Number Only) */}
                 {density === "compact" && (
-                  <div className="text-center pt-0.5 font-mono text-[11px] font-bold text-ink-800">
+                  <div className="text-center pt-0.5 font-sans text-[11px] font-bold text-ink-800">
                     {page.pageNumber}
                   </div>
                 )}
 
                 {/* Quick-Peek Popover on Hover (Institutional Tooltip) */}
                 {hoveredPage === page.pageNumber && telem && telem.items.length > 0 && (
-                  <div className="absolute left-full top-0 ml-2.5 w-60 bg-paper-0 border border-rule-dark shadow-xl p-2.5 font-mono text-xs z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100 rounded-lg">
+                  <div className="absolute left-full top-0 ml-2.5 w-60 bg-paper-0 border border-rule-dark shadow-xl p-2.5 font-sans text-xs z-50 pointer-events-none animate-in fade-in zoom-in-95 duration-100 rounded-lg">
                     <div className="flex items-center justify-between border-b border-rule pb-1.5 mb-1.5">
-                      <span className="font-bold text-ink-900 uppercase">
-                        PAGE {page.pageNumber} AUDIT
+                      <span className="font-bold text-ink-900">
+                        Page {page.pageNumber}
                       </span>
                       <span
-                        className={`px-1.5 py-0.5 text-[11px] font-bold uppercase text-white ${
+                        className={`px-2 py-0.5 text-[11px] font-semibold text-white rounded-full ${
                           maxSeverity === "CRITICAL"
                             ? "bg-rose-700"
                             : maxSeverity === "HIGH"
@@ -444,7 +447,7 @@ export function ThumbnailStrip({
                             : "bg-blue-600"
                         }`}
                       >
-                        {maxSeverity}
+                        {maxSeverity ? sentenceCase(maxSeverity) : ""}
                       </span>
                     </div>
 
@@ -455,7 +458,7 @@ export function ThumbnailStrip({
                             • {item.title || item.ruleId}
                           </span>
                           {item.discrepancy && (
-                            <span className="text-rose-700 font-semibold block text-[11px] pl-2 font-mono">
+                            <span className="text-rose-700 font-semibold block text-[11px] pl-2 font-sans">
                               {item.discrepancy}
                             </span>
                           )}
@@ -476,7 +479,7 @@ export function ThumbnailStrip({
       </div>
 
       {/* Filmstrip Footer */}
-      <div className="p-2 border-t border-rule bg-paper-0/80 font-mono text-[11px] text-ink-500 flex flex-col gap-0.5 flex-shrink-0">
+      <div className="p-2 border-t border-rule bg-paper-0/80 font-sans text-[11px] text-ink-500 flex flex-col gap-0.5 flex-shrink-0">
         <div className="flex justify-between items-center">
           <span>All findings</span>
           <span className="font-bold text-rose-700 tabular-nums">

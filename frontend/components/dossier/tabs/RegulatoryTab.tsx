@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
-import { EvidenceItem } from "@/lib/types/forensics";
+import { EvidenceItem, FinancialData } from "@/lib/types/forensics";
 import { IBANChecksumCard } from "@/components/dossier/IBANChecksumCard";
 import { SBPAmlCddCard } from "@/components/dossier/SBPAmlCddCard";
 
 interface RegulatoryTabProps {
   activeTab: string;
-  financialData: any;
+  financialData?: FinancialData;
   evidence: EvidenceItem[];
   onFocusCanvas?: (pageNumber: number) => void;
 }

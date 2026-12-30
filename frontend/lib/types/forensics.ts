@@ -94,6 +94,24 @@ export interface EvidenceEndpoint {
   relation: "intra_page" | "cross_page";
 }
 
+/** Extra values that a rule recorded. Each rule fills in its own part. */
+export interface TechnicalDetails {
+  anchor_type?: string;
+  anchors?: { label?: string; pageNumber?: number }[];
+  endpoints?: { label?: string; page?: number }[];
+  row_number?: number;
+  raw_iban?: string;
+  iban?: string;
+  bank_name?: string;
+  candidate_name?: string;
+  account_title?: string;
+  cnic?: string;
+  red_flags?: NarrationRedFlag[];
+  font_detected?: string;
+  expected_font?: string;
+  [key: string]: unknown;
+}
+
 export interface EvidenceItem {
   id: string;
   documentId: string;
@@ -112,12 +130,12 @@ export interface EvidenceItem {
   discrepancy?: string;
   riskPoints: number;
   isDeterministic?: boolean;
-  technicalDetails?: Record<string, any>;
+  technicalDetails?: TechnicalDetails;
   pattern?: string;
   multiplier?: number;
   ruleVersion?: number;
   endpoints?: EvidenceEndpoint[];
-  corroboration?: Record<string, any>;
+  corroboration?: { shared_factor?: number; [key: string]: unknown };
   boundingBoxes?: BoundingBox[];
   createdAt: string;
 }
@@ -189,6 +207,70 @@ export interface Document {
   pages?: DocumentPage[];
 }
 
+export interface MatchedEntity {
+  list_type: string;
+  entity_name: string;
+  candidate_name: string;
+  match_score: number;
+  match_type: string;
+  category?: string;
+  role?: string;
+  public_office?: string;
+  statutory_reference?: string;
+  action_directive: string;
+  risk_points: number;
+  severity: string;
+  unsc_id?: string;
+}
+
+export interface NarrationRedFlag {
+  row_number?: number;
+  page_number?: number;
+  narration: string;
+  matched_term: string;
+  category: string;
+  description: string;
+  amount?: string | number;
+  date?: string;
+}
+
+export interface AmlCddScreeningData {
+  overall_status?: "PROSCRIBED_MATCH" | "SANCTIONS_MATCH" | "PEP_DETECTED" | "HIGH_RISK_NARRATION" | "CLEARED";
+  account_title?: string | null;
+  cnic?: string | null;
+  nacta_match?: boolean;
+  unsc_match?: boolean;
+  pep_detected?: boolean;
+  high_risk_narration_count?: number;
+  matched_entities?: MatchedEntity[];
+  narration_red_flags?: NarrationRedFlag[];
+}
+
+/** What the statement check stores: the table that was read and the results for it. */
+export interface FinancialData {
+  rows?: LedgerRow[];
+  stated_opening?: number | null;
+  stated_closing?: number | null;
+  implied_closing?: number | null;
+  closing_discrepancy?: number | null;
+  reconciled?: boolean;
+  iban?: {
+    raw_iban?: string;
+    bank_name?: string;
+    is_valid?: boolean;
+    account_number?: string;
+    check_digits?: string;
+    bank_code?: string;
+  } | null;
+  aml_cdd_screening?: AmlCddScreeningData | null;
+  [key: string]: unknown;
+}
+
+/** The kind of document that the first step recognised. */
+export interface DocumentClassification {
+  documents?: { subtype?: string; confidence?: number }[];
+}
+
 export interface PipelineStage {
   id: string;
   stageType: string;
@@ -198,7 +280,7 @@ export interface PipelineStage {
   completedAt?: string;
   durationMs?: number;
   errorMessage?: string;
-  outputPayload?: Record<string, any>;
+  outputPayload?: FinancialData;
 }
 
 export interface PipelineRun {
@@ -207,7 +289,7 @@ export interface PipelineRun {
   status: PipelineStatus;
   stagesCount: number;
   stages: PipelineStage[];
-  parameters?: Record<string, any>;
+  parameters?: { stage_0_classification?: DocumentClassification; [key: string]: unknown };
   startedAt?: string;
   completedAt?: string;
 }
@@ -221,6 +303,8 @@ export interface LedgerRow {
   recordedBalance: number;
   discrepancy: number;
   isTampered: boolean;
+  /** The pages before this row are missing from the file, so its balance could not be checked */
+  afterGap?: boolean;
   pageNumber?: number;
   rowType?: string;
   rawLine?: string;
@@ -267,6 +351,11 @@ export interface RFC3161Seal {
   is_offline_local_seal?: boolean;
 }
 
+export interface CustodyMetadata {
+  rfc3161?: RFC3161Seal;
+  [key: string]: unknown;
+}
+
 export interface CustodyEvent {
   id: string;
   investigationId: string;
@@ -275,11 +364,8 @@ export interface CustodyEvent {
   sha256Hash?: string;
   actor: string;
   ipAddress?: string;
-  payload?: Record<string, any>;
-  metadata?: {
-    rfc3161?: RFC3161Seal;
-    [key: string]: any;
-  };
+  payload?: CustodyMetadata;
+  metadata?: CustodyMetadata;
   timestamp: string;
 }
 
