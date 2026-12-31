@@ -69,9 +69,23 @@ class Settings(BaseSettings):
 
     # ── LLM Providers ────────────────────────────────────────────────────────
     groq_api_key: str | None = None
-    groq_model_primary: str = "gpt-oss-120b"
-    groq_model_fallback: str = "gpt-oss-20b"
-    groq_api_base_url: str = "https://api.groq.com"
+    groq_model_primary: str = "openai/gpt-oss-120b"
+    groq_model_fallback: str = "openai/gpt-oss-20b"
+    groq_api_base_url: str = "https://api.groq.com/openai/v1"
+
+    @field_validator("groq_api_key", mode="after")
+    @classmethod
+    def ignore_placeholder_groq_key(cls, v: str | None) -> str | None:
+        """An empty value or the .env.example placeholder means that no key is set."""
+        v = (v or "").strip()
+        return None if not v or v.startswith("your_") else v
+
+    @field_validator("groq_model_primary", "groq_model_fallback", mode="after")
+    @classmethod
+    def full_groq_model_id(cls, v: str) -> str:
+        """Groq needs the full id, e.g. openai/gpt-oss-120b. Older .env files leave out the prefix."""
+        return f"openai/{v}" if v.startswith("gpt-oss-") else v
+
     google_gemini_api_key: str | None = None
     anthropic_api_key: str | None = None
 
